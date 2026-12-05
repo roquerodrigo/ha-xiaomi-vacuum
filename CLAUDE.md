@@ -195,8 +195,10 @@ and the release job (`roquerodrigo/release-autopilot`, then
   it, so a red CI never cuts a release.
 - `codeql.yml` — weekly (Sunday) plus every push/PR.
 - `auto-assign.yml` — opened/reopened issues and PRs (plus manual dispatch,
-  no schedule) assign the maintainer and request their review. Uses
-  `pull_request_target`, so it needs no checkout of fork code.
+  no schedule) assign the maintainer and request their review. Runs on
+  `pull_request` for same-repository PRs and on `workflow_run` after Commit lint
+  for fork PRs (GitHub blocks `pull_request_target` on public repositories); it
+  checks out no code.
 
 Required checks are named `<job id> / <workflow job name>` — renaming a job id
 silently un-requires its check in branch protection.
