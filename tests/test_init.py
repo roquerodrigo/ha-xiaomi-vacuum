@@ -567,3 +567,30 @@ async def test_refreshed_cloud_session_is_persisted_on_the_entry(hass):
     assert entry.data[CONF_CLOUD_SERVICE_TOKEN] == "new"
     assert entry.data["cloud_pass_token"] == "P"
     assert entry.data[CONF_HOST] == "192.168.1.50"
+
+
+async def test_map_follows_the_cleaning_job_polled_by_the_state_coordinator(
+    hass, mock_miot_device, mock_cloud, enable_custom_integrations
+):
+    from custom_components.xiaomi_vacuum.map_coordinator import (
+        MAP_CLEANING_UPDATE_INTERVAL,
+        MAP_UPDATE_INTERVAL,
+    )
+
+    entry = _cloud_entry(CACHED_CLOUD_DEVICE)
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    coordinator = entry.runtime_data.coordinator
+    map_coordinator = entry.runtime_data.map_coordinator
+
+    # X20 Max status 4 is Sweeping, 9 is Charged.
+    coordinator.async_set_updated_data({**coordinator.data, "status": 4})
+    assert map_coordinator.update_interval == MAP_CLEANING_UPDATE_INTERVAL
+    coordinator.async_set_updated_data({**coordinator.data, "status": 9})
+    assert map_coordinator.update_interval == MAP_UPDATE_INTERVAL
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    await hass.config_entries.async_unload(entry.entry_id)
+    coordinator.async_set_updated_data({**coordinator.data, "status": 4})
+    assert map_coordinator.update_interval == MAP_UPDATE_INTERVAL

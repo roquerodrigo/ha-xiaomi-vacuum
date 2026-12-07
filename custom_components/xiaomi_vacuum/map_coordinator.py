@@ -8,12 +8,14 @@ import json
 from datetime import timedelta
 from typing import TYPE_CHECKING, NotRequired, TypedDict
 
+from homeassistant.core import callback
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from xiaomi_vacuum_sdk import MapRenderer, RenderOptions
 
 from .cloud import XiaomiCloudAuthError
 from .const import DOMAIN, LOGGER
+from .spec import CleaningJobSignal
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -28,6 +30,9 @@ if TYPE_CHECKING:
     )
 
 MAP_UPDATE_INTERVAL = timedelta(seconds=60)
+# While a job runs, vacuums re-upload the map with the path driven so far every
+# few tens of seconds; polling this often lets the image follow the robot.
+MAP_CLEANING_UPDATE_INTERVAL = timedelta(seconds=15)
 MAP_STORAGE_VERSION = 1
 
 
@@ -70,6 +75,34 @@ class XiaomiVacuumMapCoordinator(DataUpdateCoordinator["RenderedMap | None"]):
         # scale and element sizes; only the 12 px breathing border is added
         # on top of the legacy render.
         self._renderer = MapRenderer(RenderOptions())
+        self._cleaning = False
+
+    @callback
+    def async_follow_cleaning_job(self) -> None:
+        """
+        Poll faster while a cleaning job runs; fetch the map when one starts or ends.
+
+        Statuses that do not tell whether a job is underway keep the current
+        cadence, as the cleaning binary sensor keeps its verdict. The state is
+        None while the robot has been offline since startup.
+        """
+        state = self._state_coordinator.data
+        signal = self._state_coordinator.spec.cleaning_job_signal(
+            state.get("status") if state else None,
+            state.get("task_status") if state else None,
+        )
+        if signal is CleaningJobSignal.INCONCLUSIVE:
+            return
+        cleaning = signal is CleaningJobSignal.IN_PROGRESS
+        if cleaning == self._cleaning:
+            return
+        self._cleaning = cleaning
+        self.update_interval = (
+            MAP_CLEANING_UPDATE_INTERVAL if cleaning else MAP_UPDATE_INTERVAL
+        )
+        self.config_entry.async_create_background_task(
+            self.hass, self.async_request_refresh(), f"{DOMAIN}_map_job_refresh"
+        )
 
     async def async_load_cached(self) -> None:
         """Restore the last rendered map PNG from disk so it survives restarts."""

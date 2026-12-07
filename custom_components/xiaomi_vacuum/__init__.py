@@ -256,6 +256,9 @@ async def async_setup_entry(
         # disk-cached PNG is served at once and the cloud download + render
         # runs in the background, notifying the image entity when it lands.
         await map_coordinator.async_load_cached()
+        entry.async_on_unload(
+            coordinator.async_add_listener(map_coordinator.async_follow_cleaning_job)
+        )
         entry.async_create_background_task(
             hass, map_coordinator.async_refresh(), f"{DOMAIN}_map_first_refresh"
         )
