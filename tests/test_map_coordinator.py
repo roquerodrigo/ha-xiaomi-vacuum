@@ -12,7 +12,7 @@ from custom_components.xiaomi_vacuum.map_coordinator import (
     MAP_UPDATE_INTERVAL,
     XiaomiVacuumMapCoordinator,
 )
-from custom_components.xiaomi_vacuum.spec import D109GL
+from custom_components.xiaomi_vacuum.spec import C102GL, D109GL, MODELS
 
 
 def _state_coord(map_obj_name="0/abc"):
@@ -361,3 +361,35 @@ async def test_inconclusive_state_keeps_the_current_cadence(hass, data):
     coord.async_follow_cleaning_job()
     assert coord.update_interval == MAP_CLEANING_UPDATE_INTERVAL
     coord.config_entry.async_create_background_task.assert_called_once()
+
+
+def _status_with_signal(spec, signal):
+    return next(
+        code for code, job in spec.cleaning_job_signals.items() if job is signal
+    )
+
+
+@pytest.mark.parametrize("model", sorted(MODELS))
+async def test_every_model_follows_its_cleaning_job(hass, model):
+    from custom_components.xiaomi_vacuum.spec import CleaningJobSignal
+
+    coord, sc = _following_coordinator(hass)
+    sc.spec = MODELS[model]
+    sc.data = {"status": _status_with_signal(sc.spec, CleaningJobSignal.IN_PROGRESS)}
+    coord.async_follow_cleaning_job()
+    assert coord.update_interval == MAP_CLEANING_UPDATE_INTERVAL
+    sc.data = {"status": _status_with_signal(sc.spec, CleaningJobSignal.FINISHED)}
+    coord.async_follow_cleaning_job()
+    assert coord.update_interval == MAP_UPDATE_INTERVAL
+
+
+async def test_task_status_decides_the_cadence_on_models_that_publish_it(hass):
+    coord, sc = _following_coordinator(hass)
+    sc.spec = C102GL
+    # X20+ status 6 (charging) is reported both mid-job and after it.
+    sc.data = {"status": 6, "task_status": 1}
+    coord.async_follow_cleaning_job()
+    assert coord.update_interval == MAP_CLEANING_UPDATE_INTERVAL
+    sc.data = {"status": 6, "task_status": 0}
+    coord.async_follow_cleaning_job()
+    assert coord.update_interval == MAP_UPDATE_INTERVAL
