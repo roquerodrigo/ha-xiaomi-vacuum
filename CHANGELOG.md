@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.16.0](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v2.15.1...v2.16.0) (2026-12-08)
+
+The map now refreshes every 15 seconds during cleaning, and the S40 Pro cleaning path is drawn without travel legs.
+
+### New features
+
+- The map image now refreshes every 15 seconds while a cleaning job runs, instead of every 60, so the vacuum's position and path follow it almost live. ([#211](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/211))
+
+### Bug fixes
+
+- The cleaning path now appears on the map for the S40 Pro, which previously showed no path (xiaomi-vacuum-sdk updated to 0.1.3). ([#214](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/214))
+- The map no longer draws legs the vacuum drives without cleaning, such as leaving the dock or moving between rooms, on models that tag their path points. ([#214](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/214))
+
 ## [2.15.1](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v2.15.0...v2.15.1) (2026-11-26)
 
 ### Bug fixes
