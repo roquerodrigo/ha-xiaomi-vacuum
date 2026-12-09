@@ -348,6 +348,7 @@ is identical on the S40 Pro. Differences worth knowing:
 | Extra actions on SIID 2 | `10 get-zone-configs`, `22 start-call-clean`, `44 stop-cut-hair`, `49-59` station cleaning, skip / final / temporary room and zone cleaning, tank emptying, spot cleaning, `62-64` object clean and station self-cleaning |
 | Zone cleaning | enabled using the X20 Max block-list encoding; a physical S40 Pro cleaned 20 rectangles in user testing on 2026-11-10 (see below) |
 | Faults | publishes `100027` ("Sewage tank is full or not installed") in `Fault Ids` permanently, a station check the dockless retail unit can never satisfy. Listed in the spec's `ignored_fault_codes`. Publishes `210013` (dust bin out) and `210020` (water tank out) while the user services it, cleared once the part is back. Listed in `notice_fault_codes` |
+| Current map | `Room Information` (2/16) publishes `{"rooms": [...], "map_uid": N}`, where `map_uid` is the map the robot is on: 2 and 1 on the two floors of a two-floor home, 0 while a new map is built (firmware `4.5.8_0053`, 2026-12-08). `Current Map Id` (10/6) is published by the spec but was not read on a unit, so the integration uses `map_uid` (`room_information_map_key`). No readable property carries the map name: `Set Map Name` (10/6 action) takes it as input piid 8 (Common Params), which has no read access in the X20 Max spec |
 
 ### Zone (rectangle) cleaning: working block-list implementation and earlier failed attempts
 

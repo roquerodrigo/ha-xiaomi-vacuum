@@ -35,6 +35,7 @@ class EntityKey(StrEnum):
     TOTAL_CLEAN_TIME_SENSOR = "total_clean_time"
     TOTAL_CLEAN_COUNT_SENSOR = "total_clean_count"
     TOTAL_CLEAN_AREA_SENSOR = "total_clean_area"
+    CURRENT_MAP_SENSOR = "current_map"
     START_MOP_WASH_BUTTON = "start_mop_wash"
     STOP_MOP_WASH_BUTTON = "stop_mop_wash"
     START_DRY_BUTTON = "start_dry"

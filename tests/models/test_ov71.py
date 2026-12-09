@@ -7,6 +7,7 @@ so despite the spec template listing dock actions it must get no dust-arrest
 button and no mop-wash / dry send_commands. Its status table adds the three
 station-assisted washing codes (22-24). Taking the water tank or dust bin
 out is a maintenance notice, not a fault: the vacuum must not go to ERROR.
+Its room information carries the current map id, shown by a sensor.
 """
 
 from __future__ import annotations
@@ -250,3 +251,30 @@ async def test_ov71_real_fault_still_forces_error(hass, setup_integration_ov71):
     coord.async_set_updated_data({**coord.data, "status": 9, "fault": 210009})
     await hass.async_block_till_done()
     assert hass.states.get("vacuum.s40_pro").state == "error"
+
+
+@pytest.mark.parametrize(
+    ("room_information", "expected"),
+    [
+        ('{"rooms":[{"id":3,"name":"Salon"}],"map_uid":2}', "2"),
+        ('{"rooms":[{"id":3,"name":""}],"map_uid":1}', "1"),
+        ('{"rooms":[],"map_uid":0}', "0"),
+    ],
+)
+async def test_ov71_current_map_follows_the_room_information(
+    hass, setup_integration_ov71, room_information, expected
+):
+    """Payloads a physical S40 Pro published: ground floor, upstairs, mapping."""
+    coord = setup_integration_ov71.runtime_data.coordinator
+    coord.async_set_updated_data({**coord.data, "room_information": room_information})
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.s40_pro_current_map").state == expected
+
+
+async def test_ov71_current_map_is_unknown_without_a_payload(
+    hass, setup_integration_ov71
+):
+    coord = setup_integration_ov71.runtime_data.coordinator
+    coord.async_set_updated_data({**coord.data, "room_information": None})
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.s40_pro_current_map").state == "unknown"

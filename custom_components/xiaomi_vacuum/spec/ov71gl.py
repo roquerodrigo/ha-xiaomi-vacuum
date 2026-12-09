@@ -27,6 +27,12 @@ the S40 Pro too, unless it is removed here:
   the mop-wash switch, 2/28, nor the wash water temperature, 2/84)
 - the dockless hardware still runs the station's sewage-tank check and reports
   its permanent failure as fault 100027, which ``_PHANTOM_FAULTS`` drops
+- the room information (2/16) carries the id of the map the robot is on under
+  ``map_uid``. On a physical unit, firmware 4.5.8_0053, in a two-floor home
+  on 8 December 2026: 2 on the ground floor map, 1 on the upstairs map made
+  that day, 0 while that upstairs map was being built. The X20 Max publishes
+  the same property, but no unit was seen with a map id, so only the S40 Pro
+  reads it
 - taking the water tank or dust bin out raises 210020 / 210013, which
   ``_NOTICE_FAULTS`` keeps on the error sensors without forcing ERROR
 """
@@ -111,4 +117,5 @@ OV71GL = replace(
     dust_collection_frequencies={},
     ignored_fault_codes=_PHANTOM_FAULTS,
     notice_fault_codes=_NOTICE_FAULTS,
+    room_information_map_key="map_uid",
 )

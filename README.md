@@ -49,6 +49,7 @@ To add it yourself, see [ADDING_A_MODEL.md](ADDING_A_MODEL.md).
 | Zone cleaning                                                    | No     | Yes     | Yes     | No      | Yes     |
 | Custom cleanings saved in Mi Home                                | No     | No      | No      | No      | Yes     |
 | Fault history from the Xiaomi cloud                              | No     | Yes     | No      | No      | Yes     |
+| Current map (floor)                                              | No     | Yes     | Yes     | No      | No      |
 | Empty the dust bin into the dock                                 | No     | No      | No      | Yes     | Yes     |
 | Wash and dry the mop in the dock                                 | No     | No      | No      | Yes (4) | Yes     |
 | Consumable hours left and reset buttons                          | No     | Yes     | Yes     | Yes     | Yes     |
@@ -166,6 +167,7 @@ or idle, and resumes the current job otherwise.
 | Mop pad time left, Main brush time left, Side brush time left, Filter time left | Sensor | Hours left. Diagnostic                                             | S40 Pro, S40C, X20+, X20 Max |
 | Drying time left                                                     | Sensor        | Minutes of mop drying left                                                | X20+                         |
 | Total cleaning time, Total cleanings, Total cleaned area             | Sensor        | Lifetime statistics. Diagnostic                                           | X20+                         |
+| Current map                                                          | Sensor        | The id of the map the vacuum is on, which follows the floor in a multi-floor home; 0 while it builds a new map | S40 Pro, S40C |
 | Charging                                                             | Binary sensor | Whether the battery is charging. Diagnostic                               | All                          |
 | Mop pad                                                              | Binary sensor | Whether the mop pad is attached. Diagnostic                               | All                          |
 | Cleaning in progress                                                 | Binary sensor | On for the whole job, including mop washes and recharges along the way. Diagnostic | All                 |

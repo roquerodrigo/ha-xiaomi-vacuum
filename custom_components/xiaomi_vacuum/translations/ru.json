@@ -146,7 +146,8 @@
             "drying_time_left": {"name": "Остаток времени сушки"},
             "total_clean_time": {"name": "Общее время уборки"},
             "total_clean_count": {"name": "Всего уборок"},
-            "total_clean_area": {"name": "Общая площадь уборки"}
+            "total_clean_area": {"name": "Общая площадь уборки"},
+            "current_map": {"name": "Текущая карта"}
         },
         "button": {
             "dust_arrest": {"name": "Собрать пыль"},
