@@ -163,3 +163,11 @@ async def test_e101_does_not_inherit_the_s40_pro_fault_exceptions(
     await hass.async_block_till_done()
     assert hass.states.get("vacuum.s40c").state == "error"
     assert hass.states.get("sensor.s40c_error_code").state == str(code)
+
+
+async def test_e101_current_map_reads_the_map_uid_of_its_room_information(
+    hass, setup_model
+):
+    """The physical unit's payload carried ``"map_uid": 3``."""
+    await setup_model(_MODEL)
+    assert hass.states.get("sensor.s40c_current_map").state == "3"
