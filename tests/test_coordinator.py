@@ -116,6 +116,12 @@ def test_s40_pro_ignores_the_phantom_sewage_tank_fault():
     assert 100027 not in D109GL.ignored_fault_codes
 
 
+def test_s40_pro_treats_the_recharge_fault_as_a_notice():
+    """100002 was observed on an S40 Pro only, so the X20 Max does not get it."""
+    assert 100002 in OV71GL.notice_fault_codes
+    assert 100002 not in D109GL.notice_fault_codes
+
+
 async def test_async_update_data_drops_phantom_fault_for_s40_pro(hass):
     """A docked S40 Pro reporting only 100027 must not land in ERROR."""
     state = {"status": 9, "fault_ids": '{"ts": 1, "fault": [100027]}'}

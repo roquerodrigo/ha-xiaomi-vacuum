@@ -175,8 +175,8 @@ The Error code sensor also lists every code the vacuum reports in its
 attributes: `raw_fault_codes` (all of them), `active_fault_codes`,
 `ignored_fault_codes` (codes the model reports for hardware it does not have)
 and `fault_text`. Routine notices, such as the dust bin or water tank being
-taken out, show on both error sensors without putting the vacuum in the error
-state.
+taken out, or the S40 Pro heading to the dock for a mid-job recharge, show on
+both error sensors without putting the vacuum in the error state.
 
 ### Controls
 

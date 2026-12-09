@@ -347,7 +347,7 @@ is identical on the S40 Pro. Differences worth knowing:
 | Extra properties on SIID 2 | `41 hot-water-mop-wash`, `56 sweep-ai-object`, `63/64 cut-hair-config`, `85-90` cleaning statistics and drying progress, `96 sweep-mop-status`, `97/98` sewage / water tank status, `99 sill`, `100/101` base-station / host water tank status. Not read by the integration |
 | Extra actions on SIID 2 | `10 get-zone-configs`, `22 start-call-clean`, `44 stop-cut-hair`, `49-59` station cleaning, skip / final / temporary room and zone cleaning, tank emptying, spot cleaning, `62-64` object clean and station self-cleaning |
 | Zone cleaning | enabled using the X20 Max block-list encoding; a physical S40 Pro cleaned 20 rectangles in user testing on 2026-11-10 (see below) |
-| Faults | publishes `100027` ("Sewage tank is full or not installed") in `Fault Ids` permanently, a station check the dockless retail unit can never satisfy. Listed in the spec's `ignored_fault_codes`. Publishes `210013` (dust bin out) and `210020` (water tank out) while the user services it, cleared once the part is back. Listed in `notice_fault_codes` |
+| Faults | publishes `100027` ("Sewage tank is full or not installed") in `Fault Ids` permanently, a station check the dockless retail unit can never satisfy. Listed in the spec's `ignored_fault_codes`. Publishes `210013` (dust bin out) and `210020` (water tank out) while the user services it, cleared once the part is back, and `100002` with status `19` (go charge break) when it leaves a job to recharge, cleared within a poll (firmware `4.5.8_0053`). Listed in `notice_fault_codes` |
 
 ### Zone (rectangle) cleaning: working block-list implementation and earlier failed attempts
 
@@ -504,7 +504,8 @@ Verified real example (account locale pt-BR):
 (`100027` = sewage tank full or not installed, observed permanently on the dockless
 S40 Pro); `21xxxx` are robot-side conditions: navigation failures (`210009` =
 could not return to the dock) as well as maintenance notices (`210013` = dust bin
-out, `210020` = water tank out, both observed on the S40 Pro).
+out, `210020` = water tank out, both observed on the S40 Pro). `100002` comes with
+status `19` when the S40 Pro leaves a job to recharge, and clears on its own.
 A model that reports a code for hardware it does not have lists it in its
 `ModelSpec.ignored_fault_codes`, which drops it before it reaches the entities. A routine
 maintenance notice goes in `ModelSpec.notice_fault_codes`, which keeps it on the
