@@ -1,0 +1,428 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "title": "Choisissez votre région du cloud Xiaomi",
+                "description": "Choisissez la région dans laquelle votre compte Xiaomi est enregistré. L'Europe et le Royaume-Uni utilisent le serveur Allemagne (DE). Si la région est incorrecte, votre aspirateur ne sera pas trouvé.",
+                "data": {
+                    "cloud_country": "Région"
+                },
+                "data_description": {
+                    "cloud_country": "Le serveur cloud Mi Home qui héberge votre compte."
+                }
+            },
+            "qr": {
+                "title": "Scannez le code QR avec l'appareil photo de votre téléphone",
+                "description": "![QR]({qr_image})\n\n**Ne scannez pas ce code avec l'application Mi Home : elle ne le reconnaîtra pas.** Visez le code avec l'appareil photo habituel de votre téléphone (ou une application de lecture de codes QR) et ouvrez le lien : il mène à la page de connexion Xiaomi. Si le code est difficile à lire, agrandissez la page du navigateur. La fenêtre passe automatiquement à l'étape suivante une fois la connexion terminée sur le téléphone."
+            },
+            "qr_failed": {
+                "title": "Code QR non scanné à temps",
+                "description": "Le code QR a expiré avant d'être scanné. Validez pour en générer un nouveau."
+            },
+            "reauth_confirm": {
+                "title": "Se reconnecter au cloud Xiaomi",
+                "description": "La session du cloud Xiaomi a expiré, la carte de nettoyage n'est donc plus mise à jour. Validez pour afficher un nouveau code QR et vous reconnecter. L'aspirateur et ses autres entités continuent de fonctionner en attendant."
+            },
+            "reconfigure": {
+                "title": "Changer la région du cloud Xiaomi",
+                "description": "Choisissez la région dans laquelle votre compte Xiaomi est enregistré. La session cloud actuelle est réutilisée, aucun nouveau scan de code QR n'est donc nécessaire. Si la région est incorrecte, l'aspirateur ne sera pas trouvé.",
+                "data": {
+                    "cloud_country": "Région"
+                },
+                "data_description": {
+                    "cloud_country": "Le serveur cloud Mi Home qui héberge votre compte."
+                }
+            },
+            "discover": {
+                "title": "Choisissez votre aspirateur",
+                "description": "Plusieurs aspirateurs ont été trouvés dans votre compte. Choisissez celui à ajouter.",
+                "data": {
+                    "device": "Aspirateur"
+                }
+            }
+        },
+        "progress": {
+            "waiting_for_scan": "![QR]({qr_image})\n\n**Ne scannez pas ce code avec l'application Mi Home : elle ne le reconnaîtra pas.** Visez le code avec l'appareil photo habituel de votre téléphone (ou une application de lecture de codes QR) et ouvrez le lien : il mène à la page de connexion Xiaomi. Si le code est difficile à lire, agrandissez la page du navigateur. La fenêtre passe automatiquement à l'étape suivante une fois la connexion terminée sur le téléphone."
+        },
+        "error": {
+            "qr_not_scanned": "Le code QR n'a pas été scanné à temps. Un nouveau code est affiché, réessayez."
+        },
+        "abort": {
+            "already_configured": "Cet aspirateur est déjà configuré.",
+            "no_vacuum_found": "Aucun aspirateur n'a été trouvé dans ce compte Xiaomi. Vérifiez qu'il est associé dans l'application Mi Home, puis réessayez.",
+            "no_vacuum_in_account": "Ce compte Xiaomi contient des appareils, mais aucun n'est un aspirateur pris en charge. La région du cloud Xiaomi doit correspondre à celle de votre compte Mi Home : reconfigurez l'intégration et choisissez la bonne région, ou associez l'aspirateur à ce compte dans l'application Mi Home.",
+            "cloud_list_failed": "Impossible de lister les appareils de votre compte Xiaomi. Réessayez plus tard.",
+            "no_local_ip": "Le cloud Xiaomi n'a pas renvoyé d'adresse IP locale pour cet aspirateur. Vérifiez qu'il est en ligne et connecté au même réseau Wi-Fi que Home Assistant.",
+            "local_unreachable": "L'aspirateur a été trouvé dans le cloud, mais Home Assistant ne peut pas le joindre sur le réseau local. Vérifiez qu'il est en ligne et sur le même réseau.",
+            "local_probe_failed": "La détection locale a échoué de façon inattendue. Consultez les journaux.",
+            "reauth_successful": "Session du cloud Xiaomi renouvelée. La carte de nettoyage va de nouveau se mettre à jour.",
+            "reauth_failed": "Impossible de renouveler la session du cloud Xiaomi. Réessayez.",
+            "reconfigure_successful": "Région mise à jour. L'aspirateur utilise désormais le serveur cloud Xiaomi choisi.",
+            "unique_id_mismatch": "L'aspirateur trouvé dans cette région est un autre appareil que celui de cette entrée. La région n'a pas été modifiée."
+        }
+    },
+    "selector": {
+        "cloud_country": {
+            "options": {
+                "de": "Europe / Royaume-Uni",
+                "us": "États-Unis",
+                "cn": "Chine (continentale)",
+                "ru": "Russie",
+                "sg": "Singapour",
+                "i2": "Inde",
+                "tw": "Taïwan"
+            }
+        }
+    },
+    "issues": {
+        "cannot_connect": {
+            "title": "Impossible de joindre {name}",
+            "description": "Home Assistant ne parvient pas à se connecter à l'aspirateur à l'adresse {host}. Le robot est probablement éteint ou déconnecté du réseau. Ses entités apparaissent comme indisponibles et la carte conserve la dernière image connue jusqu'à sa reconnexion. Ce problème disparaît automatiquement dès que l'aspirateur est de nouveau en ligne."
+        },
+        "unsupported_model": {
+            "title": "{name} est un modèle non pris en charge",
+            "description": "L'aspirateur indique le modèle `{model}`, que cette intégration ne connaît pas encore. Elle utilise une spécification approximative pour que le pilotage local de base continue de fonctionner, mais certaines entités (état, erreur, fonctionnalités) peuvent être incorrectes ou absentes. Pour demander sa prise en charge, ouvrez une [demande de prise en charge du modèle]({request_url}) : le modèle y est déjà renseigné."
+        }
+    },
+    "entity": {
+        "vacuum": {
+            "xiaomi_vacuum": {
+                "state_attributes": {
+                    "fan_speed": {
+                        "state": {
+                            "silent": "Silencieux",
+                            "basic": "Standard",
+                            "strong": "Fort",
+                            "full_speed": "Turbo"
+                        }
+                    }
+                }
+            }
+        },
+        "sensor": {
+            "status": {
+                "name": "État",
+                "state": {
+                    "idle": "Inactif",
+                    "charging": "En charge",
+                    "break_charging": "En charge avant reprise du nettoyage",
+                    "sweeping": "Nettoyage",
+                    "paused": "En pause",
+                    "go_charging": "Retour au socle de charge",
+                    "go_wash": "Lavage de la serpillière",
+                    "remote": "Commande à distance",
+                    "charged": "Chargé",
+                    "building_map": "Cartographie",
+                    "updating": "Mise à jour",
+                    "multi_task_station_working": "Station en fonctionnement (multitâche)",
+                    "multi_task_recharge": "Retour en charge (multitâche)",
+                    "station_working": "Station en fonctionnement",
+                    "error": "Erreur",
+                    "sweeping_and_mopping": "Aspiration et lavage",
+                    "mopping": "Lavage",
+                    "mapping_pause": "Cartographie en pause",
+                    "go_charge_break": "Retour en charge (reprise ensuite)",
+                    "wash_break": "Retour à la station en cours de nettoyage",
+                    "go_charge_building_map": "Retour au socle de charge après cartographie",
+                    "station_assisting_cleaning": "Lavage assisté par la station",
+                    "station_assisting_cleaned": "Lavage assisté par la station terminé",
+                    "go_charge_in_station_assisting_cleaning": "Retour à la station pour le lavage",
+                    "drying": "Séchage de la serpillière",
+                    "dust_collecting": "Vidage de la poussière",
+                    "water_inspecting": "Vérification de l'eau",
+                    "washing_paused": "Lavage de la serpillière en pause"
+                }
+            },
+            "error": {
+                "name": "Erreur"
+            },
+            "error_code": {
+                "name": "Code d'erreur"
+            },
+            "mop_life": {
+                "name": "Durée de vie de la serpillière"
+            },
+            "side_brush_life": {
+                "name": "Durée de vie de la brosse latérale"
+            },
+            "filter_life": {
+                "name": "Durée de vie du filtre"
+            },
+            "main_brush_life": {
+                "name": "Durée de vie de la brosse principale"
+            },
+            "main_brush_time_left": {
+                "name": "Temps restant de la brosse principale"
+            },
+            "side_brush_time_left": {
+                "name": "Temps restant de la brosse latérale"
+            },
+            "filter_time_left": {
+                "name": "Temps restant du filtre"
+            },
+            "mop_time_left": {
+                "name": "Temps restant de la serpillière"
+            },
+            "drying_time_left": {
+                "name": "Temps de séchage restant"
+            },
+            "total_clean_time": {
+                "name": "Temps total de nettoyage"
+            },
+            "total_clean_count": {
+                "name": "Nombre total de nettoyages"
+            },
+            "total_clean_area": {
+                "name": "Surface totale nettoyée"
+            }
+        },
+        "button": {
+            "dust_arrest": {
+                "name": "Vider la poussière"
+            },
+            "start_mop_wash": {
+                "name": "Laver la serpillière"
+            },
+            "stop_mop_wash": {
+                "name": "Arrêter le lavage de la serpillière"
+            },
+            "start_dry": {
+                "name": "Sécher la serpillière"
+            },
+            "stop_dry": {
+                "name": "Arrêter le séchage de la serpillière"
+            },
+            "reset_main_brush": {
+                "name": "Réinitialiser la brosse principale"
+            },
+            "reset_side_brush": {
+                "name": "Réinitialiser la brosse latérale"
+            },
+            "reset_filter": {
+                "name": "Réinitialiser le filtre"
+            },
+            "reset_mop": {
+                "name": "Réinitialiser la serpillière"
+            }
+        },
+        "binary_sensor": {
+            "cleaning": {
+                "name": "Nettoyage en cours"
+            },
+            "mop_pad": {
+                "name": "Serpillière"
+            }
+        },
+        "image": {
+            "map": {
+                "name": "Carte"
+            }
+        },
+        "select": {
+            "sweep_mop_type": {
+                "name": "Mode de nettoyage",
+                "state": {
+                    "sweep": "Aspiration",
+                    "mop": "Lavage",
+                    "sweep_mop": "Aspiration + lavage",
+                    "sweep_before_mopping": "Aspiration puis lavage"
+                }
+            },
+            "clean_times": {
+                "name": "Nombre de passages",
+                "state": {
+                    "one_time": "Une fois",
+                    "two_times": "Deux fois",
+                    "three_times": "Trois fois"
+                }
+            },
+            "mop_water_level": {
+                "name": "Débit d'eau de la serpillière",
+                "state": {
+                    "off": "Désactivé",
+                    "level_1": "Niveau 1",
+                    "level_2": "Niveau 2",
+                    "level_3": "Niveau 3"
+                }
+            },
+            "sweep_route": {
+                "name": "Trajet de nettoyage",
+                "state": {
+                    "quick": "Rapide",
+                    "daily": "Standard",
+                    "careful": "Minutieux"
+                }
+            },
+            "obstacle_avoidance_strategy": {
+                "name": "Évitement des obstacles",
+                "state": {
+                    "less_collisions": "Moins de collisions",
+                    "high_coverage": "Couverture maximale"
+                }
+            },
+            "mop_wash_frequency": {
+                "name": "Fréquence de lavage de la serpillière",
+                "state": {
+                    "by_room": "À chaque pièce",
+                    "by_area": "Selon la surface",
+                    "by_time": "Selon la durée"
+                }
+            },
+            "mop_wash_area_interval": {
+                "name": "Surface entre deux lavages de la serpillière",
+                "state": {
+                    "five_square_meters": "5 m²",
+                    "eight_square_meters": "8 m²",
+                    "ten_square_meters": "10 m²",
+                    "fifteen_square_meters": "15 m²",
+                    "twenty_square_meters": "20 m²",
+                    "twenty_five_square_meters": "25 m²"
+                }
+            },
+            "mop_drying_time": {
+                "name": "Durée de séchage",
+                "state": {
+                    "2_hours": "2 heures",
+                    "3_hours": "3 heures",
+                    "4_hours": "4 heures"
+                }
+            },
+            "mop_wash_water_mode": {
+                "name": "Débit d'eau du lavage de la serpillière",
+                "state": {
+                    "deep": "En profondeur",
+                    "daily": "Quotidien",
+                    "save_water": "Économie d'eau"
+                }
+            },
+            "mop_wash_temperature": {
+                "name": "Température de l'eau de lavage de la serpillière",
+                "state": {
+                    "normal": "Normale",
+                    "warm": "Tiède",
+                    "hot": "Chaude",
+                    "smart": "Intelligente"
+                }
+            },
+            "dust_collection_frequency": {
+                "name": "Fréquence de vidage de la poussière",
+                "state": {
+                    "once": "À chaque nettoyage",
+                    "twice": "Tous les 2 nettoyages",
+                    "three_times": "Tous les 3 nettoyages"
+                }
+            },
+            "carpet_cleaning_method": {
+                "name": "Nettoyage des tapis",
+                "state": {
+                    "adaptive": "Adaptatif",
+                    "avoid": "Éviter",
+                    "ignore": "Ignorer",
+                    "cross": "Traverser"
+                }
+            }
+        },
+        "switch": {
+            "child_lock": {
+                "name": "Sécurité enfants"
+            },
+            "carpet_boost": {
+                "name": "Puissance accrue sur les tapis"
+            },
+            "resume_after_charge": {
+                "name": "Reprise du nettoyage"
+            },
+            "do_not_disturb": {
+                "name": "Ne pas déranger"
+            },
+            "mop_wash": {
+                "name": "Lavage automatique de la serpillière"
+            },
+            "auto_dust_collection": {
+                "name": "Vidage automatique de la poussière"
+            },
+            "auto_mop_drying": {
+                "name": "Séchage automatique de la serpillière"
+            }
+        },
+        "number": {
+            "volume": {
+                "name": "Volume"
+            },
+            "mop_wash_time_interval": {
+                "name": "Intervalle de lavage de la serpillière"
+            }
+        }
+    },
+    "exceptions": {
+        "mop_mode_requires_pad": {
+            "message": "Impossible de choisir un mode de lavage : aucune serpillière détectée. Fixez la serpillière sur l'aspirateur et réessayez."
+        },
+        "unknown_send_command": {
+            "message": "Commande inconnue {command}. Commandes valides : {valid_commands}."
+        },
+        "send_command_params_unsupported": {
+            "message": "La commande {command} n'accepte pas de paramètres."
+        },
+        "zone_cleaning_unsupported": {
+            "message": "Le nettoyage de zone n'est pas pris en charge sur le {model}."
+        },
+        "zone_repeats_unsupported": {
+            "message": "Nombre de passages non pris en charge : {repeats}. Valeurs valides : {valid_repeats}."
+        },
+        "zone_empty": {
+            "message": "Chaque zone doit avoir une largeur et une hauteur non nulles."
+        },
+        "custom_cleaning_unsupported": {
+            "message": "Les nettoyages personnalisés ne sont pas pris en charge sur le {model}."
+        },
+        "custom_cleaning_not_found": {
+            "message": "Aucun nettoyage personnalisé nommé {name}. Disponibles : {available}."
+        },
+        "fault_history_cloud_unavailable": {
+            "message": "Le cloud Xiaomi n'est pas connecté. Connectez-vous au cloud avant de lire l'historique des erreurs."
+        },
+        "fault_history_session_expired": {
+            "message": "La session du cloud Xiaomi a expiré. Reconnectez-vous avant de lire l'historique des erreurs."
+        },
+        "fault_history_read_failed": {
+            "message": "Impossible de lire l'historique des erreurs depuis le cloud Xiaomi."
+        },
+        "fault_history_unsupported": {
+            "message": "L'historique des erreurs n'est pas pris en charge sur le {model}."
+        }
+    },
+    "services": {
+        "clean_zone": {
+            "name": "Nettoyer une zone",
+            "description": "Nettoie un ou plusieurs rectangles tracés dans les coordonnées de la carte de l'aspirateur.",
+            "fields": {
+                "zones": {
+                    "name": "Zones",
+                    "description": "Liste de rectangles, chacun donné par deux coins opposés [x1, y1, x2, y2] en millimètres sur la carte de l'aspirateur, tels que les indiquent les points de calibration de l'image de la carte."
+                },
+                "repeats": {
+                    "name": "Passages",
+                    "description": "Nombre de passages sur chaque zone. Met à jour le réglage du nombre de passages ; le réglage actuel est conservé s'il est omis."
+                }
+            }
+        },
+        "start_custom_cleaning": {
+            "name": "Lancer un nettoyage personnalisé",
+            "description": "Lance un nettoyage personnalisé enregistré dans l'application Mi Home, avec les pièces ou zones et les réglages qu'il contient.",
+            "fields": {
+                "name": {
+                    "name": "Nom",
+                    "description": "Nom du nettoyage personnalisé tel qu'affiché dans l'application Mi Home. La casse est ignorée."
+                }
+            }
+        },
+        "refresh_fault_history": {
+            "name": "Actualiser l'historique des erreurs",
+            "description": "Lit jusqu'aux 50 derniers événements d'erreur de l'appareil depuis le cloud Xiaomi, sans marquer les notifications comme lues. Renvoie les événements dans la réponse de l'action. Nécessite une connexion active au cloud."
+        }
+    },
+    "common": {
+        "unnamed_room": "Pièce {id}"
+    }
+}

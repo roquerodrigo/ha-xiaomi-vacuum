@@ -145,7 +145,7 @@ reconnect and shows a new QR code. The vacuum keeps working in the meantime.
 
 Which entities you get depends on the model. The table in Supported devices
 above shows what each model has. Entity names are also translated into
-Spanish, Portuguese (Brazil), Russian and Serbian.
+French, Spanish, Portuguese (Brazil), Russian and Serbian.
 
 ### Vacuum
 
