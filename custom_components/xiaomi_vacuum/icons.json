@@ -43,6 +43,9 @@
             "total_clean_count": {
                 "default": "mdi:counter"
             },
+            "current_map": {
+                "default": "mdi:layers-outline"
+            },
             "total_clean_area": {
                 "default": "mdi:texture-box"
             }

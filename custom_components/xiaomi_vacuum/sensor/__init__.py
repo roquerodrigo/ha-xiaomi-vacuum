@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from ..spec import EntityKey  # noqa: TID252
 from .battery import XiaomiVacuumBatterySensor
+from .current_map import XiaomiVacuumCurrentMapSensor
 from .drying_time_left import XiaomiVacuumDryingTimeLeftSensor
 from .error import XiaomiVacuumErrorSensor
 from .error_code import XiaomiVacuumErrorCodeSensor
@@ -31,6 +32,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "XiaomiVacuumBatterySensor",
+    "XiaomiVacuumCurrentMapSensor",
     "XiaomiVacuumDryingTimeLeftSensor",
     "XiaomiVacuumErrorCodeSensor",
     "XiaomiVacuumErrorSensor",
@@ -65,6 +67,7 @@ _SENSOR_CLASSES: dict[EntityKey, type[XiaomiVacuumEntity]] = {
     EntityKey.TOTAL_CLEAN_AREA_SENSOR: XiaomiVacuumTotalCleanAreaSensor,
     EntityKey.TOTAL_CLEAN_COUNT_SENSOR: XiaomiVacuumTotalCleanCountSensor,
     EntityKey.TOTAL_CLEAN_TIME_SENSOR: XiaomiVacuumTotalCleanTimeSensor,
+    EntityKey.CURRENT_MAP_SENSOR: XiaomiVacuumCurrentMapSensor,
 }
 
 
