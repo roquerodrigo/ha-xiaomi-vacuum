@@ -27,7 +27,8 @@ the S40 Pro too, unless it is removed here:
   the mop-wash switch, 2/28, nor the wash water temperature, 2/84)
 - the dockless hardware still runs the station's sewage-tank check and reports
   its permanent failure as fault 100027, which ``_PHANTOM_FAULTS`` drops
-- taking the water tank or dust bin out raises 210020 / 210013, which
+- taking the water tank or dust bin out raises 210020 / 210013, and heading
+  back to the dock for a mid-job recharge raises 100002, which
   ``_NOTICE_FAULTS`` keeps on the error sensors without forcing ERROR
 """
 
@@ -86,11 +87,15 @@ _STATUS: dict[int, StatusSlug] = {
 # fully charged (status 9).
 _PHANTOM_FAULTS = frozenset({100027})
 
-# Maintenance notices the S40 Pro publishes in `Fault Ids` while the user
-# services it, cleared on their own once the part is back in place: 210020 when
-# the water tank is taken out to be refilled, 210013 when the dust bin is taken
-# out to be emptied. Observed on a physical unit.
-_NOTICE_FAULTS = frozenset({210013, 210020})
+# Notices the S40 Pro publishes in `Fault Ids` during routine operation, cleared
+# on their own: 210020 when the water tank is taken out to be refilled, 210013
+# when the dust bin is taken out to be emptied, both while the user services
+# the robot. 100002 comes with status 19 (go_charge_break), when the robot
+# leaves a job to recharge: on a physical unit, firmware 4.5.8_0053, it was
+# published on 8 December 2026 when the robot headed for the dock at 14 %
+# battery mid-job, then again at the next attempt to resume that job, and
+# cleared within a poll each time while the robot behaved normally.
+_NOTICE_FAULTS = frozenset({100002, 210013, 210020})
 
 OV71GL = replace(
     D109GL,

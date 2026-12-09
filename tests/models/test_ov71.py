@@ -245,6 +245,15 @@ async def test_ov71_maintenance_notice_does_not_force_error(
     assert hass.states.get("sensor.s40_pro_error_code").state == str(code)
 
 
+async def test_ov71_recharge_notice_keeps_returning(hass, setup_integration_ov71):
+    """100002 with status 19: the robot heads to the dock mid-job, no ERROR."""
+    coord = setup_integration_ov71.runtime_data.coordinator
+    coord.async_set_updated_data({**coord.data, "status": 19, "fault": 100002})
+    await hass.async_block_till_done()
+    assert hass.states.get("vacuum.s40_pro").state == "returning"
+    assert hass.states.get("sensor.s40_pro_error_code").state == "100002"
+
+
 async def test_ov71_real_fault_still_forces_error(hass, setup_integration_ov71):
     coord = setup_integration_ov71.runtime_data.coordinator
     coord.async_set_updated_data({**coord.data, "status": 9, "fault": 210009})

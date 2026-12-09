@@ -231,7 +231,8 @@ emptied, water tank refilled) and clears them once it is back. List them in
 the Error and Error code sensors, but the vacuum entity keeps its
 status-derived activity instead of switching to `VacuumActivity.ERROR`. A
 real fault published alongside one takes precedence. The S40 Pro reports
-`210013` (dust bin out) and `210020` (water tank out).
+`210013` (dust bin out), `210020` (water tank out) and `100002` (heading to
+the dock for a mid-job recharge).
 
 **Fault history.** The `xiaomi_vacuum.refresh_fault_history` action reads the
 model's fault messages from the Xiaomi cloud message feed, which files them
