@@ -292,15 +292,12 @@ class _XiaomiCloudConnector:
                 mac=device.get("mac"),
             )
 
-    def get_map_url(self, country: str, map_obj_name: str) -> str | None:
-        """Resolve a `map-obj-name` (from MIoT) to a temporary HTTPS download URL."""
+    def get_map_url(
+        self, country: str, map_obj_name: str, endpoints: tuple[str, ...]
+    ) -> str | None:
+        """Resolve a map object name to a temporary HTTPS URL, trying each endpoint."""
         params = {"data": json.dumps({"obj_name": map_obj_name})}
-        # `_pro` is the only endpoint that works for d109gl; the non-_pro is kept
-        # as a primary attempt for compatibility with other models.
-        for endpoint in (
-            "/v2/home/get_interim_file_url",
-            "/v2/home/get_interim_file_url_pro",
-        ):
+        for endpoint in endpoints:
             url = self._api_url(country) + endpoint
             response = self._encrypted_call(url, params)
             if not response:

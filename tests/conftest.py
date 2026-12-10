@@ -184,6 +184,59 @@ _SAMPLE_STATE_C102: dict[str, Any] = {
     "volume": 75,
 }
 
+#: Raw miIO replies of the first-generation Mi Robot Vacuum. Status, current
+#: job, consumables and the cleaning count and area are what a physical unit
+#: published on its dock on 10 December 2026; the total cleaning time and the
+#: map object name are illustrative.
+_REPLIES_ROCKROBO_V1: dict[str, Any] = {
+    "get_status": [
+        {
+            "msg_ver": 4,
+            "msg_seq": 1234,
+            "state": 8,
+            "battery": 100,
+            "clean_time": 2408,
+            "clean_area": 31650000,
+            "error_code": 0,
+            "map_present": 1,
+            "in_cleaning": 0,
+            "fan_power": 90,
+            "dnd_enabled": 0,
+        }
+    ],
+    "get_consumable": [
+        {
+            "main_brush_work_time": 273586,
+            "side_brush_work_time": 2408,
+            "filter_work_time": 273586,
+            "sensor_dirty_time": 2408,
+        }
+    ],
+    "get_clean_summary": [1398000, 10267872500, 390, [1796302982, 1796302000]],
+    "get_map_v1": ["robomap/123456789/9"],
+}
+
+#: The state the replies above parse into.
+_SAMPLE_STATE_ROCKROBO_V1: dict[str, Any] = {
+    "status": 8,
+    "fault": 0,
+    "battery_level": 100,
+    "fan_speed": 90,
+    "cleaning_area": 31,
+    "cleaning_time": 2408,
+    "main_brush_life": 75,
+    "main_brush_time_left": 224,
+    "side_brush_life": 100,
+    "side_brush_time_left": 199,
+    "filter_life": 49,
+    "filter_time_left": 74,
+    "sensor_dirty_time_left": 29,
+    "total_clean_time": 23300,
+    "total_clean_area": 10267,
+    "total_clean_count": 390,
+    "map_obj_name": "robomap/123456789/9",
+}
+
 #: One entry per supported model: the parsed state its mocked device publishes
 #: and the identity of its config entry. Adding a model adds one entry here; the
 #: contract tests run against every entry and fail when a model has none.
@@ -217,6 +270,13 @@ MODEL_FIXTURES: dict[str, dict[str, Any]] = {
         "host": "192.168.1.53",
         "name": "X20 Plus",
         "state": _SAMPLE_STATE_C102,
+    },
+    "rockrobo.vacuum.v1": {
+        "mac": "AA:BB:CC:DD:EE:05",
+        "host": "192.168.1.55",
+        "name": "Mi Robot",
+        "state": _SAMPLE_STATE_ROCKROBO_V1,
+        "replies": _REPLIES_ROCKROBO_V1,
     },
 }
 
@@ -259,6 +319,11 @@ def _make_miot_instance(model: str):
     state = MODEL_FIXTURES[model]["state"]
     instance.get_properties = AsyncMock(
         side_effect=lambda mapping, **_: {name: state.get(name) for name in mapping}
+    )
+    # Models that predate MIoT answer named miIO commands instead.
+    replies = MODEL_FIXTURES[model].get("replies", {})
+    instance.send = AsyncMock(
+        side_effect=lambda method, _params=None: replies.get(method, ["ok"])
     )
     instance._spec = spec  # exposed for tests that assert on the spec
     return instance

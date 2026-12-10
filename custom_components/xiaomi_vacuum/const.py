@@ -42,8 +42,8 @@ MODEL_SUPPORT_REQUEST_URL = (
 )
 MODEL_SUPPORT_REQUEST_TEMPLATE = "model_support.yml"
 
-# Vacuum models discovered in the cloud are matched by this prefix (see
-# config_flow); the per-model MIoT spec lives in `spec.MODELS`. Adding a new
+# Vacuum models discovered in the cloud are matched by this prefix, plus any
+# other model with a spec in `spec.MODELS` (see config_flow). Adding a new
 # model means adding a `ModelSpec` entry there.
 VACUUM_MODEL_PREFIX = "xiaomi.vacuum."
 

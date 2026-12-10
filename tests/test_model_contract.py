@@ -14,7 +14,13 @@ from custom_components.xiaomi_vacuum.image import _IMAGE_CLASSES
 from custom_components.xiaomi_vacuum.number import _NUMBER_CLASSES
 from custom_components.xiaomi_vacuum.select import _SELECT_CLASSES
 from custom_components.xiaomi_vacuum.sensor import _SENSOR_CLASSES
-from custom_components.xiaomi_vacuum.spec import MODELS, EntityKey, Property
+from custom_components.xiaomi_vacuum.spec import (
+    MODELS,
+    EntityKey,
+    Property,
+    is_miio_action,
+    is_miio_field,
+)
 from custom_components.xiaomi_vacuum.switch import _SWITCH_CLASSES
 from custom_components.xiaomi_vacuum.vacuum import _VACUUM_CLASSES
 
@@ -76,8 +82,32 @@ def test_status_and_fault_are_mapped(spec):
 
 @_SPECS
 def test_no_two_properties_share_an_address(spec):
-    addresses = [(b["siid"], b["piid"]) for b in spec.property_mapping.values()]
+    addresses = [
+        (b["siid"], b["piid"])
+        for b in spec.property_mapping.values()
+        if not is_miio_field(b)
+    ]
     assert len(addresses) == len(set(addresses))
+
+
+@_SPECS
+def test_no_two_miio_properties_read_the_same_value(spec):
+    """Two properties may share a field only when they convert it differently."""
+    fields = [
+        (b["method"], b.get("key"), b.get("index"), b.get("lifetime_unit"))
+        for b in spec.property_mapping.values()
+        if is_miio_field(b)
+    ]
+    assert len(fields) == len(set(fields))
+
+
+@_SPECS
+def test_written_miio_properties_name_their_setter(spec):
+    """The selects and the fan speed write their property back."""
+    for name in (Property.FAN_SPEED, *_VALUE_TABLES):
+        binding = spec.property_mapping.get(name)
+        if binding is not None and is_miio_field(binding):
+            assert binding.get("setter"), name
 
 
 @_SPECS
@@ -164,12 +194,19 @@ async def test_every_send_command_reaches_the_device(
     )
     for command, action in MODELS[model].send_commands.items():
         mock_miot_device_of_model.call_action.reset_mock()
+        mock_miot_device_of_model.send.reset_mock()
         await hass.services.async_call(
             "vacuum",
             "send_command",
             {"entity_id": vacuum_entity_id, "command": command},
             blocking=True,
         )
-        mock_miot_device_of_model.call_action.assert_any_call(
-            ActionAddress(siid=action["siid"], aiid=action["aiid"])
-        )
+        if is_miio_action(action):
+            for step in action:
+                mock_miot_device_of_model.send.assert_any_call(
+                    step["method"], step.get("params", [])
+                )
+        else:
+            mock_miot_device_of_model.call_action.assert_any_call(
+                ActionAddress(siid=action["siid"], aiid=action["aiid"])
+            )

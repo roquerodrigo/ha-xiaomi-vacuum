@@ -143,6 +143,7 @@
             "side_brush_time_left": {"name": "Оставшийся срок службы боковой щётки"},
             "filter_time_left": {"name": "Оставшийся срок службы фильтра"},
             "mop_time_left": {"name": "Оставшийся срок службы швабры"},
+            "sensor_dirty_time_left": {"name": "Время до очистки датчиков"},
             "drying_time_left": {"name": "Остаток времени сушки"},
             "total_clean_time": {"name": "Общее время уборки"},
             "total_clean_count": {"name": "Всего уборок"},
@@ -157,7 +158,8 @@
             "reset_main_brush": {"name": "Сбросить ресурс основной щётки"},
             "reset_side_brush": {"name": "Сбросить ресурс боковой щётки"},
             "reset_filter": {"name": "Сбросить ресурс фильтра"},
-            "reset_mop": {"name": "Сбросить ресурс швабры"}
+            "reset_mop": {"name": "Сбросить ресурс швабры"},
+            "reset_sensor_dirty": {"name": "Сбросить очистку датчиков"}
         },
         "binary_sensor": {
             "cleaning": {"name": "Идёт уборка"},

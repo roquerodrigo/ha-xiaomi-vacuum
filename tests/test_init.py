@@ -519,7 +519,7 @@ async def test_map_download_does_not_block_setup(
     download_done = asyncio.Event()
     map_blob = build_dreame_map({"1": {"name": b64_name("Living room")}})
 
-    async def slow_download(obj_name):
+    async def slow_download(obj_name, endpoints):
         await download_done.wait()
         return map_blob
 

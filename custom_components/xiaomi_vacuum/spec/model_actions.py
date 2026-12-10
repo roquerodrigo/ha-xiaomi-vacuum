@@ -1,4 +1,4 @@
-"""MIoT action addresses for one vacuum model."""
+"""Action addresses for one vacuum model."""
 
 from __future__ import annotations
 
@@ -6,35 +6,42 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from .addresses import MiotActionAddress, MiotActionInputAddress
+    from .addresses import ActionBinding, MiotActionInputAddress
 
 
 @dataclass(frozen=True)
 class ModelActions:
-    """MIoT action addresses (``{siid, aiid}`` and optional ``in_piid``)."""
+    """
+    How each action reaches the device.
 
-    start_sweep: MiotActionAddress
-    stop_sweeping: MiotActionAddress
-    return_home: MiotActionAddress
-    pause_sweeping: MiotActionAddress
-    continue_sweep: MiotActionAddress
-    identify: MiotActionAddress
+    A MIoT action is a ``{siid, aiid}`` address (plus ``in_piid`` for the ones
+    taking an input); a model that predates MIoT gives a tuple of named miIO
+    commands instead (see :class:`~.addresses.MiioCommand`).
+    """
+
+    start_sweep: ActionBinding
+    stop_sweeping: ActionBinding
+    return_home: ActionBinding
+    pause_sweeping: ActionBinding
+    continue_sweep: ActionBinding
+    identify: ActionBinding
     # Mode-specific starts. The Xiaomi in-house models publish one action per
     # sweep/mop mode; Dreame-built models (X20+) have none and start in the mode
     # selected in the app instead.
-    start_only_sweep: MiotActionAddress | None = None
-    start_mop: MiotActionAddress | None = None
-    start_sweep_mop: MiotActionAddress | None = None
+    start_only_sweep: ActionBinding | None = None
+    start_mop: ActionBinding | None = None
+    start_sweep_mop: ActionBinding | None = None
     start_zone_sweep: MiotActionInputAddress | None = None
     start_user_define_sweep: MiotActionInputAddress | None = None
     # Dock-only actions; None when the model has no such hardware (S20+).
-    start_dust_arrest: MiotActionAddress | None = None
-    start_mop_wash: MiotActionAddress | None = None
-    start_dry: MiotActionAddress | None = None
-    stop_mop_wash: MiotActionAddress | None = None
-    stop_dry: MiotActionAddress | None = None
+    start_dust_arrest: ActionBinding | None = None
+    start_mop_wash: ActionBinding | None = None
+    start_dry: ActionBinding | None = None
+    stop_mop_wash: ActionBinding | None = None
+    stop_dry: ActionBinding | None = None
     # Consumable life resets; None when the model publishes no reset action.
-    reset_main_brush: MiotActionAddress | None = None
-    reset_side_brush: MiotActionAddress | None = None
-    reset_filter: MiotActionAddress | None = None
-    reset_mop: MiotActionAddress | None = None
+    reset_main_brush: ActionBinding | None = None
+    reset_side_brush: ActionBinding | None = None
+    reset_filter: ActionBinding | None = None
+    reset_mop: ActionBinding | None = None
+    reset_sensor_dirty: ActionBinding | None = None
