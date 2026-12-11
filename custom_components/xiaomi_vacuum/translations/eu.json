@@ -1,0 +1,428 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "title": "Aukeratu zure Xiaomi hodeiko eskualdea",
+                "description": "Aukeratu zure Xiaomi kontua erregistratuta dagoen eskualdea. Europak eta Erresuma Batuak Alemaniako (DE) zerbitzaria erabiltzen dute. Eskualde okerra aukeratzen baduzu, ez da zure xurgagailua aurkituko.",
+                "data": {
+                    "cloud_country": "Eskualdea"
+                },
+                "data_description": {
+                    "cloud_country": "Zure kontua ostatatzen duen Mi Home hodeiko zerbitzaria."
+                }
+            },
+            "qr": {
+                "title": "Eskaneatu QR kodea telefonoaren kamerarekin",
+                "description": "![QR]({qr_image})\n\n**Ez eskaneatu kode hau Mi Home aplikazioarekin — ez du ezagutuko.** Zuzendu telefonoaren kamera arrunta (edo QR kodeak irakurtzeko edozein aplikazio) kodera eta ireki esteka: Xiaomiren saioa hasteko orrira eramango zaitu. Kodea irakurtzen zaila bada, handitu orria nabigatzailean. Elkarrizketa-koadroa automatikoki aurreratuko da telefonoan saioa hasten amaitzen duzunean."
+            },
+            "qr_failed": {
+                "title": "QR kodea ez da garaiz eskaneatu",
+                "description": "QR kodea iraungi egin da eskaneatu aurretik. Bidali beste bat sortzeko."
+            },
+            "reauth_confirm": {
+                "title": "Konektatu berriro Xiaomi hodeira",
+                "description": "Xiaomi hodeiko saioa iraungi da, eta garbiketa-mapa eguneratzeari utzi dio. Bidali QR kode berri bat erakusteko eta saioa berriro hasteko — bitartean, xurgagailuak eta haren gainerako entitateek funtzionatzen jarraitzen dute."
+            },
+            "reconfigure": {
+                "title": "Aldatu Xiaomi hodeiko eskualdea",
+                "description": "Aukeratu zure Xiaomi kontua erregistratuta dagoen eskualdea. Uneko hodeiko saioa berrerabiltzen da; beraz, ez da QR kodea berriro eskaneatu behar. Eskualdea okerra bada, ez da xurgagailua aurkituko.",
+                "data": {
+                    "cloud_country": "Eskualdea"
+                },
+                "data_description": {
+                    "cloud_country": "Zure kontua ostatatzen duen Mi Home hodeiko zerbitzaria."
+                }
+            },
+            "discover": {
+                "title": "Aukeratu zure xurgagailua",
+                "description": "Xurgagailu bat baino gehiago aurkitu dira zure kontuan. Aukeratu gehitu nahi duzuna.",
+                "data": {
+                    "device": "Xurgagailua"
+                }
+            }
+        },
+        "progress": {
+            "waiting_for_scan": "![QR]({qr_image})\n\n**Ez eskaneatu kode hau Mi Home aplikazioarekin — ez du ezagutuko.** Zuzendu telefonoaren kamera arrunta (edo QR kodeak irakurtzeko edozein aplikazio) kodera eta ireki esteka: Xiaomiren saioa hasteko orrira eramango zaitu. Kodea irakurtzen zaila bada, handitu orria nabigatzailean. Elkarrizketa-koadroa automatikoki aurreratuko da telefonoan saioa hasten amaitzen duzunean."
+        },
+        "error": {
+            "qr_not_scanned": "QR kodea ez da garaiz eskaneatu. Kode berri bat erakusten da — saiatu berriro."
+        },
+        "abort": {
+            "already_configured": "Xurgagailu hau konfiguratuta dago jada.",
+            "no_vacuum_found": "Ez da xurgagailurik aurkitu Xiaomi kontu honetan. Ziurtatu Mi Home aplikazioan parekatuta dagoela eta saiatu berriro.",
+            "no_vacuum_in_account": "Xiaomi kontu honek gailuak ditu, baina horietako bat ere ez da xurgagailu bateragarria. Xiaomi hodeiko eskualdeak bat etorri behar du zure Mi Home kontuak erabiltzen duenarekin — birkonfiguratu eta aukeratu eskualde zuzena, edo parekatu xurgagailua kontu honekin Mi Home aplikazioan.",
+            "cloud_list_failed": "Ezin izan dira zure Xiaomi kontuko gailuak zerrendatu. Saiatu berriro geroago.",
+            "no_local_ip": "Xiaomi hodeiak ez du IP lokalik itzuli xurgagailu honetarako. Ziurtatu linean dagoela eta Home Assistant-en Wi-Fi sare berera konektatuta dagoela.",
+            "local_unreachable": "Xurgagailua hodeian aurkitu da, baina Home Assistant-ek ezin du sare lokalean atzitu. Egiaztatu sare berean eta linean dagoela.",
+            "local_probe_failed": "Tokiko egiaztapenak ustekabean huts egin du. Begiratu erregistroak.",
+            "reauth_successful": "Xiaomi hodeiko saioa berritu da. Garbiketa-mapa berriro eguneratzen hasiko da.",
+            "reauth_failed": "Ezin izan da Xiaomi hodeiko saioa berritu. Saiatu berriro.",
+            "reconfigure_successful": "Eskualdea eguneratu da. Xurgagailuak hautatutako Xiaomi hodeiko zerbitzaria erabiltzen du orain.",
+            "unique_id_mismatch": "Eskualde horretan aurkitutako xurgagailua ez da sarrera honetako gailu bera. Eskualdea ez da aldatu."
+        }
+    },
+    "selector": {
+        "cloud_country": {
+            "options": {
+                "de": "Europa / Erresuma Batua",
+                "us": "Ameriketako Estatu Batuak",
+                "cn": "Txina (kontinentala)",
+                "ru": "Errusia",
+                "sg": "Singapur",
+                "i2": "India",
+                "tw": "Taiwan"
+            }
+        }
+    },
+    "issues": {
+        "cannot_connect": {
+            "title": "Ezin da {name} atzitu",
+            "description": "Home Assistant-ek ezin du {host} helbideko xurgagailuarekin konektatu. Litekeena da robota itzalita edo saretik deskonektatuta egotea. Haren entitateak erabilgarri ez bezala agertzen dira, eta mapak ezagutzen den azken irudia mantentzen du berriro konektatu arte. Arazo hau automatikoki konponduko da xurgagailua berriro linean dagoenean."
+        },
+        "unsupported_model": {
+            "title": "{name} ez da modelo bateragarria",
+            "description": "Xurgagailuak `{model}` modeloa jakinarazten du, eta integrazio honek ez du oraindik ezagutzen. Ahal den neurriko zehaztapen batera jo du, oinarrizko tokiko kontrolak funtzionatzen jarrai dezan, baina entitate batzuk (egoera, akatsa, gaitasunak) okerrak izan daitezke edo falta daitezke. Euskarria eskatzeko, ireki [modeloa onartzeko eskaera]({request_url}) bat — modeloa beteta dago jada."
+        }
+    },
+    "entity": {
+        "vacuum": {
+            "xiaomi_vacuum": {
+                "state_attributes": {
+                    "fan_speed": {
+                        "state": {
+                            "silent": "Isila",
+                            "basic": "Estandarra",
+                            "strong": "Indartsua",
+                            "full_speed": "Turbo"
+                        }
+                    }
+                }
+            }
+        },
+        "sensor": {
+            "status": {
+                "name": "Egoera",
+                "state": {
+                    "idle": "Inaktibo",
+                    "charging": "Kargatzen",
+                    "break_charging": "Kargatzen, garbiketari berriro ekiteko",
+                    "sweeping": "Garbitzen",
+                    "paused": "Pausatuta",
+                    "go_charging": "Oinarrira itzultzen",
+                    "go_wash": "Mopa garbitzen",
+                    "remote": "Urruneko kontrola",
+                    "charged": "Kargatuta",
+                    "building_map": "Mapa sortzen",
+                    "updating": "Eguneratzen",
+                    "multi_task_station_working": "Estazioa lanean (ataza anitz)",
+                    "multi_task_recharge": "Kargatzera itzultzen (ataza anitz)",
+                    "station_working": "Estazioa lanean",
+                    "error": "Errorea",
+                    "sweeping_and_mopping": "Xurgatzen eta fregatzen",
+                    "mopping": "Fregatzen",
+                    "mapping_pause": "Mapa sortzea pausatuta",
+                    "go_charge_break": "Kargatzera itzultzen (berrekingo dio)",
+                    "wash_break": "Oinarrira itzultzen garbiketaren erdian",
+                    "go_charge_building_map": "Oinarrira itzultzen mapa sortu ondoren",
+                    "station_assisting_cleaning": "Estazioak lagundutako garbiketa",
+                    "station_assisting_cleaned": "Estazioak lagundutako garbiketa amaituta",
+                    "go_charge_in_station_assisting_cleaning": "Oinarrira itzultzen garbitzeko",
+                    "drying": "Mopa lehortzen",
+                    "dust_collecting": "Hautsa biltzen",
+                    "water_inspecting": "Ura egiaztatzen",
+                    "washing_paused": "Mopa garbitzea pausatuta"
+                }
+            },
+            "error": {
+                "name": "Errorea"
+            },
+            "error_code": {
+                "name": "Errore-kodea"
+            },
+            "mop_life": {
+                "name": "Moparen bizitza"
+            },
+            "side_brush_life": {
+                "name": "Alboko eskuilaren bizitza"
+            },
+            "filter_life": {
+                "name": "Iragazkiaren bizitza"
+            },
+            "main_brush_life": {
+                "name": "Eskuila nagusiaren bizitza"
+            },
+            "main_brush_time_left": {
+                "name": "Eskuila nagusiari geratzen zaion denbora"
+            },
+            "side_brush_time_left": {
+                "name": "Alboko eskuilari geratzen zaion denbora"
+            },
+            "filter_time_left": {
+                "name": "Iragazkiari geratzen zaion denbora"
+            },
+            "mop_time_left": {
+                "name": "Mopari geratzen zaion denbora"
+            },
+            "drying_time_left": {
+                "name": "Lehortzeko geratzen den denbora"
+            },
+            "total_clean_time": {
+                "name": "Garbiketa-denbora guztira"
+            },
+            "total_clean_count": {
+                "name": "Garbiketak guztira"
+            },
+            "total_clean_area": {
+                "name": "Garbitutako azalera guztira"
+            }
+        },
+        "button": {
+            "dust_arrest": {
+                "name": "Bildu hautsa"
+            },
+            "start_mop_wash": {
+                "name": "Garbitu mopa"
+            },
+            "stop_mop_wash": {
+                "name": "Gelditu mopa garbitzea"
+            },
+            "start_dry": {
+                "name": "Lehortu mopa"
+            },
+            "stop_dry": {
+                "name": "Gelditu mopa lehortzea"
+            },
+            "reset_main_brush": {
+                "name": "Berrezarri eskuila nagusia"
+            },
+            "reset_side_brush": {
+                "name": "Berrezarri alboko eskuila"
+            },
+            "reset_filter": {
+                "name": "Berrezarri iragazkia"
+            },
+            "reset_mop": {
+                "name": "Berrezarri mopa"
+            }
+        },
+        "binary_sensor": {
+            "cleaning": {
+                "name": "Garbiketa abian"
+            },
+            "mop_pad": {
+                "name": "Mopa"
+            }
+        },
+        "image": {
+            "map": {
+                "name": "Mapa"
+            }
+        },
+        "select": {
+            "sweep_mop_type": {
+                "name": "Garbiketa modua",
+                "state": {
+                    "sweep": "Xurgatzea",
+                    "mop": "Fregatzea",
+                    "sweep_mop": "Xurgatzea eta fregatzea",
+                    "sweep_before_mopping": "Xurgatzea fregatu aurretik"
+                }
+            },
+            "clean_times": {
+                "name": "Garbiketa-pasaldiak",
+                "state": {
+                    "one_time": "Behin",
+                    "two_times": "Bitan",
+                    "three_times": "Hiru aldiz"
+                }
+            },
+            "mop_water_level": {
+                "name": "Fregatzeko ur-emaria",
+                "state": {
+                    "off": "Desaktibatuta",
+                    "level_1": "1. maila",
+                    "level_2": "2. maila",
+                    "level_3": "3. maila"
+                }
+            },
+            "sweep_route": {
+                "name": "Garbiketa-ibilbidea",
+                "state": {
+                    "quick": "Azkarra",
+                    "daily": "Estandarra",
+                    "careful": "Sakona"
+                }
+            },
+            "obstacle_avoidance_strategy": {
+                "name": "Oztopoak saihestea",
+                "state": {
+                    "less_collisions": "Talka gutxiago",
+                    "high_coverage": "Estaldura handia"
+                }
+            },
+            "mop_wash_frequency": {
+                "name": "Mopa garbitzeko maiztasuna",
+                "state": {
+                    "by_room": "Gela bakoitzean",
+                    "by_area": "Azaleraren arabera",
+                    "by_time": "Denboraren arabera"
+                }
+            },
+            "mop_wash_area_interval": {
+                "name": "Mopa garbitzeen arteko azalera",
+                "state": {
+                    "five_square_meters": "5 m²",
+                    "eight_square_meters": "8 m²",
+                    "ten_square_meters": "10 m²",
+                    "fifteen_square_meters": "15 m²",
+                    "twenty_square_meters": "20 m²",
+                    "twenty_five_square_meters": "25 m²"
+                }
+            },
+            "mop_drying_time": {
+                "name": "Lehortzearen iraupena",
+                "state": {
+                    "2_hours": "2 ordu",
+                    "3_hours": "3 ordu",
+                    "4_hours": "4 ordu"
+                }
+            },
+            "mop_wash_water_mode": {
+                "name": "Mopa garbitzeko ur-emaria",
+                "state": {
+                    "deep": "Sakona",
+                    "daily": "Egunerokoa",
+                    "save_water": "Ur-aurrezpena"
+                }
+            },
+            "mop_wash_temperature": {
+                "name": "Mopa garbitzeko uraren tenperatura",
+                "state": {
+                    "normal": "Normala",
+                    "warm": "Epela",
+                    "hot": "Beroa",
+                    "smart": "Adimenduna"
+                }
+            },
+            "dust_collection_frequency": {
+                "name": "Hautsa biltzeko maiztasuna",
+                "state": {
+                    "once": "Garbiketa bakoitzean",
+                    "twice": "2 garbiketatik behin",
+                    "three_times": "3 garbiketatik behin"
+                }
+            },
+            "carpet_cleaning_method": {
+                "name": "Alfonbrak garbitzeko hobespena",
+                "state": {
+                    "adaptive": "Moldagarria",
+                    "avoid": "Saihestu",
+                    "ignore": "Ez ikusi egin",
+                    "cross": "Zeharkatu"
+                }
+            }
+        },
+        "switch": {
+            "child_lock": {
+                "name": "Haurren blokeoa"
+            },
+            "carpet_boost": {
+                "name": "Indar gehiago alfonbretan"
+            },
+            "resume_after_charge": {
+                "name": "Garbiketari berriro ekitea"
+            },
+            "do_not_disturb": {
+                "name": "Ez molestatu"
+            },
+            "mop_wash": {
+                "name": "Mopa automatikoki garbitzea"
+            },
+            "auto_dust_collection": {
+                "name": "Hautsa automatikoki biltzea"
+            },
+            "auto_mop_drying": {
+                "name": "Mopa automatikoki lehortzea"
+            }
+        },
+        "number": {
+            "volume": {
+                "name": "Bolumena"
+            },
+            "mop_wash_time_interval": {
+                "name": "Mopa garbitzeen arteko denbora"
+            }
+        }
+    },
+    "exceptions": {
+        "mop_mode_requires_pad": {
+            "message": "Ezin da fregatze-modurik hautatu: ez da moparik detektatu. Jarri mopa xurgagailuan eta saiatu berriro."
+        },
+        "unknown_send_command": {
+            "message": "Komando ezezaguna: {command}. Komando baliodunak: {valid_commands}."
+        },
+        "send_command_params_unsupported": {
+            "message": "{command} komandoak ez du parametrorik onartzen."
+        },
+        "zone_cleaning_unsupported": {
+            "message": "Zonaka garbitzea ez da onartzen {model} modeloan."
+        },
+        "zone_repeats_unsupported": {
+            "message": "Errepikapen kopuru ez-onartua: {repeats}. Balio baliodunak: {valid_repeats}."
+        },
+        "zone_empty": {
+            "message": "Zona bakoitzak zero ez den zabalera eta altuera behar ditu."
+        },
+        "custom_cleaning_unsupported": {
+            "message": "Garbiketa pertsonalizatuak ez dira onartzen {model} modeloan."
+        },
+        "custom_cleaning_not_found": {
+            "message": "Ez dago {name} izeneko garbiketa pertsonalizaturik. Erabilgarri: {available}."
+        },
+        "fault_history_cloud_unavailable": {
+            "message": "Xiaomi hodeia ez dago konektatuta. Konektatu hodeira akatsen historia irakurri aurretik."
+        },
+        "fault_history_session_expired": {
+            "message": "Xiaomi hodeiko saioa iraungi da. Konektatu berriro akatsen historia irakurri aurretik."
+        },
+        "fault_history_read_failed": {
+            "message": "Ezin izan da akatsen historia irakurri Xiaomi hodeitik."
+        },
+        "fault_history_unsupported": {
+            "message": "Akatsen historia ez da onartzen {model} modeloan."
+        }
+    },
+    "services": {
+        "clean_zone": {
+            "name": "Garbitu zona",
+            "description": "Xurgagailuaren maparen koordenatuetan marraztutako laukizuzen bat edo gehiago garbitzen ditu.",
+            "fields": {
+                "zones": {
+                    "name": "Zonak",
+                    "description": "Laukizuzenen zerrenda; bakoitza kontrako bi izkinaren bidez adierazten da [x1, y1, x2, y2], xurgagailuaren maparen milimetrotan, maparen irudiaren kalibrazio-puntuek adierazten duten moduan."
+                },
+                "repeats": {
+                    "name": "Errepikapenak",
+                    "description": "Zona bakoitza zenbat aldiz garbitzen den. Garbiketa-errepikapenen ezarpena eguneratzen du; adierazten ez bada, uneko ezarpena mantentzen da."
+                }
+            }
+        },
+        "start_custom_cleaning": {
+            "name": "Hasi garbiketa pertsonalizatua",
+            "description": "Mi Home aplikazioan gordetako garbiketa pertsonalizatu bat hasten du, bertan gordetako gela edo zonekin eta ezarpenekin.",
+            "fields": {
+                "name": {
+                    "name": "Izena",
+                    "description": "Garbiketa pertsonalizatuaren izena, Mi Home aplikazioan agertzen den bezala. Ez ditu maiuskulak eta minuskulak bereizten."
+                }
+            }
+        },
+        "refresh_fault_history": {
+            "name": "Freskatu akatsen historia",
+            "description": "Gailuaren azken akats-gertaerak irakurtzen ditu Xiaomi hodeitik (50 gehienez), jakinarazpenak irakurritako gisa markatu gabe. Gertaerak ekintzaren erantzunean itzultzen ditu. Hodeiko konexio aktibo bat behar du."
+        }
+    },
+    "common": {
+        "unnamed_room": "Gela {id}"
+    }
+}
