@@ -415,7 +415,7 @@ def test_shared_catalogs_are_read_only():
 
 
 def test_only_models_seen_publishing_a_map_id_get_the_current_map():
-    """The S40 Pro and S40C were seen with ``map_uid``; the others were not."""
+    """The X20 Max, S40 Pro and S40C were seen with ``map_uid``; the others were not."""
     from custom_components.xiaomi_vacuum.spec import (
         C102GL,
         E101GB,
@@ -423,9 +423,9 @@ def test_only_models_seen_publishing_a_map_id_get_the_current_map():
         EntityKey,
     )
 
-    assert EntityKey.CURRENT_MAP_SENSOR in OV71GL.entities
-    assert EntityKey.CURRENT_MAP_SENSOR in E101GB.entities
-    for spec in (D109GL, B108GL, C102GL):
+    for spec in (D109GL, OV71GL, E101GB):
+        assert EntityKey.CURRENT_MAP_SENSOR in spec.entities
+    for spec in (B108GL, C102GL):
         assert spec.room_information_map_key is None
         assert EntityKey.CURRENT_MAP_SENSOR not in spec.entities
 
@@ -459,4 +459,4 @@ def test_current_map_id_reads_only_an_integer_under_the_key(room_information, ex
 
 
 def test_current_map_id_is_none_without_a_map_key():
-    assert D109GL.current_map_id({"room_information": '{"map_uid":2}'}) is None
+    assert B108GL.current_map_id({"room_information": '{"map_uid":2}'}) is None
