@@ -377,3 +377,14 @@ async def test_d109_numbers_write_and_go_unknown(
     coordinator.async_set_updated_data({**coordinator.data, key: None})
     await hass.async_block_till_done()
     assert hass.states.get(entity_id).state == "unknown"
+
+
+async def test_d109_current_map_reads_the_map_uid_of_its_room_information(
+    hass, setup_integration
+):
+    """Payload a physical X20 Max published, room names shortened."""
+    coord = setup_integration.runtime_data.coordinator
+    room_information = '{"rooms":[{"id":5,"name":"Office"}],"map_uid":10}'
+    coord.async_set_updated_data({**coord.data, "room_information": room_information})
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.vacuum_current_map").state == "10"

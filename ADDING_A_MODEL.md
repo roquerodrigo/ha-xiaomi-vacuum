@@ -255,6 +255,10 @@ Nothing here is declared per model:
   fan speeds when it has a `fan_speeds` table.
 - The `send_command` names are the actions listed in `spec/send_commands.py`
   that the model defines.
+- The current map sensor exists when the model maps the room information and
+  sets `room_information_map_key`, the key of that payload holding the id of
+  the map the robot is on (`map_uid` on the X20 Max, S40 Pro and S40C). Set it only
+  once a unit has been seen publishing that key.
 
 The value tables (`fan_speeds`, `sweep_mop_types`, `clean_times`,
 `mop_water_levels`, `charging_state_slugs`, `sweep_routes`,

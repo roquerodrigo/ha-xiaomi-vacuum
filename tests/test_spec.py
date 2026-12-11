@@ -412,3 +412,51 @@ def test_shared_catalogs_are_read_only():
     ):
         with pytest.raises(TypeError):
             catalog[StatusSlug.IDLE] = None  # type: ignore[index]
+
+
+def test_only_models_seen_publishing_a_map_id_get_the_current_map():
+    """The X20 Max, S40 Pro and S40C were seen with ``map_uid``; the others were not."""
+    from custom_components.xiaomi_vacuum.spec import (
+        C102GL,
+        E101GB,
+        OV71GL,
+        EntityKey,
+    )
+
+    for spec in (D109GL, OV71GL, E101GB):
+        assert EntityKey.CURRENT_MAP_SENSOR in spec.entities
+    for spec in (B108GL, C102GL):
+        assert spec.room_information_map_key is None
+        assert EntityKey.CURRENT_MAP_SENSOR not in spec.entities
+
+
+def test_a_map_key_without_room_information_creates_no_current_map():
+    from dataclasses import replace
+
+    from custom_components.xiaomi_vacuum.spec import C102GL, EntityKey
+
+    spec = replace(C102GL, room_information_map_key="map_uid")
+    assert EntityKey.CURRENT_MAP_SENSOR not in spec.entities
+
+
+@pytest.mark.parametrize(
+    ("room_information", "expected"),
+    [
+        ('{"rooms":[],"map_uid":2}', 2),
+        ('{"rooms":[]}', None),
+        ('{"rooms":[],"map_uid":true}', None),
+        ('{"rooms":[],"map_uid":"2"}', None),
+        ('[{"id":3,"name":"Salon"}]', None),
+        ("not json", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_current_map_id_reads_only_an_integer_under_the_key(room_information, expected):
+    from custom_components.xiaomi_vacuum.spec import OV71GL
+
+    assert OV71GL.current_map_id({"room_information": room_information}) == expected
+
+
+def test_current_map_id_is_none_without_a_map_key():
+    assert B108GL.current_map_id({"room_information": '{"map_uid":2}'}) is None

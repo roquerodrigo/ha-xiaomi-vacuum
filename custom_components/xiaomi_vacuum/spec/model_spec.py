@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from .cleaning_job_signal import CleaningJobSignal
+from .entity_key import EntityKey
 from .entity_requirements import ACTION_ENTITIES, BASE_ENTITIES, PROPERTY_ENTITIES
 from .fault_reading import FaultIdsReading, PlainFaultReading
 from .map_format import MapFormat, XiaomiMapFormat
@@ -17,9 +19,8 @@ from .status_catalog import CANONICAL_STATUSES, STATUS_MEANINGS
 if TYPE_CHECKING:
     from homeassistant.components.vacuum.const import VacuumActivity
 
-    from ..data import VacuumState  # noqa: TID252
+    from ..data import JsonValue, VacuumState  # noqa: TID252
     from .addresses import MiotActionAddress, MiotEventAddress, MiotPropertyBinding
-    from .entity_key import EntityKey
     from .fault_reading import FaultReading
     from .model_actions import ModelActions
     from .room_cleaning import RoomCleaning
@@ -101,6 +102,10 @@ class ModelSpec:
     fault_event: MiotEventAddress | None = None
     room_cleaning: RoomCleaning | None = None
     map_format: MapFormat = _XIAOMI_MAP_FORMAT
+    # Key of the room information payload holding the id of the map the robot
+    # is on, which changes with the floor on a multi-floor home. None when the
+    # model publishes none, or no unit was seen publishing one.
+    room_information_map_key: str | None = None
 
     def __post_init__(self) -> None:
         """Wrap the mutable dict fields in read-only views."""
@@ -192,6 +197,11 @@ class ModelSpec:
             for action, key in ACTION_ENTITIES.items()
             if getattr(self.actions, action) is not None
         )
+        if (
+            self.room_information_map_key is not None
+            and Property.ROOM_INFORMATION in self.property_mapping
+        ):
+            keys.add(EntityKey.CURRENT_MAP_SENSOR)
         return frozenset(keys)
 
     @property
@@ -236,6 +246,22 @@ class ModelSpec:
         if codes is None:
             return None
         return [code for code in codes if code in self.ignored_fault_codes]
+
+    def current_map_id(self, data: VacuumState) -> int | None:
+        """Return the id of the map the robot is on, from the room information."""
+        raw = data.get("room_information")
+        if self.room_information_map_key is None or not raw:
+            return None
+        try:
+            payload: JsonValue = json.loads(raw)
+        except ValueError:
+            return None
+        if not isinstance(payload, dict):
+            return None
+        map_id = payload.get(self.room_information_map_key)
+        return (
+            map_id if isinstance(map_id, int) and not isinstance(map_id, bool) else None
+        )
 
     @property
     def supports_room_clean(self) -> bool:
