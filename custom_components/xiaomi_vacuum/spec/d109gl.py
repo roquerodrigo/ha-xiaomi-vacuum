@@ -195,4 +195,7 @@ D109GL = ModelSpec(
         "ignore": 2,
         "cross": 3,
     },
+    # A physical unit, firmware 4.5.6_0406, published {"rooms": [...],
+    # "map_uid": 10} in its room information on 11 December 2026.
+    room_information_map_key="map_uid",
 )
