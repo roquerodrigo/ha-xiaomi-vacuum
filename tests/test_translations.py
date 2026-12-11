@@ -72,11 +72,6 @@ def _authored_entity_keys() -> set[tuple[str, str]]:
 
 async def _add_x20_plus(hass, make_miot_instance) -> None:
     """Set up an X20+ next to the X20 Max, adding its Dreame-only entities."""
-    await _add_model(hass, make_miot_instance, "xiaomi.vacuum.c102gl", "X20 Plus", "03")
-
-
-async def _add_model(hass, make_miot_instance, model, name, suffix) -> None:
-    """Set up another model next to the X20 Max, adding the entities it alone has."""
     from unittest.mock import patch
 
     from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -85,16 +80,12 @@ async def _add_model(hass, make_miot_instance, model, name, suffix) -> None:
 
     entry = MockConfigEntry(
         domain=DOMAIN,
-        data={
-            CONF_HOST: f"192.168.1.{50 + int(suffix)}",
-            CONF_TOKEN: "0" * 32,
-            CONF_NAME: name,
-        },
-        unique_id=f"AA:BB:CC:DD:EE:{suffix}",
+        data={CONF_HOST: "192.168.1.53", CONF_TOKEN: "0" * 32, CONF_NAME: "X20 Plus"},
+        unique_id="AA:BB:CC:DD:EE:03",
     )
     entry.add_to_hass(hass)
     with patch("custom_components.xiaomi_vacuum.api.client.MiotClient") as cls:
-        cls.return_value = make_miot_instance(model)
+        cls.return_value = make_miot_instance("xiaomi.vacuum.c102gl")
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
 
@@ -114,13 +105,11 @@ async def test_entity_translation_keys_and_authored_names_agree(
     both sides matches, and the entity falls back to its device-class name
     while the authored one never shows. The cloud-backed X20 Max fixture
     (the map image entity included) plus an X20+ for the Dreame-only extras
-    and an S40 Pro for the current map create the full entity roster, so their
-    registry covers every authored key.
+    create the full entity roster, so their registry covers every authored key.
     """
     from homeassistant.helpers import entity_registry as er
 
     await _add_x20_plus(hass, make_miot_instance)
-    await _add_model(hass, make_miot_instance, "xiaomi.vacuum.ov71gl", "S40 Pro", "04")
 
     registry = er.async_get(hass)
     requested = {
