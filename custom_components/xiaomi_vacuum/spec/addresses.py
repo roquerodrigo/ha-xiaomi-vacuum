@@ -1,8 +1,11 @@
-"""MIoT address shapes shared by the property and action mappings."""
+"""Device address shapes shared by the property and action mappings."""
 
 from __future__ import annotations
 
-from typing import TypedDict
+from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict, TypeIs
+
+if TYPE_CHECKING:
+    from ..data import JsonValue  # noqa: TID252
 
 
 class MiotPropertyAddress(TypedDict):
@@ -59,3 +62,61 @@ class MiotSegmentCleanAddress(MiotActionAddress):
 
     mode_piid: int
     data_piid: int
+
+
+class MiioCommand(TypedDict):
+    """
+    One named miIO command of a model that predates MIoT (``app_start``, ...).
+
+    ``params`` defaults to an empty list, what those devices expect for a
+    command without arguments.
+    """
+
+    method: str
+    params: NotRequired[list[JsonValue]]
+
+
+type MiioCommands = tuple[MiioCommand, ...]
+"""Commands sent in order to perform one action (e.g. pause, then go home)."""
+
+type ActionBinding = MiotActionAddress | MiioCommands
+"""How one :class:`ModelActions` field reaches the device."""
+
+
+class MiioFieldBinding(TypedDict):
+    """
+    Where a model that predates MIoT publishes one :class:`Property`.
+
+    ``method`` is the miIO getter whose reply carries the value. The reply is
+    an object (or a one-object list) read at ``key``, or a list of values read
+    at ``index``; with both, the reply's shape picks one. ``divisor`` turns
+    the device unit into the integration's (mm² into m²), keeping whole
+    numbers. ``lifetime`` is the seconds of use a consumable lasts: the value,
+    seconds used, becomes the percentage or the hours left, per
+    ``lifetime_unit``. ``setter`` names the command that writes the value,
+    which takes it as its only parameter. ``polled`` set to False keeps the
+    property out of the periodic poll.
+    """
+
+    method: str
+    key: NotRequired[str]
+    index: NotRequired[int]
+    divisor: NotRequired[int]
+    lifetime: NotRequired[int]
+    lifetime_unit: NotRequired[Literal["percent_left", "hours_left"]]
+    setter: NotRequired[str]
+    polled: NotRequired[bool]
+
+
+type PropertyBinding = MiotPropertyBinding | MiioFieldBinding
+"""How one :class:`Property` sits on the device, whatever its protocol."""
+
+
+def is_miio_field(binding: PropertyBinding) -> TypeIs[MiioFieldBinding]:
+    """Whether the property is read with a miIO command instead of a MIoT address."""
+    return "method" in binding
+
+
+def is_miio_action(binding: ActionBinding) -> TypeIs[MiioCommands]:
+    """Whether the action is a sequence of miIO commands instead of a MIoT action."""
+    return isinstance(binding, tuple)

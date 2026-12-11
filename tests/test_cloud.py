@@ -189,6 +189,9 @@ def test_get_device_fault_texts_empty_on_no_result():
         assert c.get_device_fault_texts("us", "did") == {}
 
 
+_ENDPOINTS = ("/v2/home/get_interim_file_url", "/v2/home/get_interim_file_url_pro")
+
+
 def test_get_map_url_pro_endpoint_succeeds_when_first_fails():
     c = _XiaomiCloudConnector()
     responses = [
@@ -196,13 +199,13 @@ def test_get_map_url_pro_endpoint_succeeds_when_first_fails():
         {"code": 0, "result": {"url": "https://x"}},
     ]
     with patch.object(c, "_encrypted_call", side_effect=responses):
-        assert c.get_map_url("us", "obj") == "https://x"
+        assert c.get_map_url("us", "obj", _ENDPOINTS) == "https://x"
 
 
 def test_get_map_url_returns_none_when_both_endpoints_fail():
     c = _XiaomiCloudConnector()
     with patch.object(c, "_encrypted_call", return_value={"code": -6, "result": None}):
-        assert c.get_map_url("us", "obj") is None
+        assert c.get_map_url("us", "obj", _ENDPOINTS) is None
 
 
 def test_get_map_bytes_success():
@@ -480,7 +483,7 @@ async def test_async_call_action_maps_network_failure(hass):
 
 async def test_async_get_map_bytes_returns_none_when_not_logged_in(hass):
     cloud = XiaomiCloud(hass, "us")
-    assert await cloud.async_get_map_bytes("obj") is None
+    assert await cloud.async_get_map_bytes("obj", _ENDPOINTS) is None
 
 
 async def test_async_get_map_bytes_success(hass):
@@ -491,7 +494,7 @@ async def test_async_get_map_bytes_success(hass):
         patch.object(cloud._connector, "get_map_url", return_value="https://x"),
         patch.object(cloud._connector, "get_map_bytes", return_value=b"PNG"),
     ):
-        assert await cloud.async_get_map_bytes("obj") == b"PNG"
+        assert await cloud.async_get_map_bytes("obj", _ENDPOINTS) == b"PNG"
 
 
 async def test_async_get_map_bytes_no_url_returns_none(hass):
@@ -499,7 +502,7 @@ async def test_async_get_map_bytes_no_url_returns_none(hass):
     cloud._logged_in = True
     cloud._device = XiaomiDeviceInfo("d", "x", "m", "abc", "us")
     with patch.object(cloud._connector, "get_map_url", return_value=None):
-        assert await cloud.async_get_map_bytes("obj") is None
+        assert await cloud.async_get_map_bytes("obj", _ENDPOINTS) is None
 
 
 def _signed_connector():
@@ -634,10 +637,22 @@ def testiter_devices_walks_homes_then_devices():
     ihd.assert_called_once_with("us", 1, 10)
 
 
+def test_get_map_url_calls_the_given_endpoints_in_order():
+    c = _XiaomiCloudConnector()
+    with patch.object(
+        c, "_encrypted_call", return_value={"result": {"url": "https://r"}}
+    ) as call:
+        assert (
+            c.get_map_url("de", "robomap/1/2", ("/home/getmapfileurl",)) == "https://r"
+        )
+    assert call.call_args.args[0] == "https://de.api.io.mi.com/app/home/getmapfileurl"
+    assert call.call_args.args[1] == {"data": '{"obj_name": "robomap/1/2"}'}
+
+
 def test_get_map_url_skips_empty_response():
     c = _XiaomiCloudConnector()
     with patch.object(c, "_encrypted_call", side_effect=[None, {"result": {}}]):
-        assert c.get_map_url("us", "obj") is None
+        assert c.get_map_url("us", "obj", _ENDPOINTS) is None
 
 
 def test_get_device_fault_texts_ignores_unparseable_code():
@@ -946,7 +961,7 @@ def test_call_action_returns_response_body_on_success():
 
 def test_every_model_action_round_trips_through_call_action(model):
     """For each supported model, every spec action survives the generic cloud path."""
-    from custom_components.xiaomi_vacuum.spec import MODELS
+    from custom_components.xiaomi_vacuum.spec import MODELS, is_miio_action
 
     spec = MODELS[model]
     actions = spec.actions
@@ -968,6 +983,8 @@ def test_every_model_action_round_trips_through_call_action(model):
     ]
     if spec.room_cleaning is not None:
         pairs += [("room_cleaning", a) for a in spec.room_cleaning.actions]
+    # The cloud action endpoint carries MIoT actions; miIO commands stay local.
+    pairs = [(n, a) for n, a in pairs if a is None or not is_miio_action(a)]
     c = _signed_connector()
     seen: list[tuple[int, int]] = []
 

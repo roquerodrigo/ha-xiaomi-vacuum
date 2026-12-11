@@ -133,7 +133,9 @@ class XiaomiVacuumMapCoordinator(DataUpdateCoordinator["RenderedMap | None"]):
             LOGGER.debug("No map obj_name or cloud device; skipping map update")
             return self.data
         try:
-            raw = await self._cloud.async_get_map_bytes(obj_name)
+            raw = await self._cloud.async_get_map_bytes(
+                obj_name, self._state_coordinator.spec.map_format.map_url_endpoints
+            )
             LOGGER.debug("Map blob: obj=%s bytes=%s", obj_name, len(raw) if raw else 0)
             if not raw:
                 return self.data

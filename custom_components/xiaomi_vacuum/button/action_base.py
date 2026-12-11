@@ -9,7 +9,7 @@ from homeassistant.components.button import ButtonEntity
 from ..entity import XiaomiVacuumEntity  # noqa: TID252
 
 if TYPE_CHECKING:
-    from ..spec.addresses import MiotActionAddress  # noqa: TID252
+    from ..spec.addresses import ActionBinding  # noqa: TID252
 
 
 class _XiaomiVacuumActionButton(XiaomiVacuumEntity, ButtonEntity):
@@ -28,8 +28,8 @@ class _XiaomiVacuumActionButton(XiaomiVacuumEntity, ButtonEntity):
         return f"{self.coordinator.config_entry.entry_id}_{self._attr_translation_key}"
 
     @property
-    def _action(self) -> MiotActionAddress:
-        action: MiotActionAddress | None = getattr(
+    def _action(self) -> ActionBinding:
+        action: ActionBinding | None = getattr(
             self.coordinator.spec.actions, self._action_name
         )
         if action is None:

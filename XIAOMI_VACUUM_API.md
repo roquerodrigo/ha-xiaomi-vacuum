@@ -473,6 +473,36 @@ identical here, including status codes 1 to 24. The spec is derived from
 | Custom cleanings | not wired, same as the S40 Pro |
 | Faults | docked at 95% charge the unit published `Fault Ids` `{"fault":[0]}`. `100027`, `210013` and `210020` were not in that list, so `ignored_fault_codes` and `notice_fault_codes` stay empty |
 
+## 5.2 `rockrobo.vacuum.v1` (Mi Robot Vacuum, 1st generation): miIO commands
+
+This Roborock-built vacuum has no miot-spec. It answers named miIO commands on
+the same encrypted UDP transport (port 54321), and the integration binds its
+properties and actions to them (`spec/rockrobo_v1.py`).
+
+| Command | Reply | Read as |
+|---------|-------|---------|
+| `get_status` | `[{"state", "battery", "clean_time" (s), "clean_area" (mm²), "error_code", "fan_power", ...}]` | status, fault, battery, current job, fan speed |
+| `get_consumable` | `[{"main_brush_work_time", "side_brush_work_time", "filter_work_time", "sensor_dirty_time"}]`, seconds of use | life left against 300 h, 200 h, 150 h and 30 h |
+| `get_clean_summary` | `[time (s), area (mm²), count, [record ids]]`, an object with the same fields on later firmware | lifetime statistics |
+| `get_map_v1` | `["robomap/<did>/<n>"]`, `["retry"]` while uploading | map object name |
+
+Actions: `app_start` (start and resume), `app_pause`, `app_stop`,
+`app_pause` then `app_charge` (return to dock), `find_me [""]` (locate),
+`set_custom_mode [38 | 60 | 77 | 90]` (fan speed), `reset_consumable
+["main_brush_work_time" | "side_brush_work_time" | "filter_work_time" |
+"sensor_dirty_time"]`.
+
+Status: 1 starting, 2 charger disconnected, 3 idle, 4 remote control, 5
+cleaning, 6 returning home, 7 manual mode, 8 charging, 9 charging problem, 10
+paused, 11 spot cleaning, 12 error, 13 shutting down, 14 updating, 15 docking,
+16 going to target, 17 zoned cleaning, 100 charging complete.
+
+The cloud map is resolved by `/home/getmapfileurl` (`{"obj_name":
+"robomap/..."}`) and is a gzip stream of the Roborock `rr` block format,
+decoded by the SDK's `RoborockMapDecoder`.
+
+---
+
 ## 6. Fault codes and their localized text
 
 The **Device Fault** property (siid 2 / piid 3) reports a **large, device-specific

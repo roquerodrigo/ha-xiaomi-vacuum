@@ -3,8 +3,9 @@
 Home Assistant custom integration for the **Xiaomi Robot Vacuum X20 Max**
 (`xiaomi.vacuum.d109gl`), **Xiaomi Robot Vacuum S20+** (`xiaomi.vacuum.b108gl`),
 **Xiaomi Robot Vacuum S40 Pro** (`xiaomi.vacuum.ov71gl`), **Xiaomi Robot Vacuum
-S40C** (`xiaomi.vacuum.e101gb`) and the Dreame-built
-**Xiaomi Robot Vacuum X20+** (`xiaomi.vacuum.c102gl`), domain
+S40C** (`xiaomi.vacuum.e101gb`), the Dreame-built
+**Xiaomi Robot Vacuum X20+** (`xiaomi.vacuum.c102gl`) and the Roborock-built
+first-generation **Xiaomi Mi Robot Vacuum** (`rockrobo.vacuum.v1`), domain
 `xiaomi_vacuum`. Public repo, distributed through the Home Assistant
 Marketplace.
 
@@ -42,7 +43,9 @@ here.
 - **`spec/`** — per-model MIoT spec registry: one `ModelSpec` module per model
   plus `registry.py` for the model-string lookup. A `ModelSpec` bundles its
   property mapping (each `MiotPropertyBinding` carries the address plus the
-  encoding: `mask`, `boolean`, `polled`), action mapping, a status table that
+  encoding: `mask`, `boolean`, `polled`; a model that predates MIoT uses
+  `MiioFieldBinding`, a miIO getter and field, and tuples of `MiioCommand`
+  for its actions), action mapping, a status table that
   maps codes to `StatusSlug` members (what a slug means — activity, idle,
   cleaning-job signal — lives once in `status_catalog.py`), the value tables,
   phantom/notice fault codes, and three behaviour objects: the room-cleaning

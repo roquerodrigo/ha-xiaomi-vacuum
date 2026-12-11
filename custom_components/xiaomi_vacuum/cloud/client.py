@@ -220,12 +220,14 @@ class XiaomiCloud:
             return devices
         return [d for d in devices if d.model.startswith(model_prefix)]
 
-    async def async_get_map_bytes(self, map_obj_name: str) -> bytes | None:
-        """Resolve map_obj_name → URL → binary blob."""
+    async def async_get_map_bytes(
+        self, map_obj_name: str, endpoints: tuple[str, ...]
+    ) -> bytes | None:
+        """Resolve map_obj_name → URL (through ``endpoints``) → binary blob."""
         if not self._logged_in or not self._device:
             return None
         url = await self._run(
-            self._connector.get_map_url, self._device.country, map_obj_name
+            self._connector.get_map_url, self._device.country, map_obj_name, endpoints
         )
         if not url:
             return None

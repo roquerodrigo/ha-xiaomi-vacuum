@@ -1,4 +1,4 @@
-"""Local MIoT client for xiaomi_vacuum."""
+"""Local device client for xiaomi_vacuum (MIoT, or miIO for older models)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from ..cloud.errors import (  # noqa: TID252
     XiaomiCloudError,
 )
 from ..const import LOGGER  # noqa: TID252
-from ..spec import Property  # noqa: TID252
+from ..spec import Property, is_miio_action, is_miio_field  # noqa: TID252
 from ..spec.room_cleaning import RoomCleaningError  # noqa: TID252
 from .custom_cleaning import CustomCleaning
 from .errors import (
@@ -38,7 +38,11 @@ if TYPE_CHECKING:
         VacuumState,
     )
     from ..spec import ModelSpec  # noqa: TID252
-    from ..spec.addresses import MiotActionAddress  # noqa: TID252
+    from ..spec.addresses import (  # noqa: TID252
+        ActionBinding,
+        MiioFieldBinding,
+        MiotActionAddress,
+    )
     from .cleaning_zone import CleaningZone
 
 # Xiaomi vacuums routinely take >5 s to ack action commands (start / pause /
@@ -54,21 +58,40 @@ _DEVICE_TIMEOUT_SECONDS = 10.0
 # past that limit and leave every poll unanswered.
 _STANDALONE_PROPERTIES = frozenset({Property.ROOM_INFORMATION})
 
+_SECONDS_PER_HOUR = 3600
+
 
 class XiaomiVacuumApiClient:
-    """Local MIoT client backed by ``xiaomi-vacuum-sdk`` for one model."""
+    """
+    Local device client backed by ``xiaomi-vacuum-sdk`` for one model.
+
+    MIoT properties and actions go through their ``siid`` addresses. A model
+    that predates MIoT binds them to named miIO commands instead: the state
+    poll sends each getter once and reads every field bound to it, and an
+    action sends its commands in order.
+    """
 
     def __init__(self, host: str, token: str, spec: ModelSpec) -> None:
         """Initialize with the model's spec (property + action mapping)."""
         self._spec = spec
         self._client = MiotClient(host, token, timeout=_DEVICE_TIMEOUT_SECONDS)
         self._properties: dict[str, PropertyAddress] = {
-            name: PropertyAddress(siid=address["siid"], piid=address["piid"])
-            for name, address in spec.property_mapping.items()
+            name: PropertyAddress(siid=binding["siid"], piid=binding["piid"])
+            for name, binding in spec.property_mapping.items()
+            if not is_miio_field(binding)
         }
         self._property_requests = _group_property_requests(
-            {name: self._properties[name] for name in spec.polled_properties}
+            {
+                name: self._properties[name]
+                for name in spec.polled_properties
+                if name in self._properties
+            }
         )
+        self._miio_fields: dict[str, MiioFieldBinding] = {
+            name: binding
+            for name, binding in spec.polled_properties.items()
+            if is_miio_field(binding)
+        }
         # Cloud client, set by the integration after the cloud session resolves.
         # When present, multi-step flows that local UDP mishandles (e.g. the S20+
         # room-clean) are routed through the cloud for reliability — matching
@@ -123,10 +146,37 @@ class XiaomiVacuumApiClient:
         """Read all mapped properties, keyed by the spec's property names."""
         values: dict[str, PropertyValue] = {}
         for properties in self._property_requests:
-            values |= await self._run(self._client.get_properties(properties))
+            if properties:
+                values |= await self._run(self._client.get_properties(properties))
         values = self._unmask(values)
+        values |= await self._async_read_miio_fields(self._miio_fields)
         LOGGER.debug("Parsed state: %s", values)
         return cast("VacuumState", values)
+
+    async def _async_read_miio_fields(
+        self, fields: dict[str, MiioFieldBinding]
+    ) -> dict[str, PropertyValue]:
+        """Send each getter the fields are bound to once, then read every field."""
+        replies: dict[str, JsonValue] = {}
+        for binding in fields.values():
+            if binding["method"] not in replies:
+                replies[binding["method"]] = await self._run(
+                    self._client.send(binding["method"])
+                )
+        return {
+            name: _miio_value(binding, replies[binding["method"]])
+            for name, binding in fields.items()
+        }
+
+    async def _run_spec_action(self, action: ActionBinding) -> None:
+        """Invoke a spec action: one MIoT action, or its miIO commands in order."""
+        if is_miio_action(action):
+            for command in action:
+                await self._run_action(
+                    self._client.send(command["method"], command.get("params", []))
+                )
+            return
+        await self._run_action(self._client.call_action(_address(action)))
 
     def _unmask(self, values: dict[str, PropertyValue]) -> dict[str, PropertyValue]:
         """Keep only the bits a masked property owns, shifted down."""
@@ -138,49 +188,31 @@ class XiaomiVacuumApiClient:
 
     async def async_start(self) -> None:
         """Start sweeping."""
-        await self._run_action(
-            self._client.call_action(_address(self._spec.actions.start_sweep))
-        )
+        await self._run_spec_action(self._spec.actions.start_sweep)
 
     async def async_continue(self) -> None:
         """Resume a paused job (keeps the current task instead of restarting)."""
-        await self._run_action(
-            self._client.call_action(_address(self._spec.actions.continue_sweep))
-        )
+        await self._run_spec_action(self._spec.actions.continue_sweep)
 
     async def async_pause(self) -> None:
         """Pause current job."""
-        await self._run_action(
-            self._client.call_action(_address(self._spec.actions.pause_sweeping))
-        )
+        await self._run_spec_action(self._spec.actions.pause_sweeping)
 
     async def async_stop(self) -> None:
         """Stop current job."""
-        await self._run_action(
-            self._client.call_action(_address(self._spec.actions.stop_sweeping))
-        )
+        await self._run_spec_action(self._spec.actions.stop_sweeping)
 
     async def async_return_home(self) -> None:
         """Stop and return to dock."""
-        await self._run_action(
-            self._client.call_action(_address(self._spec.actions.return_home))
-        )
+        await self._run_spec_action(self._spec.actions.return_home)
 
     async def async_locate(self) -> None:
         """Identify (beep + light)."""
-        await self._run_action(
-            self._client.call_action(_address(self._spec.actions.identify))
-        )
+        await self._run_spec_action(self._spec.actions.identify)
 
-    async def async_run_action(self, action: MiotActionAddress) -> None:
+    async def async_run_action(self, action: ActionBinding) -> None:
         """Invoke a parameterless spec action (dock and consumable buttons)."""
-        await self._run_action(self._client.call_action(_address(action)))
-
-    async def async_call_action(self, siid: int, aiid: int) -> None:
-        """Invoke an arbitrary MIoT action (backs the send_command service)."""
-        await self._run_action(
-            self._client.call_action(ActionAddress(siid=siid, aiid=aiid))
-        )
+        await self._run_spec_action(action)
 
     async def async_set_fan_speed(self, fan_speed: str) -> None:
         """Set fan speed by label (Silent/Basic/Strong/Full Speed)."""
@@ -200,17 +232,25 @@ class XiaomiVacuumApiClient:
 
     async def async_set_property(self, name: Property, *, value: bool | int) -> None:
         """
-        Set a MIoT property by mapping name, encoded as its binding says.
+        Set a property by mapping name, encoded as its binding says.
 
         A ``boolean`` property is written as a bool, any other as an integer. A
         masked property only owns some bits of the device value, so the current
-        value is read first and the other bits are written back unchanged.
+        value is read first and the other bits are written back unchanged. A
+        miIO property is written with its ``setter`` command.
         """
-        address = self._properties.get(name)
-        if address is None:
+        binding = self._spec.property_mapping.get(name)
+        if binding is None:
             msg = f"Unknown property: {name}"
             raise XiaomiVacuumApiClientError(msg)
-        binding = self._spec.property_mapping[name]
+        if is_miio_field(binding):
+            setter = binding.get("setter")
+            if setter is None:
+                msg = f"Failed to set {name}: the model has no command to write it"
+                raise XiaomiVacuumApiClientError(msg)
+            await self._run(self._client.send(setter, [int(value)]))
+            return
+        address = self._properties[name]
         value = bool(value) if binding.get("boolean") else int(value)
         mask = binding.get("mask")
         if mask is not None:
@@ -255,7 +295,12 @@ class XiaomiVacuumApiClient:
                 }
             )
         )
-        return self._unmask(values)
+        miio_fields: dict[str, MiioFieldBinding] = {}
+        for name in names:
+            binding = self._spec.property_mapping.get(name)
+            if binding is not None and is_miio_field(binding):
+                miio_fields[name] = binding
+        return self._unmask(values) | await self._async_read_miio_fields(miio_fields)
 
     async def async_clean_zones(
         self, zones: Sequence[CleaningZone], repeats: int | None = None
@@ -360,6 +405,35 @@ class XiaomiVacuumApiClient:
                 ActionAddress(siid=siid, aiid=aiid), cast("list[JsonValue]", params)
             )
         )
+
+
+def _miio_value(binding: MiioFieldBinding, reply: JsonValue) -> PropertyValue:
+    """Read one field from a miIO getter's reply, converted as its binding says."""
+    value = _miio_field(binding, reply)
+    if not isinstance(value, int) or isinstance(value, bool):
+        return value if isinstance(value, bool | float | str) else None
+    lifetime = binding.get("lifetime")
+    if lifetime:
+        left = max(lifetime - value, 0)
+        if binding.get("lifetime_unit") == "hours_left":
+            return left // _SECONDS_PER_HOUR
+        return round(left * 100 / lifetime)
+    divisor = binding.get("divisor")
+    return value // divisor if divisor else value
+
+
+def _miio_field(binding: MiioFieldBinding, reply: JsonValue) -> JsonValue:
+    """Locate a field in a reply: an object (or a one-object list), or a list."""
+    if isinstance(reply, list) and "index" not in binding and len(reply) == 1:
+        reply = reply[0]
+    if isinstance(reply, dict):
+        key = binding.get("key")
+        return reply.get(key) if key is not None else None
+    if isinstance(reply, list):
+        index = binding.get("index")
+        if index is not None and 0 <= index < len(reply):
+            return reply[index]
+    return None
 
 
 def _mask_shift(mask: int) -> int:

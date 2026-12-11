@@ -1,10 +1,12 @@
 """
-Per-model MIoT spec for the supported Xiaomi vacuums.
+Per-model device spec for the supported Xiaomi vacuums.
 
 Each :class:`ModelSpec` bundles everything that differs between the supported
 models (currently the X20 Max ``d109gl``, the S20+ ``b108gl``, the S40 Pro
-``ov71gl``, the S40C ``e101gb`` and the Dreame-built X20+ ``c102gl``): the
-SIID/PIID property mapping, the SIID/AIID action mapping, the status-code
+``ov71gl``, the S40C ``e101gb``, the Dreame-built X20+ ``c102gl`` and the
+Roborock-built Mi Robot Vacuum ``rockrobo.vacuum.v1``): the property mapping
+(SIID/PIID, or a miIO command for a model that predates MIoT), the action
+mapping, the status-code
 table, the enumerations exposed as selects and the room-cleaning, fault and
 map formats. Which entities and ``send_command`` names a model gets is derived
 from the properties it maps and the actions it defines.
@@ -17,11 +19,18 @@ module here and registering it in :mod:`.registry` — see ``ADDING_A_MODEL.md``
 from __future__ import annotations
 
 from .addresses import (
+    ActionBinding,
+    MiioCommand,
+    MiioCommands,
+    MiioFieldBinding,
     MiotActionAddress,
     MiotActionInputAddress,
     MiotPropertyAddress,
     MiotPropertyBinding,
     MiotSegmentCleanAddress,
+    PropertyBinding,
+    is_miio_action,
+    is_miio_field,
 )
 from .b108gl import B108GL
 from .c102gl import C102GL
@@ -30,7 +39,7 @@ from .d109gl import D109GL
 from .e101gb import E101GB
 from .entity_key import EntityKey
 from .fault_reading import FaultIdsReading, FaultReading, PlainFaultReading
-from .map_format import DreameMapFormat, MapFormat, XiaomiMapFormat
+from .map_format import DreameMapFormat, MapFormat, RoborockMapFormat, XiaomiMapFormat
 from .model_actions import ModelActions
 from .model_spec import (
     MAPPING_FIELDS,
@@ -39,6 +48,7 @@ from .model_spec import (
 from .ov71gl import OV71GL
 from .property import Property
 from .registry import DEFAULT_MODEL, MODELS, SUPPORTED_MODELS, get_spec
+from .rockrobo_v1 import ROCKROBO_V1
 from .room_cleaning import (
     ConfigThenCustomSweep,
     DirectRoomSweep,
@@ -60,8 +70,10 @@ __all__ = [
     "MAPPING_FIELDS",
     "MODELS",
     "OV71GL",
+    "ROCKROBO_V1",
     "STATUS_MEANINGS",
     "SUPPORTED_MODELS",
+    "ActionBinding",
     "CleaningJobSignal",
     "ConfigThenCustomSweep",
     "DirectRoomSweep",
@@ -71,6 +83,9 @@ __all__ = [
     "FaultIdsReading",
     "FaultReading",
     "MapFormat",
+    "MiioCommand",
+    "MiioCommands",
+    "MiioFieldBinding",
     "MiotActionAddress",
     "MiotActionInputAddress",
     "MiotPropertyAddress",
@@ -80,10 +95,14 @@ __all__ = [
     "ModelSpec",
     "PlainFaultReading",
     "Property",
+    "PropertyBinding",
+    "RoborockMapFormat",
     "RoomCleaning",
     "RoomCleaningError",
     "StatusMeaning",
     "StatusSlug",
     "XiaomiMapFormat",
     "get_spec",
+    "is_miio_action",
+    "is_miio_field",
 ]

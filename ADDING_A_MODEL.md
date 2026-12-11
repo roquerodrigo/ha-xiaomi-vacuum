@@ -13,9 +13,10 @@ This guide walks through the steps with a hypothetical
 
 ## 1. Confirm the model is a Xiaomi vacuum
 
-The config flow only lists devices whose model string starts with
-`xiaomi.vacuum.` (`VACUUM_MODEL_PREFIX` in `const.py`). Anything else does
-not show up in the picker.
+The config flow lists devices whose model string starts with
+`xiaomi.vacuum.` (`VACUUM_MODEL_PREFIX` in `const.py`), plus any other model
+registered in `spec/registry.py` (the first-generation `rockrobo.vacuum.v1`).
+Anything else does not show up in the picker.
 
 ## 2. Draft the spec from the published miot-spec
 
@@ -147,6 +148,31 @@ Besides the address, a binding says how the value is encoded:
 
 If the model exposes a property no `Property` member exists for, add one to
 `Property` first, then see §3.6 if it should back a new entity.
+
+**Models without a miot-spec.** A vacuum that predates MIoT (the
+first-generation Mi Robot Vacuum, `rockrobo.vacuum.v1`) takes named miIO
+commands over the same encrypted transport. Its bindings name the getter and
+the field instead of an address (`MiioFieldBinding`):
+
+```python
+Property.BATTERY_LEVEL: {"method": "get_status", "key": "battery"},
+Property.FAN_SPEED: {"method": "get_status", "key": "fan_power", "setter": "set_custom_mode"},
+Property.TOTAL_CLEAN_AREA: {
+    "method": "get_clean_summary", "key": "clean_area", "index": 1, "divisor": 1_000_000,
+},
+Property.FILTER_LIFE: {
+    "method": "get_consumable", "key": "filter_work_time",
+    "lifetime": 150 * 3600, "lifetime_unit": "percent_left",
+},
+```
+
+The poll sends each getter once and reads every field bound to it: `key` in
+an object (or a one-object list), `index` in a list of values. `divisor`
+converts the device unit, `lifetime` turns seconds of use into the
+percentage or hours left, and `setter` names the command that writes the
+value. Its actions are tuples of commands sent in order:
+`return_home=({"method": "app_pause"}, {"method": "app_charge"})`. Start
+from `rockrobo_v1.py`.
 
 ### 3.3 Actions
 

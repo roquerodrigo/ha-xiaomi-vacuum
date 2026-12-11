@@ -26,6 +26,7 @@ and the map drawing come from
 | Xiaomi Robot Vacuum S40C    | `xiaomi.vacuum.e101gb` | Charging dock (E101CDZ), mop tank on the robot |
 | Xiaomi Robot Vacuum X20+    | `xiaomi.vacuum.c102gl` | Self-emptying dock that washes the mop        |
 | Xiaomi Robot Vacuum X20 Max | `xiaomi.vacuum.d109gl` | Self-emptying dock that washes the mop        |
+| Xiaomi Mi Robot Vacuum (1st generation) (6) | `rockrobo.vacuum.v1` | Charging dock                   |
 
 Other `xiaomi.vacuum.*` models can show up during setup, but they are not
 supported. If you add one anyway, basic local control works and Home
@@ -36,27 +37,27 @@ To add it yourself, see [ADDING_A_MODEL.md](ADDING_A_MODEL.md).
 
 ### What each model supports
 
-| Feature                                                          | S20+   | S40 Pro | S40C    | X20+    | X20 Max |
-|------------------------------------------------------------------|--------|---------|---------|---------|---------|
-| Start, pause, stop, return to dock, locate, fan speed            | Yes    | Yes     | Yes     | Yes     | Yes     |
-| Battery, status, error and consumable life                       | Yes    | Yes     | Yes     | Yes     | Yes     |
-| Mop pad and cleaning in progress                                 | Yes    | Yes     | Yes     | Yes     | Yes     |
-| Room cleaning by Home Assistant area                             | Yes    | Yes     | Yes     | Yes (1) | Yes     |
-| Map image                                                        | Yes    | Yes     | Yes     | Yes (2) | Yes     |
-| Cleanup mode and mopping water output                            | Yes    | Yes     | Yes     | Yes (3) | Yes     |
-| Cleanup times                                                    | 1 to 2 | 1 to 3  | 1 to 3  | No      | 1 to 3  |
-| Cleanup path and obstacle avoidance                              | No     | Yes     | Yes     | No      | Yes     |
-| Zone cleaning                                                    | No     | Yes     | Yes     | No      | Yes     |
-| Custom cleanings saved in Mi Home                                | No     | No      | No      | No      | Yes     |
-| Fault history from the Xiaomi cloud                              | No     | Yes     | No      | No      | Yes     |
-| Empty the dust bin into the dock                                 | No     | No      | No      | Yes     | Yes     |
-| Wash and dry the mop in the dock                                 | No     | No      | No      | Yes (4) | Yes     |
-| Consumable hours left and reset buttons                          | No     | Yes     | Yes     | Yes     | Yes     |
-| Mop drying time left and lifetime cleaning statistics            | No     | No      | No      | Yes     | No      |
-| Child lock, carpet boost, cleanup resumption, do not disturb     | No     | Yes (5) | Yes (5) | Yes     | Yes     |
-| Voice volume                                                     | No     | Yes (5) | Yes (5) | Yes     | Yes     |
-| Carpet cleanup preference                                        | No     | Yes (5) | Yes (5) | No      | Yes     |
-| Dock settings (mop washing, drying, automatic dust collection)   | No     | No      | No      | No      | Yes     |
+| Feature                                                          | S20+   | S40 Pro | S40C    | X20+    | X20 Max | Mi Robot |
+|------------------------------------------------------------------|--------|---------|---------|---------|---------|----------|
+| Start, pause, stop, return to dock, locate, fan speed            | Yes    | Yes     | Yes     | Yes     | Yes     | Yes      |
+| Battery, status, error and consumable life                       | Yes    | Yes     | Yes     | Yes     | Yes     | Yes      |
+| Mop pad and cleaning in progress                                 | Yes    | Yes     | Yes     | Yes     | Yes     | Partly (7) |
+| Room cleaning by Home Assistant area                             | Yes    | Yes     | Yes     | Yes (1) | Yes     | No       |
+| Map image                                                        | Yes    | Yes     | Yes     | Yes (2) | Yes     | Yes      |
+| Cleanup mode and mopping water output                            | Yes    | Yes     | Yes     | Yes (3) | Yes     | No       |
+| Cleanup times                                                    | 1 to 2 | 1 to 3  | 1 to 3  | No      | 1 to 3  | No       |
+| Cleanup path and obstacle avoidance                              | No     | Yes     | Yes     | No      | Yes     | No       |
+| Zone cleaning                                                    | No     | Yes     | Yes     | No      | Yes     | No       |
+| Custom cleanings saved in Mi Home                                | No     | No      | No      | No      | Yes     | No       |
+| Fault history from the Xiaomi cloud                              | No     | Yes     | No      | No      | Yes     | No       |
+| Empty the dust bin into the dock                                 | No     | No      | No      | Yes     | Yes     | No       |
+| Wash and dry the mop in the dock                                 | No     | No      | No      | Yes (4) | Yes     | No       |
+| Consumable hours left and reset buttons                          | No     | Yes     | Yes     | Yes     | Yes     | Yes (7)  |
+| Mop drying time left and lifetime cleaning statistics            | No     | No      | No      | Yes     | No      | Partly (8) |
+| Child lock, carpet boost, cleanup resumption, do not disturb     | No     | Yes (5) | Yes (5) | Yes     | Yes     | No       |
+| Voice volume                                                     | No     | Yes (5) | Yes (5) | Yes     | Yes     | No       |
+| Carpet cleanup preference                                        | No     | Yes (5) | Yes (5) | No      | Yes     | No       |
+| Dock settings (mop washing, drying, automatic dust collection)   | No     | No      | No      | No      | Yes     | No       |
 
 1. The X20+ room list comes from the map in the Xiaomi cloud. Rooms you have
    not named in Mi Home are listed as "Room 1", "Room 2" and so on, as in the
@@ -67,6 +68,14 @@ To add it yourself, see [ADDING_A_MODEL.md](ADDING_A_MODEL.md).
 4. The X20+ dock can start washing the mop but cannot stop it.
 5. Published by the S40 Pro and S40C at the same place as on the X20 Max, but
    not yet confirmed on either vacuum.
+6. The first-generation Mi Robot Vacuum predates MIoT and is driven with its
+   miIO commands. Its values were read on a physical unit through Home
+   Assistant's `xiaomi_miio` integration; this integration has not run against
+   one yet.
+7. The first-generation Mi Robot Vacuum has no mop pad. Its consumables are
+   the main brush, side brush and filter, plus the countdown to the next
+   sensor cleaning.
+8. Lifetime cleaning statistics only.
 
 ## Features
 
@@ -162,12 +171,13 @@ or idle, and resumes the current job otherwise.
 | Battery                                                              | Sensor        | Percentage                                                                | All                          |
 | Error                                                                | Sensor        | The fault in your language, OK when there is none                         | All                          |
 | Error code                                                           | Sensor        | The fault number, 0 when there is none. Diagnostic                        | All                          |
-| Mop pad life, Main brush life, Side brush life, Filter life          | Sensor        | Percentage left                                                           | All                          |
-| Mop pad time left, Main brush time left, Side brush time left, Filter time left | Sensor | Hours left. Diagnostic                                             | S40 Pro, S40C, X20+, X20 Max |
+| Mop pad life, Main brush life, Side brush life, Filter life          | Sensor        | Percentage left                                                           | All (no mop pad on the Mi Robot) |
+| Mop pad time left, Main brush time left, Side brush time left, Filter time left | Sensor | Hours left. Diagnostic                                             | S40 Pro, S40C, X20+, X20 Max, Mi Robot (no mop pad) |
+| Sensor cleaning time left                                            | Sensor        | Hours left before the cliff and wall sensors need a wipe. Diagnostic      | Mi Robot                     |
 | Drying time left                                                     | Sensor        | Minutes of mop drying left                                                | X20+                         |
-| Total cleaning time, Total cleanings, Total cleaned area             | Sensor        | Lifetime statistics. Diagnostic                                           | X20+                         |
-| Charging                                                             | Binary sensor | Whether the battery is charging. Diagnostic                               | All                          |
-| Mop pad                                                              | Binary sensor | Whether the mop pad is attached. Diagnostic                               | All                          |
+| Total cleaning time, Total cleanings, Total cleaned area             | Sensor        | Lifetime statistics. Diagnostic                                           | X20+, Mi Robot               |
+| Charging                                                             | Binary sensor | Whether the battery is charging. Diagnostic                               | All but the Mi Robot         |
+| Mop pad                                                              | Binary sensor | Whether the mop pad is attached. Diagnostic                               | All but the Mi Robot         |
 | Cleaning in progress                                                 | Binary sensor | On for the whole job, including mop washes and recharges along the way. Diagnostic | All                 |
 | Map                                                                  | Image         | The map from the Xiaomi cloud                                             | All                          |
 
@@ -185,9 +195,9 @@ device page.
 
 | Entity                                                     | Type   | Options                                                                     | Models                       |
 |------------------------------------------------------------|--------|-----------------------------------------------------------------------------|------------------------------|
-| Cleanup mode                                               | Select | Vacuuming, Mopping, Vacuuming and mopping, Vacuuming before mopping         | All                          |
+| Cleanup mode                                               | Select | Vacuuming, Mopping, Vacuuming and mopping, Vacuuming before mopping         | All but the Mi Robot         |
 | Cleanup times                                              | Select | Once, Twice, Three times (not on the S20+)                                  | S20+, S40 Pro, S40C, X20 Max |
-| Mopping water output                                       | Select | Off (not on the X20+), Level 1, Level 2, Level 3. Configuration             | All                          |
+| Mopping water output                                       | Select | Off (not on the X20+), Level 1, Level 2, Level 3. Configuration             | All but the Mi Robot         |
 | Cleanup path                                               | Select | Quick, Standard, Deep. Configuration                                        | S40 Pro, S40C, X20 Max       |
 | Obstacle avoidance                                         | Select | Less collisions, High coverage. Configuration                               | S40 Pro, S40C, X20 Max       |
 | Carpet cleanup preference                                  | Select | Adaptive, Avoid, Ignore, Cross. Configuration                               | S40 Pro, S40C, X20 Max       |
@@ -197,7 +207,8 @@ device page.
 | Collect dust                                               | Button | Empties the dust bin into the dock                                          | X20+, X20 Max                |
 | Clean mop, Dry mop, Stop drying mop                        | Button | Washes or dries the mop in the dock                                         | X20+, X20 Max                |
 | Stop cleaning mop                                          | Button | Stops washing the mop                                                       | X20 Max                      |
-| Reset main brush, Reset side brush, Reset filter, Reset mop pad | Button | Resets the counter after you replace the part. Configuration         | S40 Pro, S40C, X20+, X20 Max |
+| Reset main brush, Reset side brush, Reset filter, Reset mop pad | Button | Resets the counter after you replace the part. Configuration         | S40 Pro, S40C, X20+, X20 Max, Mi Robot (no mop pad) |
+| Reset sensor cleaning                                      | Button | Restarts the countdown after you wipe the sensors. Configuration            | Mi Robot                     |
 
 Cleanup mode refuses a mopping mode while no mop pad is attached, with a
 message that says so. The vacuum would otherwise ignore the change.
@@ -375,7 +386,9 @@ for other cards.
 ## How it works
 
 Home Assistant reads the vacuum's state over your local network every 30
-seconds. When you send a command, the change shows right away and Home
+seconds. The first-generation Mi Robot Vacuum, which predates the MIoT
+protocol of the other models, is read and driven with its own miIO commands
+over the same encrypted connection. When you send a command, the change shows right away and Home
 Assistant checks the vacuum again about 5 seconds later.
 
 The map is downloaded from the Xiaomi cloud every 60 seconds, and every 15
