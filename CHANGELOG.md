@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.17.0](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v2.16.0...v2.17.0) (2026-12-11)
+
+The S40 Pro no longer briefly shows an error when it recharges mid-job, and the integration is now available in French.
+
+### New features
+
+- The integration is now translated into French, including setup flows, entity names, and actions. ([#216](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/216))
+
+### Bug fixes
+
+- On the S40 Pro, the vacuum entity no longer briefly switches to error when the robot leaves a cleaning job to recharge; the error sensors still show fault 100002. ([#215](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/215))
+
 ## [2.16.0](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v2.15.1...v2.16.0) (2026-12-08)
 
 The map now refreshes every 15 seconds during cleaning, and the S40 Pro cleaning path is drawn without travel legs.
