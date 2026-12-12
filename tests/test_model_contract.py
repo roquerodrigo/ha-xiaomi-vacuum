@@ -94,6 +94,17 @@ def test_value_tables_exist_exactly_for_mapped_properties(spec, name, table):
 
 
 @_SPECS
+def test_remote_control_is_wired_completely_or_not_at_all(spec):
+    wired = {
+        spec.actions.enter_remote is not None,
+        spec.actions.remote_control is not None,
+        spec.actions.exit_remote is not None,
+        bool(spec.remote_buttons),
+    }
+    assert len(wired) == 1
+
+
+@_SPECS
 def test_masks_are_contiguous_bit_ranges(spec):
     for mask in spec.property_masks.values():
         shifted = mask >> ((mask & -mask).bit_length() - 1)

@@ -376,6 +376,12 @@
         "zone_empty": {
             "message": "Toda zona precisa ter largura e altura diferentes de zero."
         },
+        "remote_control_unsupported": {
+            "message": "O controle remoto não é compatível com o {model}."
+        },
+        "unknown_remote_command": {
+            "message": "Comando remoto desconhecido {command}. Comandos válidos: {valid_commands}."
+        },
         "custom_cleaning_unsupported": {
             "message": "As limpezas personalizadas não são suportadas no {model}."
         },
@@ -407,6 +413,16 @@
                 "repeats": {
                     "name": "Repetições",
                     "description": "Quantas vezes cada zona é limpa. Atualiza a configuração de repetições de limpeza; sem este campo, a configuração atual é mantida."
+                }
+            }
+        },
+        "remote_control": {
+            "name": "Controle remoto",
+            "description": "Dirige o aspirador manualmente, como o controle remoto do Mi Home. Entre no modo, pressione um botão e solte-o para parar o movimento, depois saia do modo.",
+            "fields": {
+                "command": {
+                    "name": "Comando",
+                    "description": "enter ou exit para alternar o modo de controle remoto, ou um botão: press_up, lift_up, press_left, lift_left, press_right, lift_right."
                 }
             }
         },

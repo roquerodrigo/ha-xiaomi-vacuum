@@ -42,6 +42,9 @@ class _VacuumAttributes(TypedDict):
     room_information_raw: str | None
 
 
+REMOTE_COMMAND_ENTER = "enter"
+REMOTE_COMMAND_EXIT = "exit"
+
 SUPPORTED_FEATURES = (
     VacuumEntityFeature.START
     | VacuumEntityFeature.PAUSE
@@ -319,6 +322,39 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
             )
         await self._client.async_clean_zones(cleaning_zones, repeats)
         self._patch_state(status=self.spec.status_code_for(VacuumActivity.CLEANING))
+        self._schedule_refresh()
+
+    async def async_remote_control(self, command: str) -> None:
+        """Enter or exit remote-control mode, or press or release a button."""
+        actions = self.spec.actions
+        if (
+            actions.remote_control is None
+            or actions.enter_remote is None
+            or actions.exit_remote is None
+        ):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="remote_control_unsupported",
+                translation_placeholders={"model": self.spec.name},
+            )
+        buttons = self.spec.remote_buttons
+        if command in buttons:
+            await self._client.async_send_remote_button(buttons[command])
+            return
+        mode_actions = {
+            REMOTE_COMMAND_ENTER: actions.enter_remote,
+            REMOTE_COMMAND_EXIT: actions.exit_remote,
+        }
+        if command not in mode_actions:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="unknown_remote_command",
+                translation_placeholders={
+                    "command": command,
+                    "valid_commands": ", ".join([*mode_actions, *buttons]),
+                },
+            )
+        await self._client.async_run_action(mode_actions[command])
         self._schedule_refresh()
 
     async def async_start_custom_cleaning(self, name: str) -> None:

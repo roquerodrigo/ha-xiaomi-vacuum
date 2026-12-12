@@ -270,6 +270,10 @@ fields, filled exactly when the matching property is mapped. Shared tables
 live in `spec/enumerations.py`. Copy one into the model's own module as soon
 as the new vacuum publishes a different one.
 
+`remote_buttons` names the button codes of the `remote_control` action. It is
+filled exactly when the three remote actions (`enter_remote`,
+`remote_control`, `exit_remote`) are defined.
+
 Adding a new entity (rare):
 
 1. Add the `Property` (or the `ModelActions` field) it reads.

@@ -89,6 +89,9 @@ _ACTIONS = ModelActions(
     continue_sweep={"siid": 2, "aiid": 8},
     start_zone_sweep={"siid": 2, "aiid": 37, "in_piid": 12},
     start_user_define_sweep={"siid": 2, "aiid": 42, "in_piid": 43},
+    enter_remote={"siid": 2, "aiid": 28},
+    remote_control={"siid": 2, "aiid": 26, "in_piid": 39},
+    exit_remote={"siid": 2, "aiid": 29},
     identify={"siid": 6, "aiid": 1},
     start_dust_arrest={"siid": 2, "aiid": 18},
     start_mop_wash={"siid": 2, "aiid": 19},
@@ -198,4 +201,12 @@ D109GL = ModelSpec(
     # A physical unit, firmware 4.5.6_0406, published {"rooms": [...],
     # "map_uid": 10} in its room information on 11 December 2026.
     room_information_map_key="map_uid",
+    remote_buttons={
+        "press_up": 1,
+        "lift_up": 2,
+        "press_left": 3,
+        "lift_left": 4,
+        "press_right": 5,
+        "lift_right": 6,
+    },
 )

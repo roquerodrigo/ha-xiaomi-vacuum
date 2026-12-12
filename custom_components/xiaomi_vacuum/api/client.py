@@ -278,6 +278,15 @@ class XiaomiVacuumApiClient:
         LOGGER.debug("Calling start-zone-sweep with payload: %s", payload)
         await self._run_action(self._client.call_action(_address(action), payload))
 
+    async def async_send_remote_button(self, button: int) -> None:
+        """Send one button press or release to a robot in remote-control mode."""
+        action = self._spec.actions.remote_control
+        if action is None:
+            msg = "Failed to send remote button: this model has no remote control"
+            raise XiaomiVacuumApiClientError(msg)
+        payload: list[JsonValue] = [{"piid": action["in_piid"], "value": button}]
+        await self._run_action(self._client.call_action(_address(action), payload))
+
     async def async_get_custom_cleanings(self) -> list[CustomCleaning]:
         """Read the custom cleanings saved in the Mi Home app."""
         address = self._properties.get(Property.USER_DEFINE_SWEEP_CONFIG)

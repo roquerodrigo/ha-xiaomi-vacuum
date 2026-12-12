@@ -27,6 +27,11 @@ class ModelActions:
     start_sweep_mop: MiotActionAddress | None = None
     start_zone_sweep: MiotActionInputAddress | None = None
     start_user_define_sweep: MiotActionInputAddress | None = None
+    # Driving the robot by hand: enter the mode, send button presses and
+    # releases (the codes of ``ModelSpec.remote_buttons``), leave the mode.
+    enter_remote: MiotActionAddress | None = None
+    remote_control: MiotActionInputAddress | None = None
+    exit_remote: MiotActionAddress | None = None
     # Dock-only actions; None when the model has no such hardware (S20+).
     start_dust_arrest: MiotActionAddress | None = None
     start_mop_wash: MiotActionAddress | None = None

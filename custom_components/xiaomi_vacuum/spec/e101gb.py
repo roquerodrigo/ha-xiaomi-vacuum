@@ -24,6 +24,8 @@ unless it is removed here:
 - no custom cleanings, same as the S40 Pro
 - the current map id stays the S40 Pro's ``map_uid`` key of the room
   information: this unit's payload carried ``"map_uid": 3``
+- remote control is inherited from the X20 Max through the S40 Pro: the spec
+  publishes it at the same addresses, not yet confirmed on an S40C
 - ``ignored_fault_codes`` and ``notice_fault_codes`` stay empty. The S40 Pro
   drops 100027 and treats 210013 / 210020 as notices because that unit
   published them. This unit, docked at 95% charge, published ``{"fault": [0]}``

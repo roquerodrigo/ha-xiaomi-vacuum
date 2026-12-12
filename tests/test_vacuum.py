@@ -425,6 +425,98 @@ async def test_clean_zone_service_s40_pro_payload(
     ]
 
 
+@pytest.mark.parametrize(("command", "aiid"), [("enter", 28), ("exit", 29)])
+async def test_remote_control_service_switches_the_mode(
+    hass, setup_integration, mock_miot_device, command, aiid
+):
+    mock_miot_device.call_action.reset_mock()
+    await hass.services.async_call(
+        DOMAIN,
+        "remote_control",
+        {"entity_id": "vacuum.vacuum", "command": command},
+        blocking=True,
+    )
+    mock_miot_device.call_action.assert_called_once_with(
+        ActionAddress(siid=2, aiid=aiid)
+    )
+
+
+@pytest.mark.parametrize(
+    ("command", "code"),
+    [
+        ("press_up", 1),
+        ("lift_up", 2),
+        ("press_left", 3),
+        ("lift_left", 4),
+        ("press_right", 5),
+        ("lift_right", 6),
+    ],
+)
+async def test_remote_control_service_sends_the_button_code(
+    hass, setup_integration, mock_miot_device, command, code
+):
+    mock_miot_device.call_action.reset_mock()
+    await hass.services.async_call(
+        DOMAIN,
+        "remote_control",
+        {"entity_id": "vacuum.vacuum", "command": command},
+        blocking=True,
+    )
+    mock_miot_device.call_action.assert_called_once_with(
+        ActionAddress(siid=2, aiid=26), [{"piid": 39, "value": code}]
+    )
+
+
+async def test_remote_control_service_rejects_an_unknown_command(
+    hass, setup_integration, mock_miot_device
+):
+    from homeassistant.exceptions import ServiceValidationError
+
+    mock_miot_device.call_action.reset_mock()
+    with pytest.raises(ServiceValidationError) as error:
+        await hass.services.async_call(
+            DOMAIN,
+            "remote_control",
+            {"entity_id": "vacuum.vacuum", "command": "press_down"},
+            blocking=True,
+        )
+    assert error.value.translation_key == "unknown_remote_command"
+    mock_miot_device.call_action.assert_not_called()
+
+
+async def test_remote_control_service_s40_pro_inherits_the_x20_max_actions(
+    hass, setup_integration_ov71, mock_miot_device_ov71
+):
+    mock_miot_device_ov71.call_action.reset_mock()
+    entity_id = hass.states.async_entity_ids("vacuum")[0]
+    await hass.services.async_call(
+        DOMAIN,
+        "remote_control",
+        {"entity_id": entity_id, "command": "press_up"},
+        blocking=True,
+    )
+    mock_miot_device_ov71.call_action.assert_called_once_with(
+        ActionAddress(siid=2, aiid=26), [{"piid": 39, "value": 1}]
+    )
+
+
+async def test_remote_control_service_unsupported_model(
+    hass, setup_integration_b108, mock_miot_device_b108
+):
+    from homeassistant.exceptions import ServiceValidationError
+
+    entity_id = hass.states.async_entity_ids("vacuum")[0]
+    with pytest.raises(ServiceValidationError) as error:
+        await hass.services.async_call(
+            DOMAIN,
+            "remote_control",
+            {"entity_id": entity_id, "command": "enter"},
+            blocking=True,
+        )
+    assert error.value.translation_key == "remote_control_unsupported"
+    mock_miot_device_b108.call_action.assert_not_called()
+
+
 async def test_clean_zone_service_unsupported_model(
     hass, setup_integration_b108, mock_miot_device_b108
 ):
