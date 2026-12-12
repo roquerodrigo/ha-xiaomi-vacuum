@@ -441,6 +441,21 @@ async def test_async_clean_zones_sends_blocks_on_zone_ids(mock_miot_device):
     )
 
 
+async def test_async_send_remote_button_sends_the_code_on_button_type(
+    mock_miot_device,
+):
+    await _client(mock_miot_device).async_send_remote_button(3)
+    mock_miot_device.call_action.assert_called_once_with(
+        ActionAddress(siid=2, aiid=26), [{"piid": 39, "value": 3}]
+    )
+
+
+async def test_async_send_remote_button_without_action_raises(mock_miot_device):
+    with pytest.raises(XiaomiVacuumApiClientError, match="no remote control"):
+        await _client(mock_miot_device, spec=B108GL).async_send_remote_button(1)
+    mock_miot_device.call_action.assert_not_called()
+
+
 async def test_async_clean_zones_sets_repeats_first(mock_miot_device):
     from custom_components.xiaomi_vacuum.api import CleaningZone
 

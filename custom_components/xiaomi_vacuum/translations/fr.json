@@ -376,6 +376,12 @@
         "zone_empty": {
             "message": "Chaque zone doit avoir une largeur et une hauteur non nulles."
         },
+        "remote_control_unsupported": {
+            "message": "La télécommande n'est pas prise en charge sur le {model}."
+        },
+        "unknown_remote_command": {
+            "message": "Commande de télécommande inconnue {command}. Commandes valides : {valid_commands}."
+        },
         "custom_cleaning_unsupported": {
             "message": "Les nettoyages personnalisés ne sont pas pris en charge sur le {model}."
         },
@@ -407,6 +413,16 @@
                 "repeats": {
                     "name": "Passages",
                     "description": "Nombre de passages sur chaque zone. Met à jour le réglage du nombre de passages ; le réglage actuel est conservé s'il est omis."
+                }
+            }
+        },
+        "remote_control": {
+            "name": "Télécommande",
+            "description": "Pilote l'aspirateur à la main, comme la télécommande de Mi Home. Entrez dans le mode, appuyez sur un bouton et relâchez-le pour arrêter le mouvement, puis quittez le mode.",
+            "fields": {
+                "command": {
+                    "name": "Commande",
+                    "description": "enter ou exit pour changer le mode télécommande, ou un bouton : press_up, lift_up, press_left, lift_left, press_right, lift_right."
                 }
             }
         },

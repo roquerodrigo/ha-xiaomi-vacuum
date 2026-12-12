@@ -16,6 +16,28 @@ clean_zone:
           max: 3
           mode: box
 
+remote_control:
+  target:
+    entity:
+      integration: xiaomi_vacuum
+      domain: vacuum
+  fields:
+    command:
+      required: true
+      example: "press_up"
+      selector:
+        select:
+          options:
+            - enter
+            - press_up
+            - lift_up
+            - press_left
+            - lift_left
+            - press_right
+            - lift_right
+            - exit
+          custom_value: true
+
 start_custom_cleaning:
   target:
     entity:

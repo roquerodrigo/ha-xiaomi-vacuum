@@ -27,6 +27,7 @@ __all__ = ["XiaomiVacuum"]
 
 SERVICE_CLEAN_ZONE = "clean_zone"
 SERVICE_REFRESH_FAULT_HISTORY = "refresh_fault_history"
+SERVICE_REMOTE_CONTROL = "remote_control"
 
 _ZONE_CORNERS = vol.ExactSequence([vol.Coerce(int)] * 4)
 
@@ -37,6 +38,10 @@ CLEAN_ZONE_SCHEMA = cv.make_entity_service_schema(
         ),
         vol.Optional("repeats"): vol.All(vol.Coerce(int), vol.Range(min=1)),
     }
+)
+
+REMOTE_CONTROL_SCHEMA = cv.make_entity_service_schema(
+    {vol.Required("command"): cv.string}
 )
 
 _VACUUM_CLASSES: dict[EntityKey, type[XiaomiVacuum]] = {
@@ -60,6 +65,9 @@ async def async_setup_entry(
     platform = entity_platform.async_get_current_platform()
     platform.async_register_entity_service(
         SERVICE_CLEAN_ZONE, CLEAN_ZONE_SCHEMA, "async_clean_zone"
+    )
+    platform.async_register_entity_service(
+        SERVICE_REMOTE_CONTROL, REMOTE_CONTROL_SCHEMA, "async_remote_control"
     )
     platform.async_register_entity_service(
         SERVICE_START_CUSTOM_CLEANING,

@@ -21,6 +21,8 @@ the S40 Pro too, unless it is removed here:
   (2/37); earlier unsuccessful payload attempts are documented in
   ``XIAOMI_VACUUM_API.md`` §5
 - no custom cleanings: the action and its list are only verified on the X20 Max
+- remote control is inherited: the spec publishes the three actions and the
+  button codes at the X20 Max's addresses, not yet confirmed on an S40 Pro
 - no dock settings: mop washing and its frequency, wash water and temperature,
   drying time, auto dust collection and its frequency, and auto mop drying
   configure station hardware the S40 Pro lacks (its spec does not even publish

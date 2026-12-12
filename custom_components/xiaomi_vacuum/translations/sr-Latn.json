@@ -376,6 +376,12 @@
         "zone_empty": {
             "message": "Svaka zona mora imati širinu i visinu veću od nule."
         },
+        "remote_control_unsupported": {
+            "message": "Daljinsko upravljanje nije podržano na uređaju {model}."
+        },
+        "unknown_remote_command": {
+            "message": "Nepoznata komanda daljinskog upravljanja {command}. Važeće komande: {valid_commands}."
+        },
         "custom_cleaning_unsupported": {
             "message": "Prilagođena čišćenja nisu podržana na modelu {model}."
         },
@@ -407,6 +413,16 @@
                 "repeats": {
                     "name": "Ponavljanja",
                     "description": "Koliko puta se svaka zona čisti. Ažurira podešavanje broja ponavljanja čišćenja; trenutno podešavanje se zadržava ako se izostavi."
+                }
+            }
+        },
+        "remote_control": {
+            "name": "Daljinsko upravljanje",
+            "description": "Ručno upravlja usisivačem, kao daljinski upravljač u aplikaciji Mi Home. Uđite u režim, pritisnite dugme i pustite ga da zaustavite kretanje, zatim izađite iz režima.",
+            "fields": {
+                "command": {
+                    "name": "Komanda",
+                    "description": "enter ili exit za promenu režima daljinskog upravljanja, ili dugme: press_up, lift_up, press_left, lift_left, press_right, lift_right."
                 }
             }
         },

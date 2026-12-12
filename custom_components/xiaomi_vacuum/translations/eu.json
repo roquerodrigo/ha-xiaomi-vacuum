@@ -376,6 +376,12 @@
         "zone_empty": {
             "message": "Zona bakoitzak zero ez den zabalera eta altuera behar ditu."
         },
+        "remote_control_unsupported": {
+            "message": "Urruneko kontrola ez da onartzen {model} modeloan."
+        },
+        "unknown_remote_command": {
+            "message": "Urruneko komando ezezaguna: {command}. Komando baliodunak: {valid_commands}."
+        },
         "custom_cleaning_unsupported": {
             "message": "Garbiketa pertsonalizatuak ez dira onartzen {model} modeloan."
         },
@@ -407,6 +413,16 @@
                 "repeats": {
                     "name": "Errepikapenak",
                     "description": "Zona bakoitza zenbat aldiz garbitzen den. Garbiketa-errepikapenen ezarpena eguneratzen du; adierazten ez bada, uneko ezarpena mantentzen da."
+                }
+            }
+        },
+        "remote_control": {
+            "name": "Urruneko kontrola",
+            "description": "Xurgagailua eskuz gidatzen du, Mi Home aplikazioko urruneko kontrolak bezala. Sartu moduan, sakatu botoi bat eta askatu mugimendua gelditzeko, eta ondoren irten modutik.",
+            "fields": {
+                "command": {
+                    "name": "Komandoa",
+                    "description": "enter edo exit urruneko kontrolaren modua aldatzeko, edo botoi bat: press_up, lift_up, press_left, lift_left, press_right, lift_right."
                 }
             }
         },
