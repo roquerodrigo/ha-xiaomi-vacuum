@@ -45,7 +45,11 @@ here.
   encoding: `mask`, `boolean`, `polled`), action mapping, a status table that
   maps codes to `StatusSlug` members (what a slug means — activity, idle,
   cleaning-job signal — lives once in `status_catalog.py`), the value tables,
-  phantom/notice fault codes, and three behaviour objects: the room-cleaning
+  phantom/notice fault codes, and four behaviour objects: the device protocol
+  (`spec/device_protocol/`: `MiotProtocol` for the SIID/PIID/AIID
+  bindings, `MiioProtocol` for a model that predates MIoT, bound to named
+  miIO commands with `MiioFieldBinding` and tuples of `MiioCommand`; the API
+  client delegates every read, write and action to it), the room-cleaning
   flow (`spec/room_cleaning/`, run against the `RoomCleaningDevice` port the
   API client implements), the map format (`spec/map_format/`) and the fault
   reading (`spec/fault_reading/`, derived from which fault property is
@@ -103,8 +107,8 @@ change **and** when reviewing a pull request.
 2. **Data differs → a `ModelSpec` field; behaviour differs → a strategy.**
    A new field names a concept any model could have (`notice_fault_codes`),
    never a switch for one model's feature. When models need different code
-   paths, add a subclass under `spec/room_cleaning/`, `spec/map_format/` or
-   `spec/fault_reading/`, chosen by the spec.
+   paths, add a subclass under `spec/room_cleaning/`, `spec/map_format/`,
+   `spec/fault_reading/` or `spec/device_protocol/`, chosen by the spec.
 3. **Device payloads are decoded once**, by the strategy that owns them.
    Consumers ask the spec (`live_fault_code`, `cleaning_job_signal`, ...);
    they never re-parse the `fault_ids` JSON or re-derive what a status
