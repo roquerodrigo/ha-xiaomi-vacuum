@@ -34,6 +34,9 @@
             "mop_time_left": {
                 "default": "mdi:timer-sand"
             },
+            "sensor_dirty_time_left": {
+                "default": "mdi:timer-sand"
+            },
             "drying_time_left": {
                 "default": "mdi:fan-clock"
             },
@@ -112,6 +115,9 @@
             },
             "reset_mop": {
                 "default": "mdi:water-percent"
+            },
+            "reset_sensor_dirty": {
+                "default": "mdi:eye-refresh-outline"
             }
         },
         "switch": {

@@ -15,6 +15,7 @@ from .main_brush_life import XiaomiVacuumMainBrushLifeSensor
 from .main_brush_time_left import XiaomiVacuumMainBrushTimeLeftSensor
 from .mop_life import XiaomiVacuumMopLifeSensor
 from .mop_time_left import XiaomiVacuumMopTimeLeftSensor
+from .sensor_dirty_time_left import XiaomiVacuumSensorDirtyTimeLeftSensor
 from .side_brush_life import XiaomiVacuumSideBrushLifeSensor
 from .side_brush_time_left import XiaomiVacuumSideBrushTimeLeftSensor
 from .status import XiaomiVacuumStatusSensor
@@ -40,6 +41,7 @@ __all__ = [
     "XiaomiVacuumMainBrushTimeLeftSensor",
     "XiaomiVacuumMopLifeSensor",
     "XiaomiVacuumMopTimeLeftSensor",
+    "XiaomiVacuumSensorDirtyTimeLeftSensor",
     "XiaomiVacuumSideBrushLifeSensor",
     "XiaomiVacuumSideBrushTimeLeftSensor",
     "XiaomiVacuumStatusSensor",
@@ -61,6 +63,7 @@ _SENSOR_CLASSES: dict[EntityKey, type[XiaomiVacuumEntity]] = {
     EntityKey.FILTER_TIME_LEFT_SENSOR: XiaomiVacuumFilterTimeLeftSensor,
     EntityKey.MAIN_BRUSH_TIME_LEFT_SENSOR: XiaomiVacuumMainBrushTimeLeftSensor,
     EntityKey.MOP_TIME_LEFT_SENSOR: XiaomiVacuumMopTimeLeftSensor,
+    EntityKey.SENSOR_DIRTY_TIME_LEFT_SENSOR: XiaomiVacuumSensorDirtyTimeLeftSensor,
     EntityKey.SIDE_BRUSH_TIME_LEFT_SENSOR: XiaomiVacuumSideBrushTimeLeftSensor,
     EntityKey.TOTAL_CLEAN_AREA_SENSOR: XiaomiVacuumTotalCleanAreaSensor,
     EntityKey.TOTAL_CLEAN_COUNT_SENSOR: XiaomiVacuumTotalCleanCountSensor,

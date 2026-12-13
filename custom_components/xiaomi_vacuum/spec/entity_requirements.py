@@ -44,6 +44,7 @@ PROPERTY_ENTITIES: Mapping[Property, EntityKey] = MappingProxyType(
         Property.SIDE_BRUSH_TIME_LEFT: EntityKey.SIDE_BRUSH_TIME_LEFT_SENSOR,
         Property.FILTER_TIME_LEFT: EntityKey.FILTER_TIME_LEFT_SENSOR,
         Property.MOP_TIME_LEFT: EntityKey.MOP_TIME_LEFT_SENSOR,
+        Property.SENSOR_DIRTY_TIME_LEFT: EntityKey.SENSOR_DIRTY_TIME_LEFT_SENSOR,
         Property.DRYING_TIME_LEFT: EntityKey.DRYING_TIME_LEFT_SENSOR,
         Property.TOTAL_CLEAN_TIME: EntityKey.TOTAL_CLEAN_TIME_SENSOR,
         Property.TOTAL_CLEAN_COUNT: EntityKey.TOTAL_CLEAN_COUNT_SENSOR,
@@ -82,5 +83,6 @@ ACTION_ENTITIES: Mapping[str, EntityKey] = MappingProxyType(
         "reset_side_brush": EntityKey.RESET_SIDE_BRUSH_BUTTON,
         "reset_filter": EntityKey.RESET_FILTER_BUTTON,
         "reset_mop": EntityKey.RESET_MOP_BUTTON,
+        "reset_sensor_dirty": EntityKey.RESET_SENSOR_DIRTY_BUTTON,
     }
 )

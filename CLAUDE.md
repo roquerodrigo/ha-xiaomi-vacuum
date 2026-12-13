@@ -3,8 +3,9 @@
 Home Assistant custom integration for the **Xiaomi Robot Vacuum X20 Max**
 (`xiaomi.vacuum.d109gl`), **Xiaomi Robot Vacuum S20+** (`xiaomi.vacuum.b108gl`),
 **Xiaomi Robot Vacuum S40 Pro** (`xiaomi.vacuum.ov71gl`), **Xiaomi Robot Vacuum
-S40C** (`xiaomi.vacuum.e101gb`) and the Dreame-built
-**Xiaomi Robot Vacuum X20+** (`xiaomi.vacuum.c102gl`), domain
+S40C** (`xiaomi.vacuum.e101gb`), the Dreame-built
+**Xiaomi Robot Vacuum X20+** (`xiaomi.vacuum.c102gl`) and the Roborock-built
+first-generation **Xiaomi Mi Robot Vacuum** (`rockrobo.vacuum.v1`), domain
 `xiaomi_vacuum`. Public repo, distributed through the Home Assistant
 Marketplace.
 
@@ -42,10 +43,16 @@ here.
 - **`spec/`** — per-model MIoT spec registry: one `ModelSpec` module per model
   plus `registry.py` for the model-string lookup. A `ModelSpec` bundles its
   property mapping (each `MiotPropertyBinding` carries the address plus the
-  encoding: `mask`, `boolean`, `polled`), action mapping, a status table that
+  encoding: `mask`, `boolean`, `polled`; a model that predates MIoT uses
+  `MiioFieldBinding`, a miIO getter and field, and tuples of `MiioCommand`
+  for its actions), action mapping, a status table that
   maps codes to `StatusSlug` members (what a slug means — activity, idle,
   cleaning-job signal — lives once in `status_catalog.py`), the value tables,
-  phantom/notice fault codes, and three behaviour objects: the room-cleaning
+  phantom/notice fault codes, and four behaviour objects: the device protocol
+  (`spec/device_protocol/`: `MiotProtocol` for the SIID/PIID/AIID
+  bindings, `MiioProtocol` for a model that predates MIoT, bound to named
+  miIO commands with `MiioFieldBinding` and tuples of `MiioCommand`; the API
+  client delegates every read, write and action to it), the room-cleaning
   flow (`spec/room_cleaning/`, run against the `RoomCleaningDevice` port the
   API client implements), the map format (`spec/map_format/`) and the fault
   reading (`spec/fault_reading/`, derived from which fault property is
@@ -103,8 +110,8 @@ change **and** when reviewing a pull request.
 2. **Data differs → a `ModelSpec` field; behaviour differs → a strategy.**
    A new field names a concept any model could have (`notice_fault_codes`),
    never a switch for one model's feature. When models need different code
-   paths, add a subclass under `spec/room_cleaning/`, `spec/map_format/` or
-   `spec/fault_reading/`, chosen by the spec.
+   paths, add a subclass under `spec/room_cleaning/`, `spec/map_format/`,
+   `spec/fault_reading/` or `spec/device_protocol/`, chosen by the spec.
 3. **Device payloads are decoded once**, by the strategy that owns them.
    Consumers ask the spec (`live_fault_code`, `cleaning_job_signal`, ...);
    they never re-parse the `fault_ids` JSON or re-derive what a status

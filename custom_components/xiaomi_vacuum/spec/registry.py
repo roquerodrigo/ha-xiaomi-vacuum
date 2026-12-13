@@ -10,6 +10,7 @@ from .c102gl import C102GL
 from .d109gl import D109GL
 from .e101gb import E101GB
 from .ov71gl import OV71GL
+from .rockrobo_v1 import ROCKROBO_V1
 
 if TYPE_CHECKING:
     from .model_spec import ModelSpec
@@ -20,6 +21,7 @@ MODELS: dict[str, ModelSpec] = {
     OV71GL.model: OV71GL,
     E101GB.model: E101GB,
     C102GL.model: C102GL,
+    ROCKROBO_V1.model: ROCKROBO_V1,
 }
 
 #: Tuple form for documentation / discovery-side checks.

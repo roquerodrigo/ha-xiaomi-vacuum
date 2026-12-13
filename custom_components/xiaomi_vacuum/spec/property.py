@@ -34,6 +34,7 @@ class Property(StrEnum):
     SIDE_BRUSH_TIME_LEFT = "side_brush_time_left"
     FILTER_TIME_LEFT = "filter_time_left"
     MOP_TIME_LEFT = "mop_time_left"
+    SENSOR_DIRTY_TIME_LEFT = "sensor_dirty_time_left"
     DRYING_TIME_LEFT = "drying_time_left"
     TOTAL_CLEAN_TIME = "total_clean_time"
     TOTAL_CLEAN_COUNT = "total_clean_count"
