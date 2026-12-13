@@ -163,6 +163,9 @@
             "mop_time_left": {
                 "name": "Temps restant de la serpillière"
             },
+            "sensor_dirty_time_left": {
+                "name": "Temps restant avant le nettoyage des capteurs"
+            },
             "drying_time_left": {
                 "name": "Temps de séchage restant"
             },
@@ -206,6 +209,9 @@
             },
             "reset_mop": {
                 "name": "Réinitialiser la serpillière"
+            },
+            "reset_sensor_dirty": {
+                "name": "Réinitialiser le nettoyage des capteurs"
             }
         },
         "binary_sensor": {

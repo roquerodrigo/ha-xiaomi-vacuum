@@ -9,6 +9,7 @@ from .dust_arrest import XiaomiVacuumDustArrestButton
 from .reset_filter import XiaomiVacuumResetFilterButton
 from .reset_main_brush import XiaomiVacuumResetMainBrushButton
 from .reset_mop import XiaomiVacuumResetMopButton
+from .reset_sensor_dirty import XiaomiVacuumResetSensorDirtyButton
 from .reset_side_brush import XiaomiVacuumResetSideBrushButton
 from .start_dry import XiaomiVacuumStartDryButton
 from .start_mop_wash import XiaomiVacuumStartMopWashButton
@@ -27,6 +28,7 @@ __all__ = [
     "XiaomiVacuumResetFilterButton",
     "XiaomiVacuumResetMainBrushButton",
     "XiaomiVacuumResetMopButton",
+    "XiaomiVacuumResetSensorDirtyButton",
     "XiaomiVacuumResetSideBrushButton",
     "XiaomiVacuumStartDryButton",
     "XiaomiVacuumStartMopWashButton",
@@ -39,6 +41,7 @@ _BUTTON_CLASSES: dict[EntityKey, type[XiaomiVacuumEntity]] = {
     EntityKey.RESET_FILTER_BUTTON: XiaomiVacuumResetFilterButton,
     EntityKey.RESET_MAIN_BRUSH_BUTTON: XiaomiVacuumResetMainBrushButton,
     EntityKey.RESET_MOP_BUTTON: XiaomiVacuumResetMopButton,
+    EntityKey.RESET_SENSOR_DIRTY_BUTTON: XiaomiVacuumResetSensorDirtyButton,
     EntityKey.RESET_SIDE_BRUSH_BUTTON: XiaomiVacuumResetSideBrushButton,
     EntityKey.START_DRY_BUTTON: XiaomiVacuumStartDryButton,
     EntityKey.START_MOP_WASH_BUTTON: XiaomiVacuumStartMopWashButton,

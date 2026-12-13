@@ -13,9 +13,10 @@ This guide walks through the steps with a hypothetical
 
 ## 1. Confirm the model is a Xiaomi vacuum
 
-The config flow only lists devices whose model string starts with
-`xiaomi.vacuum.` (`VACUUM_MODEL_PREFIX` in `const.py`). Anything else does
-not show up in the picker.
+The config flow lists devices whose model string starts with
+`xiaomi.vacuum.` (`VACUUM_MODEL_PREFIX` in `const.py`), plus any other model
+registered in `spec/registry.py` (the first-generation `rockrobo.vacuum.v1`).
+Anything else does not show up in the picker.
 
 ## 2. Draft the spec from the published miot-spec
 

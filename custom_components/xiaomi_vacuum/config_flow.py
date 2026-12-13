@@ -50,7 +50,7 @@ from .const import (
     VACUUM_MODEL_PREFIX,
 )
 from .data import cloud_session_data
-from .spec import get_spec
+from .spec import SUPPORTED_MODELS, get_spec
 
 _DEVICE_PICK = "device"
 
@@ -275,7 +275,9 @@ class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             {d.model for d in all_devices},
         )
         self._devices = [
-            d for d in all_devices if d.model.startswith(VACUUM_MODEL_PREFIX)
+            d
+            for d in all_devices
+            if d.model.startswith(VACUUM_MODEL_PREFIX) or d.model in SUPPORTED_MODELS
         ]
         if not self._devices:
             return self.async_abort(reason=self._missing_vacuum_reason(all_devices))

@@ -3,7 +3,8 @@ Per-model MIoT spec for the supported Xiaomi vacuums.
 
 Each :class:`ModelSpec` bundles everything that differs between the supported
 models (currently the X20 Max ``d109gl``, the S20+ ``b108gl``, the S40 Pro
-``ov71gl``, the S40C ``e101gb`` and the Dreame-built X20+ ``c102gl``): the
+``ov71gl``, the S40C ``e101gb``, the Dreame-built X20+ ``c102gl`` and the
+Roborock-built Mi Robot Vacuum ``rockrobo.vacuum.v1``): the
 property mapping (SIID/PIID, or a miIO getter and field for a model that
 predates MIoT), the action mapping, the status-code table, the enumerations
 exposed as selects, the device protocol and the room-cleaning, fault and map
@@ -53,6 +54,7 @@ from .model_spec import (
 from .ov71gl import OV71GL
 from .property import Property
 from .registry import DEFAULT_MODEL, MODELS, SUPPORTED_MODELS, get_spec
+from .rockrobo_v1 import ROCKROBO_V1
 from .room_cleaning import (
     ConfigThenCustomSweep,
     DirectRoomSweep,
@@ -74,6 +76,7 @@ __all__ = [
     "MAPPING_FIELDS",
     "MODELS",
     "OV71GL",
+    "ROCKROBO_V1",
     "STATUS_MEANINGS",
     "SUPPORTED_MODELS",
     "ActionBinding",

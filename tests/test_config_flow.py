@@ -647,3 +647,28 @@ def test_create_entry_skips_tokens_when_incomplete(hass):
         handler._create_entry()
     _, kwargs = create.call_args
     assert CONF_CLOUD_SSECURITY not in kwargs["data"]
+
+
+async def test_discover_lists_a_supported_model_outside_the_prefix(hass):
+    """The first-generation Mi Robot Vacuum is a rockrobo model, not xiaomi.vacuum."""
+    handler = _handler(hass)
+    cloud = MagicMock()
+    robot = XiaomiDeviceInfo(
+        device_id="r1",
+        name="Mi Robot",
+        model="rockrobo.vacuum.v1",
+        token="x",
+        country="de",
+        local_ip="192.168.1.9",
+        mac="AA:BB:CC:DD:EE:05",
+    )
+    lamp = XiaomiDeviceInfo(
+        device_id="l1", name="Lamp", model="yeelink.light.1", token="x", country="de"
+    )
+    cloud.async_list_devices = AsyncMock(return_value=[robot, lamp])
+    handler._cloud = cloud
+    with patch.object(
+        handler, "_finalize", AsyncMock(return_value={"type": "done"})
+    ) as finalize:
+        await handler.async_step_discover()
+    finalize.assert_awaited_once_with(robot)

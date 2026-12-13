@@ -28,6 +28,7 @@ def test_registry_lists_all_supported_models():
         "xiaomi.vacuum.ov71gl",
         "xiaomi.vacuum.e101gb",
         "xiaomi.vacuum.c102gl",
+        "rockrobo.vacuum.v1",
     }
     assert set(MODELS) == set(SUPPORTED_MODELS)
     assert DEFAULT_MODEL == "xiaomi.vacuum.d109gl"
