@@ -7,7 +7,9 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
+from .addresses import is_miio_field
 from .cleaning_job_signal import CleaningJobSignal
+from .device_protocol import DeviceProtocol, MiotProtocol
 from .entity_key import EntityKey
 from .entity_requirements import ACTION_ENTITIES, BASE_ENTITIES, PROPERTY_ENTITIES
 from .fault_reading import FaultIdsReading, PlainFaultReading
@@ -17,16 +19,19 @@ from .send_commands import SEND_COMMAND_ACTIONS
 from .status_catalog import CANONICAL_STATUSES, STATUS_MEANINGS
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from homeassistant.components.vacuum.const import VacuumActivity
 
     from ..data import JsonValue, VacuumState  # noqa: TID252
-    from .addresses import MiotActionAddress, MiotEventAddress, MiotPropertyBinding
+    from .addresses import ActionBinding, MiotEventAddress, PropertyBinding
     from .fault_reading import FaultReading
     from .model_actions import ModelActions
     from .room_cleaning import RoomCleaning
     from .status_slug import StatusSlug
 
 _XIAOMI_MAP_FORMAT = XiaomiMapFormat()
+_MIOT_PROTOCOL = MiotProtocol()
 
 #: Task-status value meaning "no job open". Dreame-built models publish a
 #: task-status property (0 completed, 1 auto clean, 2 zone, 3 room, 6+ the
@@ -64,7 +69,9 @@ class ModelSpec:
 
     model: str
     name: str
-    property_mapping: dict[Property, MiotPropertyBinding]
+    # Read-only after __post_init__; a Mapping so a model module can pass a
+    # dict of one binding kind.
+    property_mapping: Mapping[Property, PropertyBinding]
     actions: ModelActions
     status: dict[int, StatusSlug]
     # Value tables of the matching properties, empty when the model does not
@@ -110,6 +117,9 @@ class ModelSpec:
     # is on, which changes with the floor on a multi-floor home. None when the
     # model publishes none, or no unit was seen publishing one.
     room_information_map_key: str | None = None
+    # How the bindings travel: MIoT addresses, or named miIO commands for a
+    # model that predates MIoT (MiioProtocol).
+    protocol: DeviceProtocol = _MIOT_PROTOCOL
 
     def __post_init__(self) -> None:
         """Wrap the mutable dict fields in read-only views."""
@@ -126,11 +136,11 @@ class ModelSpec:
         return {
             name: binding["mask"]
             for name, binding in self.property_mapping.items()
-            if "mask" in binding
+            if not is_miio_field(binding) and "mask" in binding
         }
 
     @property
-    def polled_properties(self) -> dict[Property, MiotPropertyBinding]:
+    def polled_properties(self) -> dict[Property, PropertyBinding]:
         """The mapped properties read by the periodic poll."""
         return {
             name: binding
@@ -209,11 +219,11 @@ class ModelSpec:
         return frozenset(keys)
 
     @property
-    def send_commands(self) -> dict[str, MiotActionAddress]:
+    def send_commands(self) -> dict[str, ActionBinding]:
         """The ``send_command`` names this model accepts, with their actions."""
-        commands: dict[str, MiotActionAddress] = {}
+        commands: dict[str, ActionBinding] = {}
         for name in SEND_COMMAND_ACTIONS:
-            action: MiotActionAddress | None = getattr(self.actions, name)
+            action: ActionBinding | None = getattr(self.actions, name)
             if action is not None:
                 commands[name] = action
         return commands

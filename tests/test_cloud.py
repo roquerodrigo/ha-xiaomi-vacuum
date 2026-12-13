@@ -946,7 +946,7 @@ def test_call_action_returns_response_body_on_success():
 
 def test_every_model_action_round_trips_through_call_action(model):
     """For each supported model, every spec action survives the generic cloud path."""
-    from custom_components.xiaomi_vacuum.spec import MODELS
+    from custom_components.xiaomi_vacuum.spec import MODELS, is_miio_action
 
     spec = MODELS[model]
     actions = spec.actions
@@ -968,6 +968,8 @@ def test_every_model_action_round_trips_through_call_action(model):
     ]
     if spec.room_cleaning is not None:
         pairs += [("room_cleaning", a) for a in spec.room_cleaning.actions]
+    # The cloud action endpoint carries MIoT actions; miIO commands stay local.
+    pairs = [(n, a) for n, a in pairs if a is None or not is_miio_action(a)]
     c = _signed_connector()
     seen: list[tuple[int, int]] = []
 

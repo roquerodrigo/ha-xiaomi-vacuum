@@ -148,6 +148,29 @@ Besides the address, a binding says how the value is encoded:
 If the model exposes a property no `Property` member exists for, add one to
 `Property` first, then see §3.6 if it should back a new entity.
 
+**Models without a miot-spec.** A vacuum that predates MIoT takes named miIO
+commands over the same encrypted transport instead of property and action
+addresses. Its spec sets `protocol=MiioProtocol()` and binds each property to
+a getter and a field (`MiioFieldBinding`):
+
+```python
+Property.BATTERY_LEVEL: {"method": "get_status", "key": "battery"},
+Property.FAN_SPEED: {"method": "get_status", "key": "fan_power", "setter": "set_custom_mode"},
+Property.TOTAL_CLEAN_COUNT: {"method": "get_clean_summary", "key": "clean_count", "index": 2},
+Property.FILTER_LIFE: {
+    "method": "get_consumable", "key": "filter_work_time",
+    "lifetime": 150 * 3600, "lifetime_unit": "percent_left",
+},
+```
+
+The poll sends each getter once and reads every field bound to it: `key` in
+an object (or a one-object list), `index` in a list of values. `divisor`
+converts the device unit, `lifetime` turns seconds of use into the percentage
+or the hours left, and `setter` names the command that writes the value. Each
+action is a tuple of commands sent in order, such as
+`({"method": "app_pause"}, {"method": "app_charge"})`. The MIoT-only flows
+(room and zone cleaning, custom cleanings) stay unavailable to such a model.
+
 ### 3.3 Actions
 
 `ModelActions` holds the action addresses. The job actions (`start_sweep`,
