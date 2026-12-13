@@ -44,3 +44,4 @@ class ModelActions:
     reset_side_brush: ActionBinding | None = None
     reset_filter: ActionBinding | None = None
     reset_mop: ActionBinding | None = None
+    reset_sensor_dirty: ActionBinding | None = None

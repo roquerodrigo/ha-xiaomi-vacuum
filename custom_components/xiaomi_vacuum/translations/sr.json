@@ -163,6 +163,9 @@
             "mop_time_left": {
                 "name": "Преостало време крпе"
             },
+            "sensor_dirty_time_left": {
+                "name": "Преостало време до чишћења сензора"
+            },
             "drying_time_left": {
                 "name": "Преостало време сушења"
             },
@@ -203,6 +206,9 @@
             },
             "reset_mop": {
                 "name": "Ресетуј крпу"
+            },
+            "reset_sensor_dirty": {
+                "name": "Ресетуј чишћење сензора"
             }
         },
         "binary_sensor": {

@@ -163,6 +163,9 @@
             "mop_time_left": {
                 "name": "Mop pad time left"
             },
+            "sensor_dirty_time_left": {
+                "name": "Sensor cleaning time left"
+            },
             "drying_time_left": {
                 "name": "Drying time left"
             },
@@ -203,6 +206,9 @@
             },
             "reset_mop": {
                 "name": "Reset mop pad"
+            },
+            "reset_sensor_dirty": {
+                "name": "Reset sensor cleaning"
             }
         },
         "binary_sensor": {
