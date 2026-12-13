@@ -27,7 +27,7 @@ class XiaomiVacuumStatusSensor(XiaomiVacuumEntity, SensorEntity):
     @property
     def options(self) -> list[str]:
         """Status slugs advertised by this model's spec (ENUM sensor option set)."""
-        return list(self.coordinator.spec.status_slugs.values())
+        return self.coordinator.spec.status_options
 
     @property
     def native_value(self) -> str | None:
