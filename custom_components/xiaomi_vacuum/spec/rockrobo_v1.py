@@ -8,16 +8,19 @@ binding below is a :class:`~.addresses.MiioFieldBinding` or a tuple of
 command names, reply shapes, status and fault codes are the Roborock miIO
 protocol as python-miio drives this model.
 
-The spec uses :class:`~.device_protocol.MiioProtocol`. A physical unit, paired
-with the Europe cloud and driven by Home Assistant's
-``xiaomi_miio`` integration, published on 10 December 2026:
+The spec uses :class:`~.device_protocol.MiioProtocol`. A physical unit on
+firmware 3.5.8_004028, paired with the Europe cloud, answered this
+integration on 13 December 2026, with the token the Xiaomi cloud lists for it:
 
-- ``get_status``: state 8 (charging) on the dock, battery 100, fan power 90,
-  which that integration lists as "Turbo" in its Silent / Standard / Medium /
-  Turbo table (38 / 60 / 77 / 90), the table ``fan_speeds`` keeps
+- ``get_status``: state 8 (charging) on the dock, battery 100, fan power 100
+- fan power, read while Mi Home switched its cleanup mode: Silent 38,
+  Standard 60, Turbo 75, MAX 100, the table ``fan_speeds`` keeps. Older
+  firmware may use other values; they show no fan speed
 - ``get_consumable``: seconds of use, shown against lifetimes of 300 h (main
-  brush), 200 h (side brush), 150 h (filter) and 30 h (sensors)
-- ``get_clean_summary``: 390 cleanings and 10,267.87 m² in total
+  brush), 200 h (side brush), 150 h (filter) and 30 h (sensors), which give
+  the hours left Mi Home shows
+- ``get_clean_summary``: a list, 390 cleanings, 10,267.87 m² and 711,672 s
+  in total
 
 How it differs from the MIoT models:
 
@@ -26,8 +29,8 @@ How it differs from the MIoT models:
 - resume is ``app_start``, which continues a paused job
 - no rooms, no zone cleaning, no mop, no dock settings: ``room_cleaning`` stays
   None and nothing else is mapped
-- no map yet: the cloud map is a Roborock ``rr`` blob (``get_map_v1``), which
-  waits for the SDK's Roborock map decoder
+- no map yet: the cloud map is a Roborock ``rr`` blob (``get_map_v1``, then
+  ``/home/getmapfileurl``), which waits for the SDK's Roborock map decoder
 - no fault event in the cloud message feed is known, so no fault history
 - the area values are mm² and the cleaning totals seconds; the bindings divide
   them into m² and minutes
@@ -179,6 +182,6 @@ ROCKROBO_V1 = ModelSpec(
     property_mapping=_PROPERTY_MAPPING,
     actions=_ACTIONS,
     status=_STATUS,
-    fan_speeds={"silent": 38, "basic": 60, "strong": 77, "full_speed": 90},
+    fan_speeds={"silent": 38, "basic": 60, "strong": 75, "full_speed": 100},
     protocol=MiioProtocol(),
 )
