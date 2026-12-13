@@ -81,6 +81,12 @@ def test_status_and_fault_are_mapped(spec):
 
 
 @_SPECS
+def test_status_options_list_each_slug_once(spec):
+    assert len(spec.status_options) == len(set(spec.status_options))
+    assert set(spec.status_options) == set(spec.status_slugs.values())
+
+
+@_SPECS
 def test_no_two_properties_share_an_address(spec):
     addresses = [
         (b["siid"], b["piid"])
