@@ -69,9 +69,9 @@ To add it yourself, see [ADDING_A_MODEL.md](ADDING_A_MODEL.md).
 5. Published by the S40 Pro and S40C at the same place as on the X20 Max, but
    not yet confirmed on either vacuum.
 6. The first-generation Mi Robot Vacuum predates MIoT and is driven with its
-   miIO commands. Its values were read on a physical unit through Home
-   Assistant's `xiaomi_miio` integration; this integration has not run against
-   one yet.
+   miIO commands. This integration has read a physical unit on firmware
+   3.5.8, with the token the Xiaomi cloud lists for it; its commands have not
+   been run on one yet.
 7. The first-generation Mi Robot Vacuum has no mop pad. Its consumables are
    the main brush, side brush and filter, plus the countdown to the next
    sensor cleaning.

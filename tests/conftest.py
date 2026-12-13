@@ -184,15 +184,14 @@ _SAMPLE_STATE_C102: dict[str, Any] = {
     "volume": 75,
 }
 
-#: Raw miIO replies of the first-generation Mi Robot Vacuum. Status, current
-#: job, consumables and the cleaning count and area are what a physical unit
-#: published on its dock on 10 December 2026; the total cleaning time is
-#: illustrative.
+#: Raw miIO replies of the first-generation Mi Robot Vacuum: what a physical
+#: unit on firmware 3.5.8_004028 published on its dock on 13 December 2026
+#: (the clean-record ids trimmed to two).
 _REPLIES_ROCKROBO_V1: dict[str, Any] = {
     "get_status": [
         {
-            "msg_ver": 4,
-            "msg_seq": 1234,
+            "msg_ver": 8,
+            "msg_seq": 6243,
             "state": 8,
             "battery": 100,
             "clean_time": 2408,
@@ -200,7 +199,7 @@ _REPLIES_ROCKROBO_V1: dict[str, Any] = {
             "error_code": 0,
             "map_present": 1,
             "in_cleaning": 0,
-            "fan_power": 90,
+            "fan_power": 100,
             "dnd_enabled": 0,
         }
     ],
@@ -212,7 +211,7 @@ _REPLIES_ROCKROBO_V1: dict[str, Any] = {
             "sensor_dirty_time": 2408,
         }
     ],
-    "get_clean_summary": [1398000, 10267872500, 390, [1796302982, 1796302000]],
+    "get_clean_summary": [711672, 10267872500, 390, [1796298182, 1795693375]],
 }
 
 #: The state the replies above parse into.
@@ -220,7 +219,7 @@ _SAMPLE_STATE_ROCKROBO_V1: dict[str, Any] = {
     "status": 8,
     "fault": 0,
     "battery_level": 100,
-    "fan_speed": 90,
+    "fan_speed": 100,
     "cleaning_area": 31,
     "cleaning_time": 2408,
     "main_brush_life": 75,
@@ -230,7 +229,7 @@ _SAMPLE_STATE_ROCKROBO_V1: dict[str, Any] = {
     "filter_life": 49,
     "filter_time_left": 74,
     "sensor_dirty_time_left": 29,
-    "total_clean_time": 23300,
+    "total_clean_time": 11861,
     "total_clean_area": 10267,
     "total_clean_count": 390,
 }

@@ -488,7 +488,7 @@ properties and actions to them (`spec/rockrobo_v1.py`).
 
 Actions: `app_start` (start and resume), `app_pause`, `app_stop`,
 `app_pause` then `app_charge` (return to dock), `find_me [""]` (locate),
-`set_custom_mode [38 | 60 | 77 | 90]` (fan speed), `reset_consumable
+`set_custom_mode [38 | 60 | 75 | 100]` (fan speed: Silent, Standard, Turbo and MAX in Mi Home on firmware 3.5.8), `reset_consumable
 ["main_brush_work_time" | "side_brush_work_time" | "filter_work_time" |
 "sensor_dirty_time"]`.
 
