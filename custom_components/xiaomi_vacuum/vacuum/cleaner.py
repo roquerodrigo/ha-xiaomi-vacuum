@@ -238,7 +238,7 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
                 translation_key="send_command_params_unsupported",
                 translation_placeholders={"command": command},
             )
-        await self._client.async_call_action(action["siid"], action["aiid"])
+        await self._client.async_run_action(action)
         self._schedule_refresh()
 
     async def async_set_fan_speed(self, fan_speed: str, **kwargs: object) -> None:  # noqa: ARG002
