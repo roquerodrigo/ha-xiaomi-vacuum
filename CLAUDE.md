@@ -194,11 +194,18 @@ and the release job (`roquerodrigo/release-autopilot`, then
   succeeds on a push to `main`. It is decoupled from `ci.yml`, not a job in
   it, so a red CI never cuts a release.
 - `codeql.yml` — weekly (Sunday) plus every push/PR.
-- `auto-assign.yml` — opened/reopened issues and PRs (plus manual dispatch,
-  no schedule) assign the maintainer and request their review. Runs on
+- `auto-assign.yml` — opened/reopened issues and PRs (plus manual dispatch)
+  assign the maintainer and request their review. Runs on
   `pull_request` for same-repository PRs and on `workflow_run` after Commit lint
   for fork PRs (GitHub blocks `pull_request_target` on public repositories); it
-  checks out no code.
+  checks out no code. An hourly schedule sweeps up first-time contributors'
+  PRs, whose runs wait for approval and never complete on their own.
+- `commit-lint.yml` — every commit in a PR must be a Conventional Commit.
+- `manifest-requirements.yml` — an inline job (no reusable workflow) on
+  Dependabot PRs only: Dependabot bumps `pyproject.toml`/`uv.lock` but never
+  `manifest.json`, so it copies each tested pin onto the matching exact (`==`)
+  manifest requirement and pushes with `RELEASE_TOKEN`. `>=` floors are left
+  alone, to avoid clashing with Home Assistant's own pins.
 
 Required checks are named `<job id> / <workflow job name>` — renaming a job id
 silently un-requires its check in branch protection.
