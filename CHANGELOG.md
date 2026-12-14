@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.17.0](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v2.16.0...v2.17.0) (2026-12-14)
+
+Adds a Current map sensor for multi-floor homes, French and Basque translations, and stops false error states on the S40 Pro during mid-job recharges.
+
+### New features
+
+- New Current map sensor shows the id of the map the vacuum is on, so multi-floor homes can tell which floor it is cleaning; available on the X20 Max, S40 Pro and S40C. ([#217](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/217))
+- The integration is now translated into French and Basque. ([#216](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/216), [#222](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/222))
+
+### Bug fixes
+
+- On the S40 Pro, the vacuum no longer briefly switches to the error state when it leaves a cleaning job to recharge; the code still shows on the error sensors. ([#215](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/215))
+
 ## [2.16.0](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v2.15.1...v2.16.0) (2026-12-08)
 
 The map now refreshes every 15 seconds during cleaning, and the S40 Pro cleaning path is drawn without travel legs.
