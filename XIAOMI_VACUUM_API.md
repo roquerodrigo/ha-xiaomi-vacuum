@@ -206,13 +206,25 @@ query the published spec instance on miot-spec.org, as described in section 1.)
 | 19   | **Start Mop Wash**                  | none                 | ✓      |
 | 20   | **Start Dry**                       | none                 | ✓      |
 | 21   | Start Eject                         | none                 |        |
+| 26   | **Remote Control**                  | [39] Button Type     | ✓ (in_piid 39) |
+| 28   | **Enter Remote**                    | none                 | ✓      |
+| 29   | **Exit Remote**                     | none                 | ✓      |
 | 31   | **Stop Mop Wash**                   | none                 | ✓      |
 | 32   | **Stop Dry**                        | none                 | ✓      |
 | 37   | **Start Zone Sweep**                | [12] Zone IDs        | ✓ (in_piid 12) |
 | 42   | **Start User Define Sweep**         | [43] User Define Sweep Id | ✓ (in_piid 43) |
 | 45   | Start Water Self Check              | none                 |        |
 
-(Order-clean, remote-control, build-map and user-sweep actions are aiid 23 to 48 in the raw JSON.)
+(Order-clean, build-map and user-sweep actions are aiid 23 to 48 in the raw JSON.)
+
+**Remote control.** `enter-remote` (2/28) puts the robot in remote-control
+mode (status 8 Remote), `exit-remote` (2/29) leaves it (status 1 Idle).
+In between, `remote-control` (2/26) takes one `button-type` code (piid 39):
+1 Press Up, 2 Lift Up, 3 Press Left, 4 Lift Left, 5 Press Right, 6 Lift Right.
+The robot drives forward or turns from a press until the matching lift; there
+is no button for driving backwards. Confirmed on a physical X20 Max on
+12 December 2026. The integration exposes this as the
+`xiaomi_vacuum.remote_control` action.
 
 **Zone cleaning.** `start-zone-sweep` (2/37) takes, on `zone-ids` (piid 12), a
 JSON string holding one block per rectangle, the encoding the Mi Home plugin

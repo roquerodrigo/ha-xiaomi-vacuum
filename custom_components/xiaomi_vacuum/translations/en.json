@@ -376,6 +376,12 @@
         "zone_empty": {
             "message": "Every zone needs a non-zero width and height."
         },
+        "remote_control_unsupported": {
+            "message": "Remote control is not supported on the {model}."
+        },
+        "unknown_remote_command": {
+            "message": "Unknown remote command {command}. Valid commands: {valid_commands}."
+        },
         "custom_cleaning_unsupported": {
             "message": "Custom cleanings are not supported on the {model}."
         },
@@ -407,6 +413,16 @@
                 "repeats": {
                     "name": "Repeats",
                     "description": "How many times each zone is cleaned. Updates the clean repetitions setting; the current setting is kept when omitted."
+                }
+            }
+        },
+        "remote_control": {
+            "name": "Remote control",
+            "description": "Drives the vacuum by hand, like the remote control in Mi Home. Enter the mode, press a button and lift it to stop the movement, then exit.",
+            "fields": {
+                "command": {
+                    "name": "Command",
+                    "description": "enter or exit to switch remote-control mode, or a button: press_up, lift_up, press_left, lift_left, press_right, lift_right."
                 }
             }
         },

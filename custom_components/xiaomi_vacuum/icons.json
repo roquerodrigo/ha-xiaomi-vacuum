@@ -153,6 +153,9 @@
         "clean_zone": {
             "service": "mdi:selection-drag"
         },
+        "remote_control": {
+            "service": "mdi:controller"
+        },
         "refresh_fault_history": {
             "service": "mdi:clipboard-text-clock-outline"
         }

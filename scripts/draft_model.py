@@ -168,6 +168,9 @@ _ACTIONS: dict[tuple[str, str], str] = {
     ("vacuum", "start-sweep-mop"): "start_sweep_mop",
     ("vacuum", "start-zone-sweep"): "start_zone_sweep",
     ("vacuum", "start-user-define-sweep"): "start_user_define_sweep",
+    ("vacuum", "enter-remote"): "enter_remote",
+    ("vacuum", "remote-control"): "remote_control",
+    ("vacuum", "exit-remote"): "exit_remote",
     ("vacuum", "start-dust-arrest"): "start_dust_arrest",
     ("vacuum", "start-mop-wash"): "start_mop_wash",
     ("vacuum", "stop-mop-wash"): "stop_mop_wash",
@@ -196,7 +199,9 @@ _REQUIRED_ACTIONS: tuple[str, ...] = (
 _CHARGING_SLUG = "charging"
 
 #: Actions taking the input property named by their first ``in`` piid.
-_INPUT_ACTIONS = frozenset({"start_zone_sweep", "start_user_define_sweep"})
+_INPUT_ACTIONS = frozenset(
+    {"start_zone_sweep", "start_user_define_sweep", "remote_control"}
+)
 
 #: Value tables drafted from a property's value list, by ``ModelSpec`` field.
 _VALUE_TABLES: dict[Property, str] = {
@@ -457,6 +462,27 @@ def _draft_actions(
             field_name = _ACTIONS.get((service_type, action_type))
         if field_name is not None and field_name not in result.actions:
             result.actions[field_name] = address
+            if field_name == "remote_control":
+                _draft_remote_buttons(result, service, input_piid)
+
+
+def _draft_remote_buttons(
+    result: Draft, service: MiotSpecService, input_piid: int | None
+) -> None:
+    """Name the button codes after the value list of the action's input."""
+    buttons = {
+        slug(entry["description"]): entry["value"]
+        for prop in service.get("properties", [])
+        if prop["iid"] == input_piid
+        for entry in _value_list(prop)
+    }
+    if buttons:
+        result.value_tables["remote_buttons"] = buttons
+    else:
+        result.todos.append(
+            "the spec's remote-control lists no button codes: find them before "
+            "wiring remote control"
+        )
 
 
 def render(model: str, result: Draft) -> str:

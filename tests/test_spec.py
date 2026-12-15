@@ -212,6 +212,7 @@ def test_spec_fields_are_immutable():
         "mop_wash_temperatures": ("normal", 99),
         "dust_collection_frequencies": ("once", 99),
         "carpet_cleaning_methods": ("adaptive", 99),
+        "remote_buttons": ("press_up", 99),
     }
     assert set(mutations) == set(MAPPING_FIELDS)
     for field_name, (key, value) in mutations.items():

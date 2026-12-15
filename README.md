@@ -48,6 +48,7 @@ To add it yourself, see [ADDING_A_MODEL.md](ADDING_A_MODEL.md).
 | Cleanup path and obstacle avoidance                              | No     | Yes     | Yes     | No      | Yes     |
 | Zone cleaning                                                    | No     | Yes     | Yes     | No      | Yes     |
 | Custom cleanings saved in Mi Home                                | No     | No      | No      | No      | Yes     |
+| Remote control (drive the vacuum by hand)                        | No     | Yes (5) | Yes (5) | No      | Yes     |
 | Fault history from the Xiaomi cloud                              | No     | Yes     | No      | No      | Yes     |
 | Current map (floor)                                              | No     | Yes     | Yes     | No      | Yes     |
 | Empty the dust bin into the dock                                 | No     | No      | No      | Yes     | Yes     |
@@ -77,6 +78,8 @@ To add it yourself, see [ADDING_A_MODEL.md](ADDING_A_MODEL.md).
   you draw on the map card.
 - On the X20 Max, start a custom cleaning you saved in the Mi Home app by its
   name.
+- Drive the vacuum by hand on some models, like the remote control in Mi
+  Home.
 - See the map on your dashboard. It works with the Xiaomi Vacuum Map Card.
 - Read the current fault in your language and, on some models, look back at
   recent faults.
@@ -266,6 +269,45 @@ data:
 The easiest way to get the coordinates is to draw the rectangle on the map
 card. See Dashboard card below.
 
+### Remote control (`xiaomi_vacuum.remote_control`)
+
+Drives the vacuum by hand on the S40 Pro, S40C and X20 Max, like the remote
+control in Mi Home.
+
+| Field   | Required | What it takes                                                                                   |
+|---------|----------|-------------------------------------------------------------------------------------------------|
+| Command | Yes      | `enter` or `exit` to switch remote-control mode, or a button: `press_up`, `lift_up`, `press_left`, `lift_left`, `press_right`, `lift_right` |
+
+Send `enter` first. The vacuum then moves forward (`press_up`) or turns
+(`press_left`, `press_right`) from the press until the matching `lift_`
+command. Send `exit` when you are done; the vacuum stays where it is.
+
+```yaml
+action: xiaomi_vacuum.remote_control
+target:
+  entity_id: vacuum.robot_vacuum
+data:
+  command: press_up
+```
+
+A script that moves the vacuum one step:
+
+```yaml
+sequence:
+  - action: xiaomi_vacuum.remote_control
+    target:
+      entity_id: vacuum.robot_vacuum
+    data:
+      command: press_up
+  - delay:
+      seconds: 1
+  - action: xiaomi_vacuum.remote_control
+    target:
+      entity_id: vacuum.robot_vacuum
+    data:
+      command: lift_up
+```
+
 ### Start custom cleaning (`xiaomi_vacuum.start_custom_cleaning`)
 
 Starts a custom cleaning saved in the Mi Home app, with the rooms or zones and
@@ -427,7 +469,8 @@ and the Xiaomi sign-in are removed from the file.
 
 - The map, the error text, the X20+ room list and the fault history need the
   Xiaomi cloud. Starting, stopping and the settings work without it.
-- Spot cleaning and manual driving are not available.
+- Spot cleaning is not available.
+- Remote control cannot drive backwards: the vacuums publish no button for it.
 - The X20+ map does not show where the robot is right now.
 
 ## Support
