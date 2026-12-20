@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.18.0](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v2.17.0...v2.18.0) (2026-12-20)
+
+### New features
+
+- New xiaomi_vacuum.remote_control action drives the vacuum by hand, like the Mi Home remote control, with enter, exit and press/lift commands for forward, left and right; confirmed on the X20 Max, expected on the S40 Pro and S40C. ([#223](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/223))
+
 ## [2.17.0](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v2.16.0...v2.17.0) (2026-12-14)
 
 Adds a Current map sensor for multi-floor homes, French and Basque translations, and stops false error states on the S40 Pro during mid-job recharges.
