@@ -71,3 +71,9 @@ async def test_b108_send_command_has_no_mop_wash_commands(hass, setup_integratio
     spec = setup_integration_b108.runtime_data.spec
     assert "start_mop_wash" not in spec.send_commands
     assert "start_dry" not in spec.send_commands
+
+
+async def test_b108_has_no_last_fault_nor_dock_status(hass, setup_integration_b108):
+    spec = setup_integration_b108.runtime_data.spec
+    assert EntityKey.LAST_FAULT_SENSOR not in spec.entities
+    assert EntityKey.STATION_STATUS_SENSOR not in spec.entities

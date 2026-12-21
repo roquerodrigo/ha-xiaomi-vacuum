@@ -51,6 +51,8 @@ To add it yourself, see [ADDING_A_MODEL.md](ADDING_A_MODEL.md).
 | Remote control (drive the vacuum by hand)                        | No     | Yes (5) | Yes (5) | No      | Yes     |
 | Fault history from the Xiaomi cloud                              | No     | Yes     | No      | No      | Yes     |
 | Current map (floor)                                              | No     | Yes     | Yes     | No      | Yes     |
+| Last fault, kept after it clears                                 | No     | Yes (5) | Yes (5) | No      | Yes     |
+| Dock status                                                      | No     | No      | No      | No      | Yes     |
 | Empty the dust bin into the dock                                 | No     | No      | No      | Yes     | Yes     |
 | Wash and dry the mop in the dock                                 | No     | No      | No      | Yes (4) | Yes     |
 | Consumable hours left and reset buttons                          | No     | Yes     | Yes     | Yes     | Yes     |
@@ -166,6 +168,8 @@ or idle, and resumes the current job otherwise.
 | Battery                                                              | Sensor        | Percentage                                                                | All                          |
 | Error                                                                | Sensor        | The fault in your language, OK when there is none                         | All                          |
 | Error code                                                           | Sensor        | The fault number, 0 when there is none. Diagnostic                        | All                          |
+| Last fault                                                           | Sensor        | The number of the last fault, kept after it clears, so a fault that came and went between two readings still shows. Diagnostic | S40 Pro, S40C, X20 Max |
+| Station status                                                       | Sensor        | The working mode code the dock reports, such as 3 while it washes the mop. Diagnostic | X20 Max |
 | Mop pad life, Main brush life, Side brush life, Filter life          | Sensor        | Percentage left                                                           | All                          |
 | Mop pad time left, Main brush time left, Side brush time left, Filter time left | Sensor | Hours left. Diagnostic                                             | S40 Pro, S40C, X20+, X20 Max |
 | Drying time left                                                     | Sensor        | Minutes of mop drying left                                                | X20+                         |
@@ -182,6 +186,13 @@ attributes: `raw_fault_codes` (all of them), `active_fault_codes`,
 and `fault_text`. Routine notices, such as the dust bin or water tank being
 taken out, or the S40 Pro heading to the dock for a mid-job recharge, show on
 both error sensors without putting the vacuum in the error state.
+
+The Last fault sensor shows the text of its code in the `fault_text`
+attribute, when the Xiaomi cloud has one, and each new code is also written to
+the Home Assistant log as a warning. The Station status sensor shows the
+`runtime` and `total_time` counters of the dock in its attributes. Xiaomi does
+not document the dock's modes: 0 was seen with the dock idle and 3 while it
+washed the mop.
 
 ### Controls
 

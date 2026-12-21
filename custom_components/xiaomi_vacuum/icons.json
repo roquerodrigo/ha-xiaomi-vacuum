@@ -10,6 +10,12 @@
             "error_code": {
                 "default": "mdi:numeric"
             },
+            "last_fault": {
+                "default": "mdi:alert-circle-outline"
+            },
+            "station_status": {
+                "default": "mdi:home-import-outline"
+            },
             "mop_life": {
                 "default": "mdi:water-percent"
             },

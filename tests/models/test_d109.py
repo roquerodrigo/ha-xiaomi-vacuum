@@ -388,3 +388,30 @@ async def test_d109_current_map_reads_the_map_uid_of_its_room_information(
     coord.async_set_updated_data({**coord.data, "room_information": room_information})
     await hass.async_block_till_done()
     assert hass.states.get("sensor.vacuum_current_map").state == "10"
+
+
+def test_d109_maps_the_latched_fault_and_the_dock_status():
+    assert D109GL.property_mapping[Property.LAST_FAULT] == {"siid": 2, "piid": 3}
+    assert D109GL.property_mapping[Property.STATION_STATUS] == {"siid": 2, "piid": 18}
+    assert EntityKey.LAST_FAULT_SENSOR in D109GL.entities
+    assert EntityKey.STATION_STATUS_SENSOR in D109GL.entities
+
+
+async def test_d109_last_fault_and_dock_status_follow_the_device(
+    hass, setup_integration
+):
+    """Values a physical X20 Max published while its dock washed the mop."""
+    coord = setup_integration.runtime_data.coordinator
+    coord.async_set_updated_data(
+        {
+            **coord.data,
+            "status": 7,
+            "fault_ids": '{"ts":1797875385,"fault":[0]}',
+            "last_fault": 320036,
+            "station_status": '{"mode":3,"runtime":0,"total_time":0}',
+        }
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.vacuum_error_code").state == "0"
+    assert hass.states.get("sensor.vacuum_last_fault").state == "320036"
+    assert hass.states.get("sensor.vacuum_station_status").state == "3"

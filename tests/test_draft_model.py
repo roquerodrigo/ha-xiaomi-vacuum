@@ -176,6 +176,8 @@ def test_the_generator_knows_every_property(draft_model):
     drafted = {
         *draft_model._PROPERTIES.values(),
         *draft_model._BRUSH_PROPERTIES.values(),
+        # The plain fault next to a fault-ids list, renamed by draft().
+        Property.LAST_FAULT,
     }
     missing = {name.value for name in Property if name not in drafted}
     assert missing <= _NOT_DRAFTED, (

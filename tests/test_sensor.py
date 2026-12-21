@@ -153,6 +153,8 @@ async def test_error_code_sensor(hass, setup_integration):
         ("sensor.vacuum_mop_pad_life", None),
         ("sensor.vacuum_error_code", EntityCategory.DIAGNOSTIC),
         ("sensor.vacuum_main_brush_time_left", EntityCategory.DIAGNOSTIC),
+        ("sensor.vacuum_last_fault", EntityCategory.DIAGNOSTIC),
+        ("sensor.vacuum_station_status", EntityCategory.DIAGNOSTIC),
     ],
 )
 async def test_sensor_entity_category(
@@ -161,3 +163,66 @@ async def test_sensor_entity_category(
     entry = async_get(hass).async_get(entity_id)
     assert entry is not None
     assert entry.entity_category == expected_category
+
+
+async def test_last_fault_sensor_keeps_a_cleared_fault(hass, setup_integration):
+    state = hass.states.get("sensor.vacuum_last_fault")
+    assert state is not None
+    assert state.state == "0"
+    assert state.attributes["fault_text"] is None
+
+    coordinator = setup_integration.runtime_data.coordinator
+    coordinator.async_set_updated_data(
+        {
+            **coordinator.data,
+            "fault": 0,
+            "last_fault": 210030,
+            "last_fault_text": "Clean water tank low",
+        }
+    )
+    await hass.async_block_till_done()
+    state = hass.states.get("sensor.vacuum_last_fault")
+    assert state.state == "210030"
+    assert state.attributes["fault_text"] == "Clean water tank low"
+    assert hass.states.get("sensor.vacuum_error_code").state == "0"
+
+
+async def test_station_status_sensor_shows_the_mode(hass, setup_integration):
+    state = hass.states.get("sensor.vacuum_station_status")
+    assert state is not None
+    assert state.state == "0"
+
+    coordinator = setup_integration.runtime_data.coordinator
+    coordinator.async_set_updated_data(
+        {
+            **coordinator.data,
+            "station_status": '{"mode": 3, "runtime": 42, "total_time": 120}',
+        }
+    )
+    await hass.async_block_till_done()
+    state = hass.states.get("sensor.vacuum_station_status")
+    assert state.state == "3"
+    assert state.attributes["runtime"] == 42
+    assert state.attributes["total_time"] == 120
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        pytest.param(None, id="missing"),
+        pytest.param("", id="empty"),
+        pytest.param("not json", id="not json"),
+        pytest.param("[3]", id="not an object"),
+        pytest.param('{"mode": "3"}', id="mode not an integer"),
+    ],
+)
+async def test_station_status_sensor_unknown_on_unreadable_payload(
+    hass, setup_integration, raw
+):
+    coordinator = setup_integration.runtime_data.coordinator
+    coordinator.async_set_updated_data({**coordinator.data, "station_status": raw})
+    await hass.async_block_till_done()
+    state = hass.states.get("sensor.vacuum_station_status")
+    assert state.state == "unknown"
+    assert state.attributes["runtime"] is None
+    assert state.attributes["total_time"] is None
