@@ -430,7 +430,8 @@ for other cards.
 ## How it works
 
 Home Assistant reads the vacuum's state over your local network every 30
-seconds. When you send a command, the change shows right away and Home
+seconds, and every 10 seconds while the vacuum is cleaning, so short-lived
+faults and the dock's steps are not missed. When you send a command, the change shows right away and Home
 Assistant checks the vacuum again about 5 seconds later.
 
 The map is downloaded from the Xiaomi cloud every 60 seconds, and every 15

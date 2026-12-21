@@ -15,6 +15,7 @@ from .cloud import XiaomiCloudAuthError
 from .const import DOMAIN, LOGGER
 from .data import VacuumState
 from .repairs import async_clear_cannot_connect, async_raise_cannot_connect
+from .spec import CleaningJobSignal
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -24,6 +25,8 @@ if TYPE_CHECKING:
     from .spec import ModelSpec
 
 UPDATE_INTERVAL = timedelta(seconds=30)
+# Faster while a job runs, so short-lived faults and dock steps are not missed.
+CLEANING_UPDATE_INTERVAL = timedelta(seconds=10)
 
 
 class XiaomiVacuumDataUpdateCoordinator(DataUpdateCoordinator[VacuumState]):
@@ -73,6 +76,7 @@ class XiaomiVacuumDataUpdateCoordinator(DataUpdateCoordinator[VacuumState]):
         if text := await self._fault_text(data.get("last_fault")):
             data["last_fault_text"] = text
         self._log_new_last_fault(data)
+        self._follow_cleaning_job(data)
         return data
 
     async def _fault_text(self, code: int | None) -> str | None:
@@ -99,4 +103,17 @@ class XiaomiVacuumDataUpdateCoordinator(DataUpdateCoordinator[VacuumState]):
             "Vacuum raised fault %s: %s",
             current,
             data.get("last_fault_text", "no text from the Xiaomi cloud"),
+        )
+
+    def _follow_cleaning_job(self, data: VacuumState) -> None:
+        """Poll faster while a cleaning job runs; keep the cadence if unsure."""
+        signal = self.spec.cleaning_job_signal(
+            data.get("status"), data.get("task_status")
+        )
+        if signal is CleaningJobSignal.INCONCLUSIVE:
+            return
+        self.update_interval = (
+            CLEANING_UPDATE_INTERVAL
+            if signal is CleaningJobSignal.IN_PROGRESS
+            else UPDATE_INTERVAL
         )
