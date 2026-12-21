@@ -13,6 +13,8 @@ class EntityKey(StrEnum):
     STATUS_SENSOR = "status"
     ERROR_SENSOR = "error"
     ERROR_CODE_SENSOR = "error_code"
+    LAST_FAULT_SENSOR = "last_fault"
+    STATION_STATUS_SENSOR = "station_status"
     MOP_LIFE_SENSOR = "mop_life"
     MAIN_BRUSH_LIFE_SENSOR = "main_brush_life"
     SIDE_BRUSH_LIFE_SENSOR = "side_brush_life"

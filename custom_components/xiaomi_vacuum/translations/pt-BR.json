@@ -139,6 +139,12 @@
             "error_code": {
                 "name": "Código de erro"
             },
+            "last_fault": {
+                "name": "Última falha"
+            },
+            "station_status": {
+                "name": "Status da base"
+            },
             "mop_life": {
                 "name": "Vida do mop"
             },

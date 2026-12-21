@@ -139,6 +139,12 @@
             "error_code": {
                 "name": "Kod greške"
             },
+            "last_fault": {
+                "name": "Poslednja greška"
+            },
+            "station_status": {
+                "name": "Status stanice"
+            },
             "mop_life": {
                 "name": "Vek trajanja krpe"
             },

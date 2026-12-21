@@ -43,7 +43,7 @@ class XiaomiVacuumDataUpdateCoordinator(DataUpdateCoordinator[VacuumState]):
             config_entry=config_entry,
         )
         # Set after the cloud session resolves (see __init__.py); when present,
-        # we enrich a non-zero fault code with its localized text.
+        # non-zero fault codes are enriched with their localized text.
         self.cloud: XiaomiCloud | None = None
 
     @property
@@ -68,20 +68,35 @@ class XiaomiVacuumDataUpdateCoordinator(DataUpdateCoordinator[VacuumState]):
         fault_codes = self.spec.raw_fault_codes(data)
         data["raw_fault_codes"] = fault_codes
         data["fault"] = self.spec.primary_fault_code(fault_codes)
-        await self._enrich_fault_text(data)
+        if text := await self._fault_text(data.get("fault")):
+            data["fault_text"] = text
+        if text := await self._fault_text(data.get("last_fault")):
+            data["last_fault_text"] = text
+        self._log_new_last_fault(data)
         return data
 
-    async def _enrich_fault_text(self, data: VacuumState) -> None:
-        """Add the localized fault text for a non-zero fault code, if available."""
-        fault = data.get("fault")
-        if self.cloud is None or not isinstance(fault, int) or fault == 0:
-            return
+    async def _fault_text(self, code: int | None) -> str | None:
+        """Return the localized text for a non-zero fault code, if available."""
+        if self.cloud is None or not isinstance(code, int) or code == 0:
+            return None
         try:
-            text = await self.cloud.async_fault_text(fault)
+            return await self.cloud.async_fault_text(code)
         except XiaomiCloudAuthError:
             # The stored session expired mid-run: prompt reauth (HA dedupes
             # concurrent flows) but keep the local state update healthy.
             self.config_entry.async_start_reauth(self.hass)
+            return None
+
+    def _log_new_last_fault(self, data: VacuumState) -> None:
+        """Log a fault the robot raised since the previous poll, even if cleared."""
+        previous = self.data.get("last_fault") if self.data else None
+        current = data.get("last_fault")
+        if not isinstance(previous, int) or not isinstance(current, int):
             return
-        if text:
-            data["fault_text"] = text
+        if current in {0, previous}:
+            return
+        LOGGER.warning(
+            "Vacuum raised fault %s: %s",
+            current,
+            data.get("last_fault_text", "no text from the Xiaomi cloud"),
+        )

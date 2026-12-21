@@ -139,6 +139,12 @@
             "error_code": {
                 "name": "Code d'erreur"
             },
+            "last_fault": {
+                "name": "Dernière erreur"
+            },
+            "station_status": {
+                "name": "État de la station"
+            },
             "mop_life": {
                 "name": "Durée de vie de la serpillière"
             },

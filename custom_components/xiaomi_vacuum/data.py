@@ -43,7 +43,7 @@ class VacuumState(TypedDict):
     optional because the supported models expose different properties (e.g.
     the S20+ has no ``fault_ids`` / ``sweep_route`` / ``obstacle_avoidance``).
     ``fault`` and ``fault_text`` are derived by the coordinator from the live
-    fault payload.
+    fault payload, ``last_fault_text`` from the latched ``last_fault`` code.
     """
 
     status: int | None
@@ -90,11 +90,14 @@ class VacuumState(TypedDict):
     mop_wash_temperature: NotRequired[int | None]
     dust_collection_frequency: NotRequired[int | None]
     carpet_cleaning_method: NotRequired[int | None]
+    station_status: NotRequired[str | None]
     # Live fault payload: a JSON fault-ids list (X20 Max) or a plain code (S20+).
     fault_ids: NotRequired[str | None]
     fault: NotRequired[int | None]
     raw_fault_codes: NotRequired[list[int] | None]
     fault_text: NotRequired[str]
+    last_fault: NotRequired[int | None]
+    last_fault_text: NotRequired[str]
 
 
 class MapCalibration(TypedDict):

@@ -108,6 +108,7 @@ _PROPERTIES: dict[tuple[str, str], Property] = {
     ("vacuum", "sweep-route"): Property.SWEEP_ROUTE,
     ("vacuum", "obstacle-avoidance-strategy"): Property.OBSTACLE_AVOIDANCE_STRATEGY,
     ("vacuum", "user-define-sweep-cfg"): Property.USER_DEFINE_SWEEP_CONFIG,
+    ("vacuum", "base-station-working-status"): Property.STATION_STATUS,
     ("vacuum", "dry-left-time"): Property.DRYING_TIME_LEFT,
     ("vacuum-extend", "task-status"): Property.TASK_STATUS,
     ("vacuum-extend", "break-point-restart"): Property.RESUME_AFTER_CHARGE,
@@ -333,9 +334,11 @@ def draft(instance: MiotSpecInstance) -> Draft:
     specs: dict[Property, MiotSpecProperty] = {}
     for service in instance["services"]:
         _draft_service(result, service, specs)
-    if Property.FAULT_IDS in result.properties:
+    if Property.FAULT_IDS in result.properties and (
+        latched := result.properties.pop(Property.FAULT, None)
+    ):
         # The plain fault next to a fault-ids list latches the last code.
-        result.properties.pop(Property.FAULT, None)
+        result.properties[Property.LAST_FAULT] = latched
     status = specs.get(Property.STATUS)
     for entry in _value_list(status) if status else []:
         name = slug(entry["description"])

@@ -139,6 +139,12 @@
             "error_code": {
                 "name": "Código de error"
             },
+            "last_fault": {
+                "name": "Último error"
+            },
+            "station_status": {
+                "name": "Estado de la estación"
+            },
             "mop_life": {
                 "name": "Vida útil de la mopa"
             },
