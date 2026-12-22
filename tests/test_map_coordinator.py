@@ -320,10 +320,10 @@ def _following_coordinator(hass):
     return coord, sc
 
 
-def test_cleaning_update_interval_is_15s():
+def test_cleaning_update_interval_is_20s():
     from datetime import timedelta
 
-    assert timedelta(seconds=15) == MAP_CLEANING_UPDATE_INTERVAL
+    assert timedelta(seconds=20) == MAP_CLEANING_UPDATE_INTERVAL
 
 
 async def test_job_start_polls_faster_and_fetches_the_map(hass):
