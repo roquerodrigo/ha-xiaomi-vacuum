@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.19.0](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v2.18.0...v2.19.0) (2026-12-22)
+
+Adds Last fault and Station status sensors, polls the vacuum faster while cleaning, and fixes failed map refreshes during cleaning jobs.
+
+### New features
+
+- New diagnostic Last fault sensor keeps the last fault code after it clears, with its text as an attribute, and logs each new fault as a warning. Available on the X20 Max, S40 Pro and S40C. ([#230](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/230))
+- New diagnostic Station status sensor shows the working mode code reported by the auto-wash dock, with its runtime and total_time counters as attributes, on the X20 Max. ([#230](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/230))
+
+### Improvements
+
+- The vacuum state is now read every 10 seconds while a cleaning job runs, instead of every 30, so short-lived faults and dock steps are less likely to be missed. ([#230](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/230))
+- Updated the required xiaomi-vacuum-sdk library to version 0.1.4. ([#228](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/228))
+
+### Bug fixes
+
+- The map now refreshes every 20 seconds during a cleaning job instead of 15, which stops refreshes from failing with connection reset errors. ([#231](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/231))
+
 ## [2.18.0](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v2.17.0...v2.18.0) (2026-12-20)
 
 ### New features
