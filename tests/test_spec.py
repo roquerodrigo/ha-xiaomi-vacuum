@@ -11,6 +11,7 @@ from custom_components.xiaomi_vacuum.spec import (
     D109GL,
     DEFAULT_MODEL,
     MODELS,
+    OV21GL,
     OV71GL,
     STATUS_MEANINGS,
     SUPPORTED_MODELS,
@@ -26,6 +27,7 @@ def test_registry_lists_all_supported_models():
         "xiaomi.vacuum.d109gl",
         "xiaomi.vacuum.b108gl",
         "xiaomi.vacuum.ov71gl",
+        "xiaomi.vacuum.ov21gl",
         "xiaomi.vacuum.e101gb",
         "xiaomi.vacuum.c102gl",
         "rockrobo.vacuum.v1",
@@ -287,7 +289,7 @@ def test_custom_cleanings_wired_only_where_verified():
         "polled": False,
     }
     assert Property.USER_DEFINE_SWEEP_CONFIG not in D109GL.polled_properties
-    for spec in (B108GL, OV71GL, C102GL):
+    for spec in (B108GL, OV21GL, OV71GL, C102GL):
         assert spec.actions.start_user_define_sweep is None
         assert Property.USER_DEFINE_SWEEP_CONFIG not in spec.property_mapping
 

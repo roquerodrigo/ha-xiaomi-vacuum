@@ -2,9 +2,11 @@
 
 How the Xiaomi Home app controls vacuums through the **miot-spec** protocol, the cloud
 transport, and the **complete spec for `xiaomi.vacuum.d109gl`** (the X20 Max, this
-integration's first model). Section 5 covers the S40 Pro (`xiaomi.vacuum.ov71gl`) and
-section 5.1 the S40C (`xiaomi.vacuum.e101gb`). The S20+ (`xiaomi.vacuum.b108gl`) and the
-X20+ (`xiaomi.vacuum.c102gl`) are described in the docstrings of their modules under
+integration's first model). Section 5 covers the S40 Pro (`xiaomi.vacuum.ov71gl`),
+section 5.1 the S40C (`xiaomi.vacuum.e101gb`), section 5.2 the first-generation Mi Robot
+Vacuum (`rockrobo.vacuum.v1`) and section 5.3 the 5 Pro (`xiaomi.vacuum.ov21gl`). The S20+
+(`xiaomi.vacuum.b108gl`) and the X20+ (`xiaomi.vacuum.c102gl`) are described in the
+docstrings of their modules under
 `custom_components/xiaomi_vacuum/spec/`. All identifiers below come from the public
 miot-spec service.
 
@@ -513,6 +515,27 @@ paused, 11 spot cleaning, 12 error, 13 shutting down, 14 updating, 15 docking,
 The map is not read yet. The cloud map is resolved by `/home/getmapfileurl`
 (`{"obj_name": "robomap/..."}`) and is a gzip stream of the Roborock `rr`
 block format; reading it waits for a Roborock map decoder in the SDK.
+
+## 5.3 Spec of `xiaomi.vacuum.ov21gl` (5 Pro, v2) relative to the X20 Max
+
+Source: `urn:miot-spec-v2:device:vacuum:0000A006:xiaomi-ov21gl:2`. A physical
+unit on firmware `4.5.8_0183`, signed in to the Germany cloud, answered every
+property this integration polls on the X20 Max.
+
+Every SIID/PIID/AIID the integration reads or invokes on the X20 Max is
+identical here. The spec is derived from `d109gl` and only the rows below
+differ or were checked on the unit:
+
+| Area | 5 Pro (`ov21gl`) |
+|------|------------------|
+| Status | adds codes 22 to 24, as on the S40 Pro. Not observed yet |
+| Mid-job dock visit | 4 (sweeping), 13 (multi_task_recharge), 12 (multi_task_station_working) for about 140 s, then 4 again on its own |
+| Dock status | 2/18 returned `{"mode":3,"progress":92}` with status 14: a `progress` key instead of `runtime` and `total_time` |
+| Units | cleaning area (2/6) is in 0.01 m² |
+| Room cleaning | direct `start-vacuum-room-sweep` (2/16, input piid 15). On 23 December 2026 the unit accepted a room clean started from Home Assistant and worked in the requested room |
+| Room ids | merging and splitting rooms in Mi Home renumbered them, and two rooms swapped ids |
+| Custom cleanings, fault history | not wired, not verified |
+| Faults | `100028` came with status 4 at two of three starts from the dock and cleared after 9 s and 29 s, while the robot cleaned normally. It is in `notice_fault_codes` |
 
 ---
 

@@ -126,6 +126,44 @@ _SAMPLE_STATE_E101: dict[str, Any] = {
     ),
 }
 
+#: Parsed state a physical 5 Pro published while its dock washed the mop after a
+#: clean, firmware 4.5.8_0183. ``map_obj_name`` is omitted: map tests supply
+#: their own blob.
+_SAMPLE_STATE_OV21: dict[str, Any] = {
+    **SAMPLE_STATE,
+    "status": 14,
+    "fault_ids": '{"ts":1798060037,"fault":[]}',
+    "station_status": '{"mode":3,"progress":92}',
+    "sweep_mop_type": 3,
+    "cleaning_area": 565,
+    "cleaning_time": 636,
+    "clean_times": 2,
+    "fan_speed": 2,
+    "mop_water_level": 3,
+    "last_clean_time": 1798059093,
+    "sweep_route": 3,
+    "battery_level": 63,
+    "mop_life": 99,
+    "main_brush_life": 99,
+    "side_brush_life": 99,
+    "filter_life": 99,
+    "mop_time_left": 79,
+    "main_brush_time_left": 298,
+    "side_brush_time_left": 198,
+    "filter_time_left": 148,
+    "volume": 10,
+    "mop_wash_area_interval": 1,
+    "mop_drying_time": 1,
+    "mop_wash_temperature": 1,
+    "carpet_cleaning_method": 0,
+    "room_information": (
+        '{"rooms":[{"id":8,"name":"Living room"},{"id":4,"name":"Kitchen"},'
+        '{"id":7,"name":"Utility"},{"id":10,"name":"Toilet"},'
+        '{"id":5,"name":"Hallway"},{"id":11,"name":"Office"},'
+        '{"id":9,"name":"Dining room"}],"map_uid":1}'
+    ),
+}
+
 #: Parsed-state fixture for the S20+. Uses the plain `fault` property, exposes no
 #: last_clean_time / sweep_route / obstacle_avoidance (the S20+ has none), and the
 #: room-information key maps to the S20+ SIID-6/PIID-10 property.
@@ -262,6 +300,12 @@ MODEL_FIXTURES: dict[str, dict[str, Any]] = {
         "host": "192.168.1.54",
         "name": "S40C",
         "state": _SAMPLE_STATE_E101,
+    },
+    "xiaomi.vacuum.ov21gl": {
+        "mac": "AA:BB:CC:DD:EE:06",
+        "host": "192.168.1.56",
+        "name": "5 Pro",
+        "state": _SAMPLE_STATE_OV21,
     },
     "xiaomi.vacuum.c102gl": {
         "mac": "AA:BB:CC:DD:EE:03",
