@@ -15,7 +15,7 @@ from .cloud import XiaomiCloudAuthError
 from .const import DOMAIN, LOGGER
 from .data import VacuumState
 from .repairs import async_clear_cannot_connect, async_raise_cannot_connect
-from .spec import CleaningJobSignal
+from .spec import CleaningJobSignal, EntityKey
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -73,9 +73,7 @@ class XiaomiVacuumDataUpdateCoordinator(DataUpdateCoordinator[VacuumState]):
         data["fault"] = self.spec.primary_fault_code(fault_codes)
         if text := await self._fault_text(data.get("fault")):
             data["fault_text"] = text
-        if text := await self._fault_text(data.get("last_fault")):
-            data["last_fault_text"] = text
-        self._log_new_last_fault(data)
+        self._log_new_fault(data)
         self._follow_cleaning_job(data)
         return data
 
@@ -91,10 +89,12 @@ class XiaomiVacuumDataUpdateCoordinator(DataUpdateCoordinator[VacuumState]):
             self.config_entry.async_start_reauth(self.hass)
             return None
 
-    def _log_new_last_fault(self, data: VacuumState) -> None:
-        """Log a fault the robot raised since the previous poll, even if cleared."""
-        previous = self.data.get("last_fault") if self.data else None
-        current = data.get("last_fault")
+    def _log_new_fault(self, data: VacuumState) -> None:
+        """Log a fault that became active since the previous poll."""
+        if EntityKey.LAST_FAULT_SENSOR not in self.spec.entities:
+            return
+        previous = self.data.get("fault") if self.data else None
+        current = data.get("fault")
         if not isinstance(previous, int) or not isinstance(current, int):
             return
         if current in {0, previous}:
@@ -102,7 +102,7 @@ class XiaomiVacuumDataUpdateCoordinator(DataUpdateCoordinator[VacuumState]):
         LOGGER.warning(
             "Vacuum raised fault %s: %s",
             current,
-            data.get("last_fault_text", "no text from the Xiaomi cloud"),
+            data.get("fault_text", "no text from the Xiaomi cloud"),
         )
 
     def _follow_cleaning_job(self, data: VacuumState) -> None:

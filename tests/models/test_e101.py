@@ -174,6 +174,5 @@ async def test_e101_current_map_reads_the_map_uid_of_its_room_information(
 
 
 def test_e101_inherits_the_last_fault_but_has_no_dock_status():
-    assert E101GB.property_mapping[Property.LAST_FAULT] == {"siid": 2, "piid": 3}
     assert EntityKey.LAST_FAULT_SENSOR in E101GB.entities
     assert EntityKey.STATION_STATUS_SENSOR not in E101GB.entities

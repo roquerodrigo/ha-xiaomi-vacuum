@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import timedelta
 from unittest.mock import AsyncMock
 
@@ -283,61 +284,53 @@ def _fault_text_cloud(text):
     return type("Cloud", (), {"async_fault_text": AsyncMock(return_value=text)})()
 
 
-async def test_last_fault_gets_its_localized_text(hass):
-    state = {"fault_ids": '{"ts": 1, "fault": [0]}', "last_fault": 210030}
+def _fault_ids(*codes):
+    return json.dumps({"ts": 1, "fault": list(codes)})
+
+
+async def test_a_new_fault_is_logged_with_its_text(hass, caplog):
+    state = {"fault_ids": _fault_ids(210030)}
     client = type("C", (), {"async_get_state": AsyncMock(return_value=state)})()
     coord = _coord_with_client(hass, client)
     coord.cloud = _fault_text_cloud("Clean water tank low")
-    result = await coord._async_update_data()
-    assert result["fault"] == 0
-    assert result["last_fault_text"] == "Clean water tank low"
-
-
-async def test_last_fault_zero_queries_no_text(hass):
-    state = {"fault_ids": '{"ts": 1, "fault": [0]}', "last_fault": 0}
-    client = type("C", (), {"async_get_state": AsyncMock(return_value=state)})()
-    coord = _coord_with_client(hass, client)
-    coord.cloud = _fault_text_cloud("should not be called")
-    result = await coord._async_update_data()
-    assert "last_fault_text" not in result
-    coord.cloud.async_fault_text.assert_not_awaited()
-
-
-async def test_a_new_last_fault_is_logged_even_when_already_cleared(hass, caplog):
-    state = {"fault_ids": '{"ts": 2, "fault": [0]}', "last_fault": 210030}
-    client = type("C", (), {"async_get_state": AsyncMock(return_value=state)})()
-    coord = _coord_with_client(hass, client)
-    coord.cloud = _fault_text_cloud("Clean water tank low")
-    coord.data = {"status": 2, "last_fault": 100010}
+    coord.data = {"status": 2, "fault": 0}
     await coord._async_update_data()
     assert "Vacuum raised fault 210030: Clean water tank low" in caplog.text
 
 
-async def test_a_new_last_fault_without_text_is_logged(hass, caplog):
-    state = {"last_fault": 320036}
+async def test_a_new_fault_without_text_is_logged(hass, caplog):
+    state = {"fault_ids": _fault_ids(210017)}
     client = type("C", (), {"async_get_state": AsyncMock(return_value=state)})()
     coord = _coord_with_client(hass, client)
-    coord.data = {"status": 2, "last_fault": 100010}
+    coord.data = {"status": 2, "fault": 0}
     await coord._async_update_data()
-    assert "Vacuum raised fault 320036: no text from the Xiaomi cloud" in caplog.text
+    assert "Vacuum raised fault 210017: no text from the Xiaomi cloud" in caplog.text
 
 
 @pytest.mark.parametrize(
-    ("previous", "current"),
+    ("previous", "fault_ids"),
     [
-        pytest.param(None, 210030, id="first poll"),
-        pytest.param(210030, 210030, id="unchanged"),
-        pytest.param(210030, 0, id="reset to zero"),
+        pytest.param(None, _fault_ids(210030), id="first poll"),
+        pytest.param(210030, _fault_ids(210030), id="unchanged"),
+        pytest.param(210030, _fault_ids(0), id="cleared"),
         pytest.param(210030, None, id="unreadable"),
     ],
 )
-async def test_last_fault_is_not_logged_without_a_new_code(
-    hass, caplog, previous, current
+async def test_a_fault_is_not_logged_without_a_new_code(
+    hass, caplog, previous, fault_ids
 ):
-    state = {"last_fault": current}
+    state = {"fault_ids": fault_ids}
     client = type("C", (), {"async_get_state": AsyncMock(return_value=state)})()
     coord = _coord_with_client(hass, client)
-    coord.data = None if previous is None else {"status": 2, "last_fault": previous}
+    coord.data = None if previous is None else {"status": 2, "fault": previous}
+    await coord._async_update_data()
+    assert "Vacuum raised fault" not in caplog.text
+
+
+async def test_a_model_without_the_last_fault_sensor_logs_no_fault(hass, caplog):
+    client = type("C", (), {"async_get_state": AsyncMock(return_value={"fault": 9})})()
+    coord = _coord_with_client(hass, client, spec=B108GL)
+    coord.data = {"status": 2, "fault": 0}
     await coord._async_update_data()
     assert "Vacuum raised fault" not in caplog.text
 

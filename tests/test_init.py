@@ -130,6 +130,7 @@ async def test_setup_offline_with_cached_info_loads(
     cleaning = hass.states.get("binary_sensor.vacuum_cleaning_in_progress")
     assert cleaning is not None
     assert cleaning.state == "unavailable"
+    assert hass.states.get("sensor.vacuum_last_fault").state == "unavailable"
 
     from homeassistant.helpers import issue_registry as ir
 

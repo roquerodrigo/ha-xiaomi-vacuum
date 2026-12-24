@@ -27,11 +27,9 @@ if TYPE_CHECKING:
 _PROPERTY_MAPPING: dict[Property, MiotPropertyBinding] = {
     Property.STATUS: {"siid": 2, "piid": 2},
     # Fault Ids (piid 66) is the live {"fault": [codes]} list ([0] = none).
-    # Device Fault (piid 3) latches the last code and never resets, so it backs
-    # the last-fault sensor instead: it keeps a fault that cleared between two
-    # polls, which the live list loses.
+    # Device Fault (piid 3) is not mapped: on a physical unit it missed faults the
+    # live list carried and changed mostly when a job ended, to 100008 or 0.
     Property.FAULT_IDS: {"siid": 2, "piid": 66},
-    Property.LAST_FAULT: {"siid": 2, "piid": 3},
     Property.SWEEP_MOP_TYPE: {"siid": 2, "piid": 4},
     Property.CLEANING_AREA: {"siid": 2, "piid": 6},
     Property.CLEANING_TIME: {"siid": 2, "piid": 7},

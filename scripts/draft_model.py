@@ -334,11 +334,9 @@ def draft(instance: MiotSpecInstance) -> Draft:
     specs: dict[Property, MiotSpecProperty] = {}
     for service in instance["services"]:
         _draft_service(result, service, specs)
-    if Property.FAULT_IDS in result.properties and (
-        latched := result.properties.pop(Property.FAULT, None)
-    ):
-        # The plain fault next to a fault-ids list latches the last code.
-        result.properties[Property.LAST_FAULT] = latched
+    if Property.FAULT_IDS in result.properties:
+        # The plain fault next to a fault-ids list misses faults the list carries.
+        result.properties.pop(Property.FAULT, None)
     status = specs.get(Property.STATUS)
     for entry in _value_list(status) if status else []:
         name = slug(entry["description"])

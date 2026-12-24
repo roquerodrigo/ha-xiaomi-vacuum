@@ -3,7 +3,12 @@ from __future__ import annotations
 import pytest
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import PERCENTAGE, EntityCategory
+from homeassistant.core import State
 from homeassistant.helpers.entity_registry import async_get
+from pytest_homeassistant_custom_component.common import (
+    async_mock_restore_state_shutdown_restart,
+    mock_restore_cache_with_extra_data,
+)
 
 
 async def test_battery_sensor_state(hass, setup_integration):
@@ -167,24 +172,65 @@ async def test_sensor_entity_category(
 
 async def test_last_fault_sensor_keeps_a_cleared_fault(hass, setup_integration):
     state = hass.states.get("sensor.vacuum_last_fault")
-    assert state is not None
     assert state.state == "0"
     assert state.attributes["fault_text"] is None
 
     coordinator = setup_integration.runtime_data.coordinator
+    healthy = coordinator.data
     coordinator.async_set_updated_data(
-        {
-            **coordinator.data,
-            "fault": 0,
-            "last_fault": 210030,
-            "last_fault_text": "Clean water tank low",
-        }
+        {**healthy, "fault": 210030, "fault_text": "Clean water tank low"}
     )
+    coordinator.async_set_updated_data(healthy)
     await hass.async_block_till_done()
+    assert hass.states.get("sensor.vacuum_error_code").state == "0"
     state = hass.states.get("sensor.vacuum_last_fault")
     assert state.state == "210030"
     assert state.attributes["fault_text"] == "Clean water tank low"
-    assert hass.states.get("sensor.vacuum_error_code").state == "0"
+
+    coordinator.async_set_updated_data({**healthy, "fault": 210017})
+    await hass.async_block_till_done()
+    state = hass.states.get("sensor.vacuum_last_fault")
+    assert state.state == "210017"
+    assert state.attributes["fault_text"] is None
+
+
+async def test_last_fault_sensor_keeps_the_text_when_the_cloud_drops_it(
+    hass, setup_integration
+):
+    coordinator = setup_integration.runtime_data.coordinator
+    raised = {**coordinator.data, "fault": 210030}
+    coordinator.async_set_updated_data({**raised, "fault_text": "Clean water tank low"})
+    coordinator.async_set_updated_data(raised)
+    await hass.async_block_till_done()
+    state = hass.states.get("sensor.vacuum_last_fault")
+    assert state.attributes["fault_text"] == "Clean water tank low"
+
+
+async def test_last_fault_sensor_survives_a_restart(hass, setup_model):
+    mock_restore_cache_with_extra_data(
+        hass,
+        [
+            (
+                State("sensor.vacuum_last_fault", "unavailable"),
+                {"code": 210030, "text": "Clean water tank low"},
+            )
+        ],
+    )
+    await setup_model("xiaomi.vacuum.d109gl")
+    state = hass.states.get("sensor.vacuum_last_fault")
+    assert state.state == "210030"
+    assert state.attributes["fault_text"] == "Clean water tank low"
+
+
+async def test_last_fault_sensor_stores_the_kept_fault(hass, setup_integration):
+    coordinator = setup_integration.runtime_data.coordinator
+    healthy = coordinator.data
+    coordinator.async_set_updated_data({**healthy, "fault": 210017})
+    coordinator.async_set_updated_data(healthy)
+    await hass.async_block_till_done()
+    restored = await async_mock_restore_state_shutdown_restart(hass)
+    stored = restored.last_states["sensor.vacuum_last_fault"]
+    assert stored.extra_data.as_dict() == {"code": 210017, "text": None}
 
 
 async def test_station_status_sensor_shows_the_mode(hass, setup_integration):
