@@ -169,6 +169,9 @@
             "mop_time_left": {
                 "name": "Tempo restante do mop"
             },
+            "sensor_dirty_time_left": {
+                "name": "Tempo restante para limpar os sensores"
+            },
             "drying_time_left": {
                 "name": "Tempo de secagem restante"
             },
@@ -212,6 +215,9 @@
             },
             "reset_mop": {
                 "name": "Redefinir mop"
+            },
+            "reset_sensor_dirty": {
+                "name": "Redefinir a limpeza dos sensores"
             }
         },
         "binary_sensor": {

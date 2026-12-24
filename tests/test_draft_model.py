@@ -169,7 +169,14 @@ def test_charging_states_without_charging_are_left_as_a_todo(draft_model):
 
 #: Properties and actions the draft deliberately never maps, with the reason. A
 #: new one belongs in the generator's tables unless the spec cannot locate it.
-_NOT_DRAFTED: frozenset[str] = frozenset()
+_NOT_DRAFTED: frozenset[str] = frozenset(
+    {
+        # Published by the first-generation Mi Robot Vacuum through miIO only;
+        # no miot-spec service carries the sensor-cleaning countdown.
+        "sensor_dirty_time_left",
+        "reset_sensor_dirty",
+    }
+)
 
 
 def test_the_generator_knows_every_property(draft_model):

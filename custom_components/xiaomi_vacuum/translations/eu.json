@@ -169,6 +169,9 @@
             "mop_time_left": {
                 "name": "Mopari geratzen zaion denbora"
             },
+            "sensor_dirty_time_left": {
+                "name": "Sentsoreak garbitu arte geratzen den denbora"
+            },
             "drying_time_left": {
                 "name": "Lehortzeko geratzen den denbora"
             },
@@ -212,6 +215,9 @@
             },
             "reset_mop": {
                 "name": "Berrezarri mopa"
+            },
+            "reset_sensor_dirty": {
+                "name": "Berrezarri sentsoreen garbiketa"
             }
         },
         "binary_sensor": {

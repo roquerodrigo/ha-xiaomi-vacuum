@@ -70,6 +70,7 @@ class VacuumState(TypedDict):
     side_brush_time_left: NotRequired[int | None]
     filter_time_left: NotRequired[int | None]
     mop_time_left: NotRequired[int | None]
+    sensor_dirty_time_left: NotRequired[int | None]
     drying_time_left: NotRequired[int | None]
     total_clean_time: NotRequired[int | None]
     total_clean_count: NotRequired[int | None]

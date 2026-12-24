@@ -161,6 +161,11 @@ class ModelSpec:
         return {code: str(slug) for code, slug in self.status.items()}
 
     @property
+    def status_options(self) -> list[str]:
+        """Each status slug once, in table order: several codes may share one."""
+        return list(dict.fromkeys(self.status_slugs.values()))
+
+    @property
     def idle_statuses(self) -> frozenset[int]:
         """Status codes that count as parked/idle (a fresh start is safe)."""
         return frozenset(
