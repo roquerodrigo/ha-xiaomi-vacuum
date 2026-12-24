@@ -52,6 +52,8 @@ To add it yourself, see [ADDING_A_MODEL.md](ADDING_A_MODEL.md).
 | Remote control (drive the vacuum by hand)                        | No     | Yes (5) | Yes (5) | No      | Yes     | No       |
 | Fault history from the Xiaomi cloud                              | No     | Yes     | No      | No      | Yes     | No       |
 | Current map (floor)                                              | No     | Yes     | Yes     | No      | Yes     | No       |
+| Last fault, kept after it clears                                 | No     | Yes     | Yes     | No      | Yes     | No       |
+| Dock status                                                      | No     | No      | No      | No      | Yes     | No       |
 | Empty the dust bin into the dock                                 | No     | No      | No      | Yes     | Yes     | No       |
 | Wash and dry the mop in the dock                                 | No     | No      | No      | Yes (4) | Yes     | No       |
 | Consumable hours left and reset buttons                          | No     | Yes     | Yes     | Yes     | Yes     | Yes (7)  |
@@ -71,9 +73,8 @@ To add it yourself, see [ADDING_A_MODEL.md](ADDING_A_MODEL.md).
 5. Published by the S40 Pro and S40C at the same place as on the X20 Max, but
    not yet confirmed on either vacuum.
 6. The first-generation Mi Robot Vacuum predates MIoT and is driven with its
-   miIO commands. This integration has read a physical unit on firmware
-   3.5.8, with the token the Xiaomi cloud lists for it; its commands have not
-   been run on one yet.
+   miIO commands. This integration has been tested on a physical unit on
+   firmware 3.5.8, with the token the Xiaomi cloud lists for it.
 7. The first-generation Mi Robot Vacuum has no mop pad. Its consumables are
    the main brush, side brush and filter, plus the countdown to the next
    sensor cleaning.
@@ -177,6 +178,8 @@ or idle, and resumes the current job otherwise.
 | Battery                                                              | Sensor        | Percentage                                                                | All                          |
 | Error                                                                | Sensor        | The fault in your language, OK when there is none                         | All                          |
 | Error code                                                           | Sensor        | The fault number, 0 when there is none. Diagnostic                        | All                          |
+| Last fault                                                           | Sensor        | The number of the last fault the Error code sensor showed, kept after it clears and across restarts. Diagnostic | S40 Pro, S40C, X20 Max |
+| Station status                                                       | Sensor        | The working mode code the dock reports, such as 3 while it washes the mop. Diagnostic | X20 Max |
 | Mop pad life, Main brush life, Side brush life, Filter life          | Sensor        | Percentage left                                                           | All (no mop pad on the Mi Robot) |
 | Mop pad time left, Main brush time left, Side brush time left, Filter time left | Sensor | Hours left. Diagnostic                                             | S40 Pro, S40C, X20+, X20 Max, Mi Robot (no mop pad) |
 | Sensor cleaning time left                                            | Sensor        | Hours left before the cliff and wall sensors need a wipe. Diagnostic      | Mi Robot                     |
@@ -194,6 +197,14 @@ attributes: `raw_fault_codes` (all of them), `active_fault_codes`,
 and `fault_text`. Routine notices, such as the dust bin or water tank being
 taken out, or the S40 Pro heading to the dock for a mid-job recharge, show on
 both error sensors without putting the vacuum in the error state.
+
+The Last fault sensor shows the text of its code in the `fault_text`
+attribute, when the Xiaomi cloud has one, and each new code is also written to
+the Home Assistant log as a warning. A fault that appears and clears between two
+readings (10 seconds apart during a job, 30 otherwise) is not seen. The Station
+status sensor shows the `runtime` and `total_time` counters of the dock in its
+attributes. Xiaomi does not document the dock's modes: 0 was seen with the dock
+idle and 3 while it washed the mop.
 
 ### Controls
 
@@ -432,12 +443,14 @@ for other cards.
 ## How it works
 
 Home Assistant reads the vacuum's state over your local network every 30
-seconds. The first-generation Mi Robot Vacuum, which predates the MIoT
-protocol of the other models, is read and driven with its own miIO commands
-over the same encrypted connection. When you send a command, the change shows right away and Home
+seconds, and every 10 seconds while the vacuum is cleaning, so short-lived
+faults and the dock's steps are not missed. The first-generation Mi Robot
+Vacuum, which predates the MIoT protocol of the other models, is read and
+driven with its own miIO commands over the same encrypted connection. When you
+send a command, the change shows right away and Home
 Assistant checks the vacuum again about 5 seconds later.
 
-The map is downloaded from the Xiaomi cloud every 60 seconds, and every 15
+The map is downloaded from the Xiaomi cloud every 60 seconds, and every 20
 seconds while the vacuum is cleaning, so the map follows the vacuum during a
 job. It is kept across restarts, so it still shows while the vacuum is
 offline. The text of a new fault is also read from the Xiaomi cloud, in the

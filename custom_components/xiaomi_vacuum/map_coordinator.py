@@ -32,7 +32,9 @@ if TYPE_CHECKING:
 MAP_UPDATE_INTERVAL = timedelta(seconds=60)
 # While a job runs, vacuums re-upload the map with the path driven so far every
 # few tens of seconds; polling this often lets the image follow the robot.
-MAP_CLEANING_UPDATE_INTERVAL = timedelta(seconds=15)
+# Keep it clear of 15 s: the Xiaomi cloud closes idle connections at about that
+# age, and a poll that reuses one as it closes fails with a connection reset.
+MAP_CLEANING_UPDATE_INTERVAL = timedelta(seconds=20)
 MAP_STORAGE_VERSION = 1
 
 

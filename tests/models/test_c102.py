@@ -532,3 +532,8 @@ async def test_c102_without_a_fan_speed_table_does_not_offer_fan_speeds(
     features = _vacuum(hass).supported_features
     assert not features & VacuumEntityFeature.FAN_SPEED
     assert features & VacuumEntityFeature.START
+
+
+def test_c102_has_no_last_fault_nor_dock_status():
+    assert EntityKey.LAST_FAULT_SENSOR not in C102GL.entities
+    assert EntityKey.STATION_STATUS_SENSOR not in C102GL.entities

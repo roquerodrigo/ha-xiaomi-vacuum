@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import timedelta
 from unittest.mock import AsyncMock
 
@@ -13,12 +14,14 @@ from custom_components.xiaomi_vacuum.api import (
 )
 from custom_components.xiaomi_vacuum.const import CONF_HOST, DOMAIN
 from custom_components.xiaomi_vacuum.coordinator import (
+    CLEANING_UPDATE_INTERVAL,
     UPDATE_INTERVAL,
     XiaomiVacuumDataUpdateCoordinator,
 )
 from custom_components.xiaomi_vacuum.repairs import async_raise_cannot_connect
 from custom_components.xiaomi_vacuum.spec import (
     B108GL,
+    C102GL,
     D109GL,
     OV71GL,
     FaultIdsReading,
@@ -275,3 +278,92 @@ async def test_b108_simple_fault_reports_nonzero_code(hass):
     coord = _coord_with_client(hass, client, spec=B108GL)
     result = await coord._async_update_data()
     assert result["fault"] == 210009
+
+
+def _fault_text_cloud(text):
+    return type("Cloud", (), {"async_fault_text": AsyncMock(return_value=text)})()
+
+
+def _fault_ids(*codes):
+    return json.dumps({"ts": 1, "fault": list(codes)})
+
+
+async def test_a_new_fault_is_logged_with_its_text(hass, caplog):
+    state = {"fault_ids": _fault_ids(210030)}
+    client = type("C", (), {"async_get_state": AsyncMock(return_value=state)})()
+    coord = _coord_with_client(hass, client)
+    coord.cloud = _fault_text_cloud("Clean water tank low")
+    coord.data = {"status": 2, "fault": 0}
+    await coord._async_update_data()
+    assert "Vacuum raised fault 210030: Clean water tank low" in caplog.text
+
+
+async def test_a_new_fault_without_text_is_logged(hass, caplog):
+    state = {"fault_ids": _fault_ids(210017)}
+    client = type("C", (), {"async_get_state": AsyncMock(return_value=state)})()
+    coord = _coord_with_client(hass, client)
+    coord.data = {"status": 2, "fault": 0}
+    await coord._async_update_data()
+    assert "Vacuum raised fault 210017: no text from the Xiaomi cloud" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("previous", "fault_ids"),
+    [
+        pytest.param(None, _fault_ids(210030), id="first poll"),
+        pytest.param(210030, _fault_ids(210030), id="unchanged"),
+        pytest.param(210030, _fault_ids(0), id="cleared"),
+        pytest.param(210030, None, id="unreadable"),
+    ],
+)
+async def test_a_fault_is_not_logged_without_a_new_code(
+    hass, caplog, previous, fault_ids
+):
+    state = {"fault_ids": fault_ids}
+    client = type("C", (), {"async_get_state": AsyncMock(return_value=state)})()
+    coord = _coord_with_client(hass, client)
+    coord.data = None if previous is None else {"status": 2, "fault": previous}
+    await coord._async_update_data()
+    assert "Vacuum raised fault" not in caplog.text
+
+
+async def test_a_model_without_the_last_fault_sensor_logs_no_fault(hass, caplog):
+    client = type("C", (), {"async_get_state": AsyncMock(return_value={"fault": 9})})()
+    coord = _coord_with_client(hass, client, spec=B108GL)
+    coord.data = {"status": 2, "fault": 0}
+    await coord._async_update_data()
+    assert "Vacuum raised fault" not in caplog.text
+
+
+def test_cleaning_update_interval_is_10s():
+    assert timedelta(seconds=10) == CLEANING_UPDATE_INTERVAL
+
+
+async def test_polls_faster_while_a_job_runs_and_slows_down_after(hass):
+    state = {"status": 4}
+    client = type("C", (), {"async_get_state": AsyncMock(return_value=state)})()
+    coord = _coord_with_client(hass, client)
+    await coord._async_update_data()
+    assert coord.update_interval == CLEANING_UPDATE_INTERVAL
+    state["status"] = 2
+    await coord._async_update_data()
+    assert coord.update_interval == UPDATE_INTERVAL
+
+
+async def test_an_inconclusive_status_keeps_the_job_cadence(hass):
+    """The dock washing the mop (go_wash) neither starts nor ends a job."""
+    state = {"status": 4}
+    client = type("C", (), {"async_get_state": AsyncMock(return_value=state)})()
+    coord = _coord_with_client(hass, client)
+    await coord._async_update_data()
+    state["status"] = 7
+    await coord._async_update_data()
+    assert coord.update_interval == CLEANING_UPDATE_INTERVAL
+
+
+async def test_a_task_status_model_polls_faster_while_its_task_runs(hass):
+    state = {"status": 1, "task_status": 1}
+    client = type("C", (), {"async_get_state": AsyncMock(return_value=state)})()
+    coord = _coord_with_client(hass, client, spec=C102GL)
+    await coord._async_update_data()
+    assert coord.update_interval == CLEANING_UPDATE_INTERVAL

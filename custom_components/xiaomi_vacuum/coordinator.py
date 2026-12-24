@@ -15,6 +15,7 @@ from .cloud import XiaomiCloudAuthError
 from .const import DOMAIN, LOGGER
 from .data import VacuumState
 from .repairs import async_clear_cannot_connect, async_raise_cannot_connect
+from .spec import CleaningJobSignal, EntityKey
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -24,6 +25,8 @@ if TYPE_CHECKING:
     from .spec import ModelSpec
 
 UPDATE_INTERVAL = timedelta(seconds=30)
+# Faster while a job runs, so short-lived faults and dock steps are not missed.
+CLEANING_UPDATE_INTERVAL = timedelta(seconds=10)
 
 
 class XiaomiVacuumDataUpdateCoordinator(DataUpdateCoordinator[VacuumState]):
@@ -43,7 +46,7 @@ class XiaomiVacuumDataUpdateCoordinator(DataUpdateCoordinator[VacuumState]):
             config_entry=config_entry,
         )
         # Set after the cloud session resolves (see __init__.py); when present,
-        # we enrich a non-zero fault code with its localized text.
+        # non-zero fault codes are enriched with their localized text.
         self.cloud: XiaomiCloud | None = None
 
     @property
@@ -68,20 +71,49 @@ class XiaomiVacuumDataUpdateCoordinator(DataUpdateCoordinator[VacuumState]):
         fault_codes = self.spec.raw_fault_codes(data)
         data["raw_fault_codes"] = fault_codes
         data["fault"] = self.spec.primary_fault_code(fault_codes)
-        await self._enrich_fault_text(data)
+        if text := await self._fault_text(data.get("fault")):
+            data["fault_text"] = text
+        self._log_new_fault(data)
+        self._follow_cleaning_job(data)
         return data
 
-    async def _enrich_fault_text(self, data: VacuumState) -> None:
-        """Add the localized fault text for a non-zero fault code, if available."""
-        fault = data.get("fault")
-        if self.cloud is None or not isinstance(fault, int) or fault == 0:
-            return
+    async def _fault_text(self, code: int | None) -> str | None:
+        """Return the localized text for a non-zero fault code, if available."""
+        if self.cloud is None or not isinstance(code, int) or code == 0:
+            return None
         try:
-            text = await self.cloud.async_fault_text(fault)
+            return await self.cloud.async_fault_text(code)
         except XiaomiCloudAuthError:
             # The stored session expired mid-run: prompt reauth (HA dedupes
             # concurrent flows) but keep the local state update healthy.
             self.config_entry.async_start_reauth(self.hass)
+            return None
+
+    def _log_new_fault(self, data: VacuumState) -> None:
+        """Log a fault that became active since the previous poll."""
+        if EntityKey.LAST_FAULT_SENSOR not in self.spec.entities:
             return
-        if text:
-            data["fault_text"] = text
+        previous = self.data.get("fault") if self.data else None
+        current = data.get("fault")
+        if not isinstance(previous, int) or not isinstance(current, int):
+            return
+        if current in {0, previous}:
+            return
+        LOGGER.warning(
+            "Vacuum raised fault %s: %s",
+            current,
+            data.get("fault_text", "no text from the Xiaomi cloud"),
+        )
+
+    def _follow_cleaning_job(self, data: VacuumState) -> None:
+        """Poll faster while a cleaning job runs; keep the cadence if unsure."""
+        signal = self.spec.cleaning_job_signal(
+            data.get("status"), data.get("task_status")
+        )
+        if signal is CleaningJobSignal.INCONCLUSIVE:
+            return
+        self.update_interval = (
+            CLEANING_UPDATE_INTERVAL
+            if signal is CleaningJobSignal.IN_PROGRESS
+            else UPDATE_INTERVAL
+        )

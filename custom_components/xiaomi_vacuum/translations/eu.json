@@ -139,6 +139,12 @@
             "error_code": {
                 "name": "Errore-kodea"
             },
+            "last_fault": {
+                "name": "Azken errorea"
+            },
+            "station_status": {
+                "name": "Estazioaren egoera"
+            },
             "mop_life": {
                 "name": "Moparen bizitza"
             },

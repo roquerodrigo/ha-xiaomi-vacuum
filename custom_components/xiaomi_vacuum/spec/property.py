@@ -12,6 +12,7 @@ class Property(StrEnum):
     TASK_STATUS = "task_status"
     FAULT_IDS = "fault_ids"
     FAULT = "fault"
+    STATION_STATUS = "station_status"
     SWEEP_MOP_TYPE = "sweep_mop_type"
     CLEANING_AREA = "cleaning_area"
     CLEANING_TIME = "cleaning_time"

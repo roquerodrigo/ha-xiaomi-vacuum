@@ -287,3 +287,13 @@ async def test_ov71_current_map_is_unknown_without_a_payload(
     coord.async_set_updated_data({**coord.data, "room_information": None})
     await hass.async_block_till_done()
     assert hass.states.get("sensor.s40_pro_current_map").state == "unknown"
+
+
+async def test_ov71_inherits_the_last_fault_but_has_no_dock_status(
+    hass, setup_integration_ov71
+):
+    assert Property.STATION_STATUS not in OV71GL.property_mapping
+    assert EntityKey.LAST_FAULT_SENSOR in OV71GL.entities
+    assert EntityKey.STATION_STATUS_SENSOR not in OV71GL.entities
+    assert hass.states.get("sensor.s40_pro_last_fault").state == "0"
+    assert hass.states.get("sensor.s40_pro_station_status") is None

@@ -139,6 +139,12 @@
             "error_code": {
                 "name": "Error code"
             },
+            "last_fault": {
+                "name": "Last fault"
+            },
+            "station_status": {
+                "name": "Station status"
+            },
             "mop_life": {
                 "name": "Mop pad life"
             },

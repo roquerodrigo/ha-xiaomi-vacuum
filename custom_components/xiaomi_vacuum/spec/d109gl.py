@@ -26,9 +26,9 @@ if TYPE_CHECKING:
 
 _PROPERTY_MAPPING: dict[Property, MiotPropertyBinding] = {
     Property.STATUS: {"siid": 2, "piid": 2},
-    # Live fault state. The Device Fault property (piid 3) is deliberately NOT
-    # read: it latches the last code and never resets. Fault Ids (piid 66) is
-    # the live {"fault": [codes]} list ([0] = none).
+    # Fault Ids (piid 66) is the live {"fault": [codes]} list ([0] = none).
+    # Device Fault (piid 3) is not mapped: on a physical unit it missed faults the
+    # live list carried and changed mostly when a job ended, to 100008 or 0.
     Property.FAULT_IDS: {"siid": 2, "piid": 66},
     Property.SWEEP_MOP_TYPE: {"siid": 2, "piid": 4},
     Property.CLEANING_AREA: {"siid": 2, "piid": 6},
@@ -75,6 +75,9 @@ _PROPERTY_MAPPING: dict[Property, MiotPropertyBinding] = {
     Property.MOP_WASH_TEMPERATURE: {"siid": 2, "piid": 84},
     Property.DUST_COLLECTION_FREQUENCY: {"siid": 2, "piid": 33},
     Property.CARPET_CLEANING_METHOD: {"siid": 2, "piid": 73},
+    # JSON such as {"mode": 3, "runtime": 0, "total_time": 0}; mode 3 was
+    # observed while the dock washed the mop (status 7), 0 while it was idle.
+    Property.STATION_STATUS: {"siid": 2, "piid": 18},
 }
 
 _ACTIONS = ModelActions(

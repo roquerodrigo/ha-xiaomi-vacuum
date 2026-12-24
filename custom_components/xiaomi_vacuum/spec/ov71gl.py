@@ -27,6 +27,8 @@ the S40 Pro too, unless it is removed here:
   drying time, auto dust collection and its frequency, and auto mop drying
   configure station hardware the S40 Pro lacks (its spec does not even publish
   the mop-wash switch, 2/28, nor the wash water temperature, 2/84)
+- no dock working status (2/18): the spec publishes it, but there is no
+  auto-wash dock to report it
 - the dockless hardware still runs the station's sewage-tank check and reports
   its permanent failure as fault 100027, which ``_PHANTOM_FAULTS`` drops
 - taking the water tank or dust bin out raises 210020 / 210013, and heading
@@ -52,10 +54,11 @@ _ACTIONS = replace(
     stop_dry=None,
 )
 
-# Settings of the auto-wash dock (``d109gl.py``) that the plain charging dock
-# cannot honour.
-_DOCK_SETTINGS = frozenset(
+# Settings and working status of the auto-wash dock (``d109gl.py``), which the
+# plain charging dock does not have.
+_DOCK_PROPERTIES = frozenset(
     {
+        Property.STATION_STATUS,
         Property.MOP_WASH,
         Property.MOP_WASH_FREQUENCY,
         Property.MOP_WASH_AREA_INTERVAL,
@@ -108,7 +111,8 @@ OV71GL = replace(
     property_mapping={
         name: binding
         for name, binding in D109GL.property_mapping.items()
-        if name is not Property.USER_DEFINE_SWEEP_CONFIG and name not in _DOCK_SETTINGS
+        if name is not Property.USER_DEFINE_SWEEP_CONFIG
+        and name not in _DOCK_PROPERTIES
     },
     mop_wash_frequencies={},
     mop_wash_area_intervals={},

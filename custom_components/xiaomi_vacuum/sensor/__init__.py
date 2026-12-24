@@ -12,6 +12,7 @@ from .error import XiaomiVacuumErrorSensor
 from .error_code import XiaomiVacuumErrorCodeSensor
 from .filter_life import XiaomiVacuumFilterLifeSensor
 from .filter_time_left import XiaomiVacuumFilterTimeLeftSensor
+from .last_fault import XiaomiVacuumLastFaultSensor
 from .main_brush_life import XiaomiVacuumMainBrushLifeSensor
 from .main_brush_time_left import XiaomiVacuumMainBrushTimeLeftSensor
 from .mop_life import XiaomiVacuumMopLifeSensor
@@ -19,6 +20,7 @@ from .mop_time_left import XiaomiVacuumMopTimeLeftSensor
 from .sensor_dirty_time_left import XiaomiVacuumSensorDirtyTimeLeftSensor
 from .side_brush_life import XiaomiVacuumSideBrushLifeSensor
 from .side_brush_time_left import XiaomiVacuumSideBrushTimeLeftSensor
+from .station_status import XiaomiVacuumStationStatusSensor
 from .status import XiaomiVacuumStatusSensor
 from .total_clean_area import XiaomiVacuumTotalCleanAreaSensor
 from .total_clean_count import XiaomiVacuumTotalCleanCountSensor
@@ -39,6 +41,7 @@ __all__ = [
     "XiaomiVacuumErrorSensor",
     "XiaomiVacuumFilterLifeSensor",
     "XiaomiVacuumFilterTimeLeftSensor",
+    "XiaomiVacuumLastFaultSensor",
     "XiaomiVacuumMainBrushLifeSensor",
     "XiaomiVacuumMainBrushTimeLeftSensor",
     "XiaomiVacuumMopLifeSensor",
@@ -46,6 +49,7 @@ __all__ = [
     "XiaomiVacuumSensorDirtyTimeLeftSensor",
     "XiaomiVacuumSideBrushLifeSensor",
     "XiaomiVacuumSideBrushTimeLeftSensor",
+    "XiaomiVacuumStationStatusSensor",
     "XiaomiVacuumStatusSensor",
     "XiaomiVacuumTotalCleanAreaSensor",
     "XiaomiVacuumTotalCleanCountSensor",
@@ -57,6 +61,8 @@ _SENSOR_CLASSES: dict[EntityKey, type[XiaomiVacuumEntity]] = {
     EntityKey.STATUS_SENSOR: XiaomiVacuumStatusSensor,
     EntityKey.ERROR_SENSOR: XiaomiVacuumErrorSensor,
     EntityKey.ERROR_CODE_SENSOR: XiaomiVacuumErrorCodeSensor,
+    EntityKey.LAST_FAULT_SENSOR: XiaomiVacuumLastFaultSensor,
+    EntityKey.STATION_STATUS_SENSOR: XiaomiVacuumStationStatusSensor,
     EntityKey.MOP_LIFE_SENSOR: XiaomiVacuumMopLifeSensor,
     EntityKey.MAIN_BRUSH_LIFE_SENSOR: XiaomiVacuumMainBrushLifeSensor,
     EntityKey.SIDE_BRUSH_LIFE_SENSOR: XiaomiVacuumSideBrushLifeSensor,

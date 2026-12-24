@@ -171,3 +171,8 @@ async def test_e101_current_map_reads_the_map_uid_of_its_room_information(
     """The physical unit's payload carried ``"map_uid": 3``."""
     await setup_model(_MODEL)
     assert hass.states.get("sensor.s40c_current_map").state == "3"
+
+
+def test_e101_inherits_the_last_fault_but_has_no_dock_status():
+    assert EntityKey.LAST_FAULT_SENSOR in E101GB.entities
+    assert EntityKey.STATION_STATUS_SENSOR not in E101GB.entities

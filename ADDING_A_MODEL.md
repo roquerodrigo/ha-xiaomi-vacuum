@@ -228,7 +228,8 @@ How the live fault is read follows from the mapping:
 - `Property.FAULT_IDS` mapped, the X20 Max style: a `Fault Ids` property
   publishing a JSON list `{"ts": ..., "fault": [code, ...]}` where `[0]` or
   `[]` means no active fault (`FaultIdsReading`). Leave the plain `fault`
-  property next to it unmapped. It latches the last code and never resets.
+  property next to it unmapped: it misses faults that the list carries. The
+  Last fault sensor follows the list too.
 - Otherwise `Property.FAULT`: a plain code where `0` means healthy
   (`PlainFaultReading`).
 
