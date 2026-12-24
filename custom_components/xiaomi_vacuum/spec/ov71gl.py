@@ -29,8 +29,6 @@ the S40 Pro too, unless it is removed here:
   the mop-wash switch, 2/28, nor the wash water temperature, 2/84)
 - no dock working status (2/18): the spec publishes it, but there is no
   auto-wash dock to report it
-- the last fault (Device Fault, 2/3) is inherited: the spec publishes it at the
-  X20 Max's address, not yet confirmed on an S40 Pro
 - the dockless hardware still runs the station's sewage-tank check and reports
   its permanent failure as fault 100027, which ``_PHANTOM_FAULTS`` drops
 - taking the water tank or dust bin out raises 210020 / 210013, and heading

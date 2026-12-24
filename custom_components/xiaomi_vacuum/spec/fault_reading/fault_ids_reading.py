@@ -17,7 +17,7 @@ class FaultIdsReading(FaultReading):
 
     A healthy robot publishes either ``[0]`` or an empty list; both are observed
     on real hardware, so both count as no active fault. The ``Device Fault``
-    property next to it is not used: it latches the last code and never resets.
+    property next to it is not used: it misses faults the list carries.
     """
 
     def raw_codes(self, data: VacuumState) -> list[int] | None:

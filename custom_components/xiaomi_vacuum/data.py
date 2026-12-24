@@ -43,7 +43,7 @@ class VacuumState(TypedDict):
     optional because the supported models expose different properties (e.g.
     the S20+ has no ``fault_ids`` / ``sweep_route`` / ``obstacle_avoidance``).
     ``fault`` and ``fault_text`` are derived by the coordinator from the live
-    fault payload, ``last_fault_text`` from the latched ``last_fault`` code.
+    fault payload.
     """
 
     status: int | None
@@ -96,8 +96,6 @@ class VacuumState(TypedDict):
     fault: NotRequired[int | None]
     raw_fault_codes: NotRequired[list[int] | None]
     fault_text: NotRequired[str]
-    last_fault: NotRequired[int | None]
-    last_fault_text: NotRequired[str]
 
 
 class MapCalibration(TypedDict):

@@ -74,7 +74,7 @@ def test_x20_max_draft_holds_every_hand_written_address(draft_model):
     assert result.status == dict(D109GL.status)
     for table, values in result.value_tables.items():
         assert values == dict(getattr(D109GL, table)), table
-    # The latching Device Fault is dropped next to the live Fault Ids list.
+    # The unreliable Device Fault is dropped next to the live Fault Ids list.
     assert "fault" not in result.properties
     assert set(result.properties) == set(D109GL.property_mapping)
     assert set(result.actions) == set(_hand_written_actions(D109GL))
@@ -176,8 +176,6 @@ def test_the_generator_knows_every_property(draft_model):
     drafted = {
         *draft_model._PROPERTIES.values(),
         *draft_model._BRUSH_PROPERTIES.values(),
-        # The plain fault next to a fault-ids list, renamed by draft().
-        Property.LAST_FAULT,
     }
     missing = {name.value for name in Property if name not in drafted}
     assert missing <= _NOT_DRAFTED, (

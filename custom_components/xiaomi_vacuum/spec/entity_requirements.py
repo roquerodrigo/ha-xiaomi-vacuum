@@ -28,7 +28,7 @@ BASE_ENTITIES: frozenset[EntityKey] = frozenset(
 PROPERTY_ENTITIES: Mapping[Property, EntityKey] = MappingProxyType(
     {
         Property.BATTERY_LEVEL: EntityKey.BATTERY_SENSOR,
-        Property.LAST_FAULT: EntityKey.LAST_FAULT_SENSOR,
+        Property.FAULT_IDS: EntityKey.LAST_FAULT_SENSOR,
         Property.STATION_STATUS: EntityKey.STATION_STATUS_SENSOR,
         Property.CHARGING_STATE: EntityKey.BATTERY_CHARGING_SENSOR,
         Property.MOP_LIFE: EntityKey.MOP_LIFE_SENSOR,

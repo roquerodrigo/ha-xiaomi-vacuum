@@ -292,7 +292,6 @@ async def test_ov71_current_map_is_unknown_without_a_payload(
 async def test_ov71_inherits_the_last_fault_but_has_no_dock_status(
     hass, setup_integration_ov71
 ):
-    assert OV71GL.property_mapping[Property.LAST_FAULT] == {"siid": 2, "piid": 3}
     assert Property.STATION_STATUS not in OV71GL.property_mapping
     assert EntityKey.LAST_FAULT_SENSOR in OV71GL.entities
     assert EntityKey.STATION_STATUS_SENSOR not in OV71GL.entities
