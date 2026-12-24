@@ -1,4 +1,4 @@
-"""Local MIoT client for xiaomi_vacuum."""
+"""Local device client for xiaomi_vacuum."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from ..cloud.errors import (  # noqa: TID252
     XiaomiCloudError,
 )
 from ..const import LOGGER  # noqa: TID252
-from ..spec import Property  # noqa: TID252
+from ..spec import DeviceProtocolError, Property, is_miio_field  # noqa: TID252
 from ..spec.room_cleaning import RoomCleaningError  # noqa: TID252
 from .custom_cleaning import CustomCleaning
 from .errors import (
@@ -38,7 +38,10 @@ if TYPE_CHECKING:
         VacuumState,
     )
     from ..spec import ModelSpec  # noqa: TID252
-    from ..spec.addresses import MiotActionAddress  # noqa: TID252
+    from ..spec.addresses import (  # noqa: TID252
+        ActionBinding,
+        MiotActionAddress,
+    )
     from .cleaning_zone import CleaningZone
 
 # Xiaomi vacuums routinely take >5 s to ack action commands (start / pause /
@@ -48,27 +51,21 @@ if TYPE_CHECKING:
 # device feel unresponsive.
 _DEVICE_TIMEOUT_SECONDS = 10.0
 
-# The vacuums silently drop any reply that does not fit in a single UDP
-# datagram. The room list grows with the number and names of the rooms (non-ASCII
-# names are escaped), so batching it with other properties can push the reply
-# past that limit and leave every poll unanswered.
-_STANDALONE_PROPERTIES = frozenset({Property.ROOM_INFORMATION})
-
 
 class XiaomiVacuumApiClient:
-    """Local MIoT client backed by ``xiaomi-vacuum-sdk`` for one model."""
+    """
+    Local device client backed by ``xiaomi-vacuum-sdk`` for one model.
+
+    Reading, writing and invoking the spec's properties and actions go through
+    the model's device protocol (``spec.protocol``); the client keeps the error
+    policy around them.
+    """
 
     def __init__(self, host: str, token: str, spec: ModelSpec) -> None:
         """Initialize with the model's spec (property + action mapping)."""
         self._spec = spec
+        self._protocol = spec.protocol
         self._client = MiotClient(host, token, timeout=_DEVICE_TIMEOUT_SECONDS)
-        self._properties: dict[str, PropertyAddress] = {
-            name: PropertyAddress(siid=address["siid"], piid=address["piid"])
-            for name, address in spec.property_mapping.items()
-        }
-        self._property_requests = _group_property_requests(
-            {name: self._properties[name] for name in spec.polled_properties}
-        )
         # Cloud client, set by the integration after the cloud session resolves.
         # When present, multi-step flows that local UDP mishandles (e.g. the S20+
         # room-clean) are routed through the cloud for reliability — matching
@@ -83,6 +80,8 @@ class XiaomiVacuumApiClient:
         """Await one SDK call, normalizing errors to the integration types."""
         try:
             return await operation
+        except DeviceProtocolError as exception:
+            raise XiaomiVacuumApiClientError(str(exception)) from exception
         except MiotError as exception:
             msg = f"Device error: {exception}"
             raise XiaomiVacuumApiClientCommunicationError(msg) from exception
@@ -121,66 +120,48 @@ class XiaomiVacuumApiClient:
 
     async def async_get_state(self) -> VacuumState:
         """Read all mapped properties, keyed by the spec's property names."""
-        values: dict[str, PropertyValue] = {}
-        for properties in self._property_requests:
-            values |= await self._run(self._client.get_properties(properties))
-        values = self._unmask(values)
+        values = await self._run(
+            self._protocol.async_read_state(self._client, self._spec)
+        )
         LOGGER.debug("Parsed state: %s", values)
         return cast("VacuumState", values)
 
-    def _unmask(self, values: dict[str, PropertyValue]) -> dict[str, PropertyValue]:
-        """Keep only the bits a masked property owns, shifted down."""
-        for name, mask in self._spec.property_masks.items():
-            raw = values.get(name)
-            if isinstance(raw, int) and not isinstance(raw, bool):
-                values[name] = (raw & mask) >> _mask_shift(mask)
-        return values
+    async def _run_spec_action(self, action: ActionBinding) -> None:
+        """Run each device call of a spec action, tolerating late acks."""
+        try:
+            steps = self._protocol.action_steps(self._client, action)
+        except DeviceProtocolError as exception:
+            raise XiaomiVacuumApiClientError(str(exception)) from exception
+        for step in steps:
+            await self._run_action(step())
 
     async def async_start(self) -> None:
         """Start sweeping."""
-        await self._run_action(
-            self._client.call_action(_address(self._spec.actions.start_sweep))
-        )
+        await self._run_spec_action(self._spec.actions.start_sweep)
 
     async def async_continue(self) -> None:
         """Resume a paused job (keeps the current task instead of restarting)."""
-        await self._run_action(
-            self._client.call_action(_address(self._spec.actions.continue_sweep))
-        )
+        await self._run_spec_action(self._spec.actions.continue_sweep)
 
     async def async_pause(self) -> None:
         """Pause current job."""
-        await self._run_action(
-            self._client.call_action(_address(self._spec.actions.pause_sweeping))
-        )
+        await self._run_spec_action(self._spec.actions.pause_sweeping)
 
     async def async_stop(self) -> None:
         """Stop current job."""
-        await self._run_action(
-            self._client.call_action(_address(self._spec.actions.stop_sweeping))
-        )
+        await self._run_spec_action(self._spec.actions.stop_sweeping)
 
     async def async_return_home(self) -> None:
         """Stop and return to dock."""
-        await self._run_action(
-            self._client.call_action(_address(self._spec.actions.return_home))
-        )
+        await self._run_spec_action(self._spec.actions.return_home)
 
     async def async_locate(self) -> None:
         """Identify (beep + light)."""
-        await self._run_action(
-            self._client.call_action(_address(self._spec.actions.identify))
-        )
+        await self._run_spec_action(self._spec.actions.identify)
 
-    async def async_run_action(self, action: MiotActionAddress) -> None:
-        """Invoke a parameterless spec action (dock and consumable buttons)."""
-        await self._run_action(self._client.call_action(_address(action)))
-
-    async def async_call_action(self, siid: int, aiid: int) -> None:
-        """Invoke an arbitrary MIoT action (backs the send_command service)."""
-        await self._run_action(
-            self._client.call_action(ActionAddress(siid=siid, aiid=aiid))
-        )
+    async def async_run_action(self, action: ActionBinding) -> None:
+        """Invoke a parameterless spec action (buttons and send_command)."""
+        await self._run_spec_action(action)
 
     async def async_set_fan_speed(self, fan_speed: str) -> None:
         """Set fan speed by label (Silent/Basic/Strong/Full Speed)."""
@@ -199,29 +180,12 @@ class XiaomiVacuumApiClient:
         await self.async_set_property(Property.SWEEP_MOP_TYPE, value=types[mode])
 
     async def async_set_property(self, name: Property, *, value: bool | int) -> None:
-        """
-        Set a MIoT property by mapping name, encoded as its binding says.
-
-        A ``boolean`` property is written as a bool, any other as an integer. A
-        masked property only owns some bits of the device value, so the current
-        value is read first and the other bits are written back unchanged.
-        """
-        address = self._properties.get(name)
-        if address is None:
-            msg = f"Unknown property: {name}"
-            raise XiaomiVacuumApiClientError(msg)
-        binding = self._spec.property_mapping[name]
-        value = bool(value) if binding.get("boolean") else int(value)
-        mask = binding.get("mask")
-        if mask is not None:
-            current = (
-                await self._run(self._client.get_properties({name: address}))
-            ).get(name)
-            if not isinstance(current, int) or isinstance(current, bool):
-                msg = f"Failed to set {name}: could not read its current value"
-                raise XiaomiVacuumApiClientError(msg)
-            value = (current & ~mask) | ((int(value) << _mask_shift(mask)) & mask)
-        await self._run(self._client.set_property(address, value))
+        """Set a property by mapping name, encoded as its binding says."""
+        await self._run(
+            self._protocol.async_write_property(
+                self._client, self._spec, name, value=value
+            )
+        )
 
     async def async_clean_segments(
         self, segment_ids: list[str], room_information: str | None = None
@@ -246,16 +210,9 @@ class XiaomiVacuumApiClient:
         self, names: Sequence[Property]
     ) -> dict[str, PropertyValue]:
         """Read the current value of the mapped properties among ``names``."""
-        values = await self._run(
-            self._client.get_properties(
-                {
-                    name: self._properties[name]
-                    for name in names
-                    if name in self._properties
-                }
-            )
+        return await self._run(
+            self._protocol.async_read_properties(self._client, self._spec, names)
         )
-        return self._unmask(values)
 
     async def async_clean_zones(
         self, zones: Sequence[CleaningZone], repeats: int | None = None
@@ -289,10 +246,11 @@ class XiaomiVacuumApiClient:
 
     async def async_get_custom_cleanings(self) -> list[CustomCleaning]:
         """Read the custom cleanings saved in the Mi Home app."""
-        address = self._properties.get(Property.USER_DEFINE_SWEEP_CONFIG)
-        if address is None:
+        binding = self._spec.property_mapping.get(Property.USER_DEFINE_SWEEP_CONFIG)
+        if binding is None or is_miio_field(binding):
             msg = "Failed to read custom cleanings: this model has no custom cleanings"
             raise XiaomiVacuumApiClientError(msg)
+        address = PropertyAddress(siid=binding["siid"], piid=binding["piid"])
         values = await self._run(self._client.get_properties({"config": address}))
         return CustomCleaning.list_from_config(values.get("config"))
 
@@ -371,25 +329,6 @@ class XiaomiVacuumApiClient:
         )
 
 
-def _mask_shift(mask: int) -> int:
-    """Bit position of the lowest set bit of ``mask``."""
-    return (mask & -mask).bit_length() - 1
-
-
 def _address(action: MiotActionAddress) -> ActionAddress:
     """Convert a spec action mapping entry to the SDK's address type."""
     return ActionAddress(siid=action["siid"], aiid=action["aiid"])
-
-
-def _group_property_requests(
-    properties: dict[str, PropertyAddress],
-) -> list[dict[str, PropertyAddress]]:
-    """Group the properties so each standalone one is read in its own request."""
-    shared: dict[str, PropertyAddress] = {}
-    standalone: list[dict[str, PropertyAddress]] = []
-    for name, address in properties.items():
-        if name in _STANDALONE_PROPERTIES:
-            standalone.append({name: address})
-        else:
-            shared[name] = address
-    return [shared, *standalone]

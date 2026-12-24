@@ -261,6 +261,12 @@ def _make_miot_instance(model: str):
     instance.get_properties = AsyncMock(
         side_effect=lambda mapping, **_: {name: state.get(name) for name in mapping}
     )
+    # Models that predate MIoT answer named miIO commands instead, from the
+    # raw replies of their fixture.
+    replies = MODEL_FIXTURES[model].get("replies", {})
+    instance.send = AsyncMock(
+        side_effect=lambda method, _params=None: replies.get(method, ["ok"])
+    )
     instance._spec = spec  # exposed for tests that assert on the spec
     return instance
 
