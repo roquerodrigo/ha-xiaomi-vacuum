@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.20.0](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v2.19.0...v2.20.0) (2026-12-24)
+
+Adds support for the Xiaomi Robot Vacuum 5 Pro and the first-generation Mi Robot Vacuum, and makes the Last fault sensor reliably keep the last fault.
+
+### New features
+
+- Support for the first-generation Xiaomi Mi Robot Vacuum (rockrobo.vacuum.v1): start, pause, stop, return to dock, locate, fan speed, battery, status, consumable life and lifetime statistics. It has no map yet. ([#218](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/218), [#224](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/224))
+- New Sensor cleaning time left sensor and Reset sensor cleaning button for models that report the sensor-cleaning countdown, currently the first-generation Mi Robot Vacuum. ([#218](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/218))
+- Support for the Xiaomi Robot Vacuum 5 Pro (xiaomi.vacuum.ov21gl), which no longer raises an unsupported model repair; custom cleanings and fault history are not available for it. ([#232](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/232))
+
+### Improvements
+
+- Setup now lists registered models outside the xiaomi.vacuum prefix, such as rockrobo.vacuum.v1. ([#218](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/218))
+
+### Bug fixes
+
+- The Last fault sensor now keeps the last fault shown by the Error code sensor, with its text, across restarts, instead of reading a property that missed faults. ([#233](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/233))
+- The log warning for a new fault now follows the live fault, and faults that appear and clear between two readings are not seen. ([#233](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/233))
+- The status sensor no longer lists duplicate options when several status codes share the same state. ([#218](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/218))
+- On the 5 Pro, fault 100028 raised when leaving the dock to clean no longer puts the vacuum in the error state. ([#232](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/232))
+
 ## [2.19.0](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v2.18.0...v2.19.0) (2026-12-22)
 
 Adds Last fault and Station status sensors, polls the vacuum faster while cleaning, and fixes failed map refreshes during cleaning jobs.
