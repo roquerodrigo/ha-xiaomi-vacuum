@@ -2,7 +2,7 @@ import json
 from unittest.mock import AsyncMock
 
 import pytest
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.xiaomi_vacuum.cloud import (
@@ -70,7 +70,7 @@ async def test_fault_history_starts_a_reauth_when_the_session_expired(
 ):
     mock_cloud.async_fault_history = AsyncMock(side_effect=XiaomiCloudAuthError("x"))
 
-    with pytest.raises(ServiceValidationError) as raised:
+    with pytest.raises(HomeAssistantError) as raised:
         await _refresh_fault_history(hass)
 
     assert raised.value.translation_key == "fault_history_session_expired"
@@ -84,7 +84,7 @@ async def test_fault_history_reports_a_failed_cloud_read(
     mock_cloud.async_fault_history = AsyncMock(
         side_effect=XiaomiCloudConnectionError("x")
     )
-    with pytest.raises(ServiceValidationError) as raised:
+    with pytest.raises(HomeAssistantError) as raised:
         await _refresh_fault_history(hass)
     assert raised.value.translation_key == "fault_history_read_failed"
 

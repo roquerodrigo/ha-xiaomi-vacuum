@@ -1,6 +1,5 @@
 """Base entity for xiaomi_vacuum."""
 
-import asyncio
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -8,10 +7,12 @@ from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, Device
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ..const import CONF_NAME, DOMAIN
-from ..coordinators import XiaomiVacuumStateCoordinator
+from ..coordinators import XiaomiVacuumStateCoordinator, async_run_command
 from ..spec import DEFAULT_MODEL
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable
+
     from ..api import XiaomiVacuumApiClient
     from ..spec import ModelSpec, Property
 
@@ -53,21 +54,16 @@ class XiaomiVacuumEntity(CoordinatorEntity[XiaomiVacuumStateCoordinator]):
         value: int | None = getattr(self.coordinator.data, name)
         return value
 
-    def _patch_state(self, **patch: int | None) -> None:
-        """Optimistic state patch so the UI reflects a command instantly."""
-        # Each field takes the type of its property, which mypy cannot tell here.
-        state = replace(self.coordinator.data, **patch)  # type: ignore[arg-type]
-        self.coordinator.async_set_updated_data(state)
+    async def _async_command(
+        self, command: Awaitable[None], **reported: int | None
+    ) -> None:
+        """
+        Send a command and show at once the properties it changes.
 
-    def _schedule_refresh(self, delay: float = 5.0) -> None:
-        """Background refresh after delay; device takes ~1-2s to reflect commands."""
-
-        async def _later() -> None:
-            await asyncio.sleep(delay)
-            await self.coordinator.async_refresh()
-
-        # Tied to the config entry so an unload/reload inside the delay window
-        # cancels the task instead of refreshing a torn-down coordinator.
-        self.coordinator.config_entry.async_create_background_task(
-            self.hass, _later(), f"{DOMAIN}_post_command_refresh"
-        )
+        The read that follows every command tells whether the vacuum obeyed.
+        """
+        await async_run_command(self.coordinator, command)
+        if reported:
+            # Each field takes the type of its property, which mypy cannot tell here.
+            state = replace(self.coordinator.data, **reported)  # type: ignore[arg-type]
+            self.coordinator.async_set_updated_data(state)

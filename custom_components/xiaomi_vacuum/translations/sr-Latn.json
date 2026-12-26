@@ -417,6 +417,9 @@
         },
         "map_update_failed": {
             "message": "Nije moguće ažurirati mapu iz Xiaomi oblaka: {error}"
+        },
+        "command_failed": {
+            "message": "Usisivač nije izvršio komandu: {error}"
         }
     },
     "services": {

@@ -417,6 +417,9 @@
         },
         "map_update_failed": {
             "message": "Impossible de mettre à jour la carte depuis le cloud Xiaomi : {error}"
+        },
+        "command_failed": {
+            "message": "L'aspirateur n'a pas exécuté la commande : {error}"
         }
     },
     "services": {

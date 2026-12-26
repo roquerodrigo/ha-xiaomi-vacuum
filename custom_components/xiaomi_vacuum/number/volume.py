@@ -30,8 +30,8 @@ class XiaomiVacuumVolumeNumber(XiaomiVacuumEntity, NumberEntity):
         return self.coordinator.data.volume
 
     async def async_set_native_value(self, value: float) -> None:
-        """Set the volume, with optimistic update."""
+        """Set the volume, showing it at once."""
         volume = round(value)
-        await self._api.async_set_property(Property.VOLUME, value=volume)
-        self._patch_state(volume=volume)
-        self._schedule_refresh()
+        await self._async_command(
+            self._api.async_set_property(Property.VOLUME, value=volume), volume=volume
+        )

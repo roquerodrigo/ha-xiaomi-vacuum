@@ -13,7 +13,7 @@ from dataclasses import replace
 import pytest
 from homeassistant.components.vacuum.const import VacuumActivity
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from xiaomi_vacuum_sdk import ActionAddress
 
 # Top-level import triggers custom-component loading in the HA pytest harness.
@@ -352,13 +352,11 @@ async def test_c102_room_clean_needs_the_fan_speed_and_water_level(
     hass, setup_integration_c102, mock_miot_device_c102
 ):
     """An unanswered settings read must not send a selection with nulls."""
-    from custom_components.xiaomi_vacuum.api import XiaomiVacuumApiClientError
-
     mock_miot_device_c102.call_action.reset_mock()
     mock_miot_device_c102.get_properties.side_effect = lambda mapping, **_: (
         dict.fromkeys(mapping)
     )
-    with pytest.raises(XiaomiVacuumApiClientError):
+    with pytest.raises(HomeAssistantError):
         await _vacuum(hass).async_clean_segments(["1"])
     mock_miot_device_c102.call_action.assert_not_called()
 
@@ -389,10 +387,8 @@ async def test_area_cleaning_hidden_without_room_clean_actions(
 async def test_c102_room_clean_rejects_a_non_numeric_room(
     hass, setup_integration_c102, mock_miot_device_c102
 ):
-    from custom_components.xiaomi_vacuum.api import XiaomiVacuumApiClientError
-
     mock_miot_device_c102.call_action.reset_mock()
-    with pytest.raises(XiaomiVacuumApiClientError):
+    with pytest.raises(HomeAssistantError):
         await _vacuum(hass).async_clean_segments(["kitchen"])
     mock_miot_device_c102.call_action.assert_not_called()
 

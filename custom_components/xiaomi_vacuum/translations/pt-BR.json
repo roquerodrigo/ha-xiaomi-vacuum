@@ -417,6 +417,9 @@
         },
         "map_update_failed": {
             "message": "Não foi possível atualizar o mapa pela nuvem Xiaomi: {error}"
+        },
+        "command_failed": {
+            "message": "O aspirador não executou o comando: {error}"
         }
     },
     "services": {

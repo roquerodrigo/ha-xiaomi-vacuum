@@ -417,6 +417,9 @@
         },
         "map_update_failed": {
             "message": "Не удалось обновить карту из облака Xiaomi: {error}"
+        },
+        "command_failed": {
+            "message": "Робот-пылесос не выполнил команду: {error}"
         }
     },
     "services": {

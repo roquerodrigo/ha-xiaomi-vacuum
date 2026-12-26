@@ -417,6 +417,9 @@
         },
         "map_update_failed": {
             "message": "Ezin izan da mapa Xiaomi hodeitik eguneratu: {error}"
+        },
+        "command_failed": {
+            "message": "Xurgagailuak ez du komandoa bete: {error}"
         }
     },
     "services": {
