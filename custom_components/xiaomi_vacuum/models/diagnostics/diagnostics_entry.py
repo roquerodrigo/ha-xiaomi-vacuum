@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 class XiaomiVacuumDiagnosticsEntry(TypedDict):
     """Redacted snapshot of the config entry."""
 
-    title: str
     version: int
     domain: str
+    state: str
     data: JsonObject

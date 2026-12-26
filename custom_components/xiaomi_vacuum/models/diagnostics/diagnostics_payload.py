@@ -13,6 +13,6 @@ class XiaomiVacuumDiagnosticsPayload(TypedDict):
 
     entry: XiaomiVacuumDiagnosticsEntry
     device: XiaomiVacuumDiagnosticsDevice
-    coordinator_state: JsonObject
+    coordinator_state: JsonObject | None
     coordinator_last_update_success: bool
     has_cloud_session: bool
