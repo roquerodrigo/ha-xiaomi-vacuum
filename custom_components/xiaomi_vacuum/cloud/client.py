@@ -27,6 +27,9 @@ if TYPE_CHECKING:
     from ..spec import MiotEventAddress
 
 _HTTP_OK = 200
+# Seconds between two attempts to renew a session that did not work.
+_SHORTEST_RENEWAL_PAUSE = 300
+_LONGEST_RENEWAL_PAUSE = 6 * 3600
 
 
 class XiaomiCloud:
@@ -52,8 +55,10 @@ class XiaomiCloud:
         self._device: XiaomiCloudDevice | None = None
         self._fault_texts: dict[int, str] = {}
         self._fault_codes_seen: set[int] = set()
-        self._refresh_lock = asyncio.Lock()
-        self._refresh_rejected = False
+        self._renewal_lock = asyncio.Lock()
+        self._is_login_refused = False
+        self._failed_renewals = 0
+        self._next_renewal_at = 0.0
 
     @property
     def device(self) -> XiaomiCloudDevice | None:
@@ -230,37 +235,63 @@ class XiaomiCloud:
     async def _run[T, **P](
         self, func: Callable[P, T], *args: P.args, **kwargs: P.kwargs
     ) -> T:
-        """Run a connector call; on a rejected session, refresh it once and retry."""
+        """Run a connector call; on a rejected session, renew it once and retry."""
         stale_tokens = self._connector.tokens
         try:
             return await self._run_once(func, *args, **kwargs)
         except XiaomiCloudAuthError:
-            if not await self._async_refresh_session(stale_tokens):
+            if stale_tokens is None or not stale_tokens.pass_token:
                 raise
-        return await self._run_once(func, *args, **kwargs)
+        await self._async_renew_session(stale_tokens)
+        try:
+            return await self._run_once(func, *args, **kwargs)
+        except XiaomiCloudAuthError as exception:
+            # The login has just been accepted, so another one would not help.
+            self._pause_renewals()
+            msg = f"The Xiaomi cloud refused a new session: {exception}"
+            raise XiaomiCloudConnectionError(msg) from exception
 
-    async def _async_refresh_session(
-        self, stale_tokens: CloudSessionTokens | None
-    ) -> bool:
-        """Renew an expired session with the stored passToken; True when renewed."""
-        async with self._refresh_lock:
+    async def _async_renew_session(self, stale_tokens: CloudSessionTokens) -> None:
+        """
+        Renew an expired session with the stored ``passToken``.
+
+        A refusal is final until somebody signs in. After any other failure the
+        next attempt waits, longer each time, since each one is a sign-in.
+        """
+        async with self._renewal_lock:
             tokens = self._connector.tokens
-            if tokens != stale_tokens:
-                return True  # a concurrent call already refreshed it
-            if self._refresh_rejected or tokens is None or not tokens.pass_token:
-                return False
-            if not await self._run_once(self._connector.refresh_session):
-                # Do not ask the account server again on every poll.
-                self._refresh_rejected = True
-                LOGGER.warning(
-                    "Xiaomi no longer accepts the stored login; a QR reauth is needed"
-                )
-                return False
-            LOGGER.info("Xiaomi cloud session expired; refreshed it without reauth")
-            tokens = self._connector.tokens
-            if self._on_session_refreshed is not None and tokens is not None:
-                self._on_session_refreshed(tokens)
-        return True
+            if tokens is None or tokens.service_token != stale_tokens.service_token:
+                return  # A concurrent call has already renewed it.
+            if self._is_login_refused:
+                msg = "Xiaomi no longer accepts the stored login"
+                raise XiaomiCloudAuthError(msg)
+            if self._hass.loop.time() < self._next_renewal_at:
+                msg = "The Xiaomi session expired and its renewal waits after a failure"
+                raise XiaomiCloudConnectionError(msg)
+            try:
+                await self._run_once(self._connector.refresh_session)
+            except XiaomiCloudAuthError as exception:
+                self._is_login_refused = True
+                LOGGER.warning("%s; a new sign-in is needed", exception)
+                raise
+            except XiaomiCloudConnectionError as exception:
+                self._pause_renewals()
+                LOGGER.warning("Failed to renew the Xiaomi session: %s", exception)
+                raise
+            finally:
+                # A renewal that failed halfway may have spent the pass token.
+                renewed = self._connector.tokens
+                if self._on_session_refreshed and renewed and renewed != tokens:
+                    self._on_session_refreshed(renewed)
+            self._failed_renewals = 0
+            LOGGER.info("Xiaomi cloud session expired; renewed it without a sign-in")
+
+    def _pause_renewals(self) -> None:
+        pause = min(
+            _SHORTEST_RENEWAL_PAUSE * 2**self._failed_renewals, _LONGEST_RENEWAL_PAUSE
+        )
+        self._failed_renewals += 1
+        self._next_renewal_at = self._hass.loop.time() + pause
 
     async def _run_once[T, **P](
         self, func: Callable[P, T], *args: P.args, **kwargs: P.kwargs
@@ -272,11 +303,10 @@ class XiaomiCloud:
         except requests.RequestException as exception:
             msg = f"Cannot reach the Xiaomi cloud: {sanitized_error_text(exception)}"
             raise XiaomiCloudConnectionError(msg) from None
-        except ValueError as exception:
-            # A 200 response whose body is not decodable/parsable (proxy or
-            # captive-portal page, truncated body, session desync) surfaces as
-            # base64/JSON ValueErrors — infrastructure trouble, not a bug.
-            msg = f"Malformed response from the Xiaomi cloud: {exception}"
+        except (AttributeError, LookupError, TypeError, ValueError) as exception:
+            # A body that cannot be decoded or has another shape: the page of a
+            # proxy, a truncated answer. Its text may quote what was received.
+            msg = f"Malformed answer of the Xiaomi cloud: {type(exception).__name__}"
             raise XiaomiCloudConnectionError(msg) from None
 
 

@@ -119,8 +119,9 @@ class FakeXiaomiCloud:
         self.messages: list[dict[str, Any]] = []
         self.requests: Counter[str] = Counter()
         self.actions: list[dict[str, Any]] = []
-        #: What an endpoint answers instead: an exception, a status or a body.
-        self.failures: dict[str, Exception | int | str] = {}
+        #: What an endpoint answers instead: an exception, a status, a body, or the
+        #: JSON inside an encrypted body.
+        self.failures: dict[str, Exception | int | str | dict | list] = {}
         self.sessions = 1
         self.user_id = USER_ID
         #: Set when somebody scans the QR code.
@@ -196,7 +197,8 @@ class FakeXiaomiCloud:
         ).digest()
         data = json.loads(_rc4(key, base64.b64decode(fields["data"])))
         region = parts.netloc.removesuffix("api.io.mi.com").removesuffix(".") or "cn"
-        body = json.dumps(self._result(purpose, data, region)).encode()
+        answer = self.failures.get(purpose) or self._result(purpose, data, region)
+        body = json.dumps(answer).encode()
         return _response(200, base64.b64encode(_rc4(key, body)).decode())
 
     def _result(self, purpose: str, data: Any, region: str) -> dict[str, Any]:

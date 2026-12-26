@@ -3,12 +3,12 @@
 import json
 import random
 import time
+from dataclasses import replace
 from http import HTTPStatus
 from typing import TYPE_CHECKING, cast
 
 import requests
 
-from ..const import LOGGER
 from ..models import CloudSessionTokens, XiaomiCloudDevice
 from .encryption import decrypt, encrypt_params, generate_nonce, sign_nonce
 from .exceptions import (
@@ -36,6 +36,8 @@ _HTTP_AUTH_STATUSES = frozenset(
         int(HTTPStatus.UPGRADE_REQUIRED),
     }
 )
+# What ``serviceLogin`` answers when it wants the password or a QR code.
+_LOGIN_CHALLENGE_CODE = 70016
 _TIMEOUT_SECONDS = 10
 _COOKIE_DOMAINS = ("mi.com", "xiaomi.com")
 _SERVICE_LOGIN_URL = "https://account.xiaomi.com/pass/serviceLogin"
@@ -77,19 +79,21 @@ class XiaomiCloudConnector:
             device_id=self._device_id,
         )
 
-    def refresh_session(self) -> bool:
+    def refresh_session(self) -> None:
         """
         Trade the long-lived ``passToken`` for a fresh session, without a QR scan.
 
         The ``serviceToken`` lives for weeks; the ``passToken`` issued by the
-        same login outlives it and lets ``serviceLogin`` hand out a new
-        session directly. Returns False when Xiaomi no longer accepts the
-        ``passToken`` (it answers with a login challenge instead) — only then
-        is a new QR scan needed.
+        same login outlives it and lets ``serviceLogin`` hand out a new session.
+
+        Only a login challenge means that somebody has to sign in, and raises
+        ``XiaomiCloudAuthError``. Anything else may work later: a server in
+        trouble, half an answer, or a code nobody has seen yet.
         """
         tokens = self._tokens
         if tokens is None or not tokens.pass_token:
-            return False
+            msg = "The Xiaomi session cannot be renewed: there is no pass token"
+            raise XiaomiCloudAuthError(msg)
         response = self._session.get(
             _SERVICE_LOGIN_URL,
             params={"sid": "xiaomiio", "_json": "true"},
@@ -101,30 +105,32 @@ class XiaomiCloudConnector:
             raise XiaomiCloudConnectionError(msg)
         body = _load_login_answer(response.text)
         if not isinstance(body, dict):
-            return False
+            msg = "Session refresh returned an unexpected payload"
+            raise XiaomiCloudConnectionError(msg)
         ssecurity = body.get("ssecurity")
         location = body.get("location")
-        if not isinstance(ssecurity, str) or not isinstance(location, str):
-            return False
-        if not ssecurity or not location:
-            LOGGER.debug("Session refresh declined; keys: %s", response_key_names(body))
-            return False
+        if not (isinstance(ssecurity, str) and ssecurity) or not (
+            isinstance(location, str) and location
+        ):
+            code = body.get("code")
+            if code == _LOGIN_CHALLENGE_CODE or body.get("notificationUrl"):
+                msg = "Xiaomi no longer accepts the stored login"
+                raise XiaomiCloudAuthError(msg)
+            msg = (
+                f"Session refresh returned no session: code={code} "
+                f"keys={response_key_names(body)}"
+            )
+            raise XiaomiCloudConnectionError(msg)
+        pass_token = body.get("passToken")
+        if isinstance(pass_token, str) and pass_token:
+            # The old one is spent, so the new one is kept even if what follows fails.
+            tokens = replace(tokens, pass_token=pass_token, device_id=self._device_id)
+            self._tokens = tokens
         service_token = self._fetch_service_token(location)
         if service_token is None:
-            return False
-        pass_token = body.get("passToken")
-        self._tokens = CloudSessionTokens(
-            ssecurity=ssecurity,
-            service_token=service_token,
-            user_id=tokens.user_id,
-            pass_token=(
-                pass_token
-                if isinstance(pass_token, str) and pass_token
-                else tokens.pass_token
-            ),
-            device_id=self._device_id,
-        )
-        return True
+            msg = "Session refresh failed: Xiaomi issued no service token"
+            raise XiaomiCloudConnectionError(msg)
+        self._tokens = replace(tokens, ssecurity=ssecurity, service_token=service_token)
 
     def start_qr_login(self) -> tuple[bytes, str, int]:
         """Request a fresh QR code; returns (png_bytes, long_polling_url, timeout_s)."""
@@ -190,11 +196,9 @@ class XiaomiCloudConnector:
                 "limit": 300,
                 "app_ver": 7,
             },
-            raise_for_status=True,
+            strict=True,
         )
-        if not response or "result" not in response:
-            return
-        result = cast("HomesResult", response["result"] or {})
+        result = cast("HomesResult", (response or {}).get("result") or {})
         for homes in (result.get("homelist"), result.get("share_home_list")):
             yield from homes or []
 
@@ -211,11 +215,10 @@ class XiaomiCloudConnector:
                 "get_split_device": True,
                 "support_smart_home": True,
             },
-            raise_for_status=True,
+            strict=True,
         )
-        if not response or not (result := response.get("result")):
-            return
-        for device in cast("DevicesResult", result).get("device_info") or []:
+        result = cast("DevicesResult", (response or {}).get("result") or {})
+        for device in result.get("device_info") or []:
             yield XiaomiCloudDevice(
                 device_id=device["did"],
                 name=device["name"],
@@ -308,7 +311,7 @@ class XiaomiCloudConnector:
                 "limit": limit,
                 "force_read": False,
             },
-            raise_for_status=strict,
+            strict=strict,
         )
         result = response.get("result") if isinstance(response, dict) else None
         messages = result.get("messages") if isinstance(result, dict) else None
@@ -320,9 +323,14 @@ class XiaomiCloudConnector:
         path: str,
         data: JsonObject,
         *,
-        raise_for_status: bool = False,
+        strict: bool = False,
     ) -> JsonObject | None:
-        """Make a signed request and return its answer, ``None`` for an HTTP error."""
+        """
+        Make a signed request and return its answer.
+
+        An HTTP error returns ``None``. A ``strict`` request raises for it and for
+        an answer without a result, which must not pass for an empty one.
+        """
         tokens = self._tokens
         if tokens is None:
             msg = "Failed to sign a request: nobody has signed in"
@@ -364,12 +372,16 @@ class XiaomiCloudConnector:
             )
             raise XiaomiCloudAuthError(msg)
         if response.status_code != _HTTP_OK:
-            if raise_for_status:
+            if strict:
                 msg = f"Xiaomi cloud returned HTTP {response.status_code} for {path}"
                 raise XiaomiCloudConnectionError(msg)
             return None
         content = decrypt(sign_nonce(tokens.ssecurity, nonce), response.text)
-        return cast("JsonObject", json.loads(content))
+        answer = cast("JsonObject", json.loads(content))
+        if strict and (answer.get("code", 0) != 0 or "result" not in answer):
+            msg = f"Xiaomi cloud answered {path} with code {answer.get('code')}"
+            raise XiaomiCloudConnectionError(msg)
+        return answer
 
 
 def _rejection_reason(response: requests.Response) -> str:
