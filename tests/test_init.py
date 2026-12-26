@@ -15,7 +15,10 @@ from xiaomi_vacuum_sdk import MiotConnectionError, MiotDeviceError
 from xiaomi_vacuum_sdk.miot.transport import MiotTransport
 
 from custom_components.xiaomi_vacuum.const import DOMAIN
-from custom_components.xiaomi_vacuum.coordinators import state_coordinator
+from custom_components.xiaomi_vacuum.coordinators import (
+    XiaomiVacuumStateCoordinator,
+    state_coordinator,
+)
 
 from .conftest import b64_name, build_dreame_map
 from .installation import ENTRY_ID, MAP_KEY, installed_entry
@@ -403,3 +406,40 @@ async def test_the_map_of_an_entry_is_kept_and_leaves_with_it(
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert MAP_KEY not in hass_storage
+
+
+async def test_what_the_entry_learns_does_not_load_it_again(hass, start, vacuum, cloud):
+    """A new session, the vacuum of the account and a firmware are all stored."""
+    cloud.expire_service_token()
+    vacuum.firmware = "1.0.0"
+    entry = installed_entry(vacuum, without=("cloud_device",))
+    vacuum.firmware = "2.0.0"
+    with patch.object(
+        hass.config_entries, "async_reload", wraps=hass.config_entries.async_reload
+    ) as reload:
+        entry = await start(entry)
+    assert entry.data["cloud_service_token"] == cloud.service_token
+    assert entry.data["cloud_device"]["device_id"] == vacuum.device_id
+    assert entry.data["device_info"]["firmware_version"] == "2.0.0"
+    reload.assert_not_called()
+    assert not entry.update_listeners
+    assert cloud.sign_ins == 1
+
+
+async def test_a_new_sign_in_loads_the_entry_once(hass, start, vacuum, cloud):
+    entry = await start(installed_entry(vacuum))
+    coordinators = []
+    init = XiaomiVacuumStateCoordinator.__init__
+
+    def count(self, *args, **kwargs):
+        coordinators.append(self)
+        init(self, *args, **kwargs)
+
+    with patch.object(XiaomiVacuumStateCoordinator, "__init__", count):
+        flow = await entry.start_reauth_flow(hass)
+        flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+        await hass.async_block_till_done()
+        flow = await hass.config_entries.flow.async_configure(flow["flow_id"])
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert flow["reason"] == "reauth_successful"
+    assert len(coordinators) == 1
