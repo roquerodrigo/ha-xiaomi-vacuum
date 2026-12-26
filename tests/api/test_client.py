@@ -1,3 +1,4 @@
+import asyncio
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -52,6 +53,26 @@ async def test_async_get_info_translates_miot_error(mock_miot_device):
     mock_miot_device.info.side_effect = MiotConnectionError("offline")
     with pytest.raises(XiaomiVacuumApiClientCommunicationError, match="Device error"):
         await _client(mock_miot_device).async_get_info()
+
+
+async def test_an_operation_in_flight_does_not_outlive_the_client(mock_miot_device):
+    """The library opens another socket when it retries."""
+    is_closed = asyncio.Event()
+
+    async def answer_late():
+        await is_closed.wait()
+        msg = "no response"
+        raise MiotConnectionError(msg)
+
+    mock_miot_device.info.side_effect = answer_late
+    client = _client(mock_miot_device)
+    operation = asyncio.ensure_future(client.async_get_info())
+    await asyncio.sleep(0)
+    await client.async_close()
+    is_closed.set()
+    with pytest.raises(XiaomiVacuumApiClientCommunicationError):
+        await operation
+    assert mock_miot_device.close.await_count == 2
 
 
 async def test_async_get_info_unexpected_exception(mock_miot_device):

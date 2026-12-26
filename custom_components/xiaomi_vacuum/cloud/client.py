@@ -65,6 +65,10 @@ class XiaomiCloud:
         """The session in use, or ``None`` before a sign-in."""
         return self._connector.tokens
 
+    async def async_close(self) -> None:
+        """Close the connections to the cloud."""
+        await self._hass.async_add_executor_job(self._connector.close)
+
     async def async_qr_start(self) -> tuple[bytes, str, int]:
         """Start the QR login flow; returns (png_bytes, long_polling_url, timeout_s)."""
         return await self._run(self._connector.start_qr_login)

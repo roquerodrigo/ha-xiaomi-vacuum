@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, cast
 
 import probatio
 from homeassistant import config_entries
+from homeassistant.core import callback
 from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
@@ -73,6 +74,14 @@ class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self._devices: list[XiaomiCloudDevice] = []
         self._reauth_entry: XiaomiVacuumConfigEntry | None = None
         self._reconfigure_entry: XiaomiVacuumConfigEntry | None = None
+
+    @callback
+    def async_remove(self) -> None:
+        """Close the connections to the cloud when the flow ends, however it does."""
+        if self._cloud is not None:
+            self.hass.async_create_background_task(
+                self._cloud.async_close(), f"{DOMAIN}_close_flow_cloud"
+            )
 
     def _region_schema(self, default: str) -> probatio.Schema:
         """Build the region-picker schema, preselecting `default`."""
@@ -319,6 +328,8 @@ class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         except XiaomiVacuumApiClientError as exc:
             LOGGER.exception("Local probe failed: %s", exc)
             return self.async_abort(reason="local_probe_failed")
+        finally:
+            await client.async_close()
 
         mac = info.mac_address or device.mac
         if mac and mac != self.unique_id:

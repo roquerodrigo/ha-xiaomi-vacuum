@@ -56,6 +56,10 @@ class XiaomiCloudConnector:
             self._session.cookies.set("deviceId", self._device_id, domain=domain)
         self._tokens = tokens
 
+    def close(self) -> None:
+        """Close the connections, which another request would open again."""
+        self._session.close()
+
     @property
     def tokens(self) -> CloudSessionTokens | None:
         """The session in use, or ``None`` before a sign-in."""

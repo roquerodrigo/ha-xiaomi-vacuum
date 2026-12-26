@@ -160,3 +160,25 @@ async def test_the_map_follows_the_cleaning_job(hass, start, vacuum, cloud):
     assert cloud.requests["map_download"] == downloads + 1
     map_coordinator = entry.runtime_data.map_coordinator
     assert map_coordinator.update_interval.total_seconds() == 20
+
+
+async def test_a_reload_leaves_no_connection_behind(hass, start, vacuum, cloud):
+    entry = await start(installed_entry(vacuum))
+    assert len(vacuum.open_endpoints) == 1
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(vacuum.open_endpoints) == 1
+    await hass.config_entries.async_unload(entry.entry_id)
+    assert not vacuum.open_endpoints
+    assert not cloud.open_sessions
+
+
+@pytest.mark.parametrize("without", [(), ("device_info",)])
+async def test_a_setup_that_fails_leaves_no_connection_behind(
+    hass, start, vacuum, cloud, without
+):
+    vacuum.failures["get_properties"] = OFFLINE
+    entry = await start(installed_entry(vacuum, without=without))
+    await hass.config_entries.async_unload(entry.entry_id)
+    assert not vacuum.open_endpoints
+    assert not cloud.open_sessions

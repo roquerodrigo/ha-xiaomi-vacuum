@@ -127,6 +127,8 @@ class FakeXiaomiCloud:
         self.scanned = asyncio.Event()
         self.scanned.set()
         self.sign_in_sessions: list[FakeSignIn] = []
+        #: Sessions of requests that made a request and were not closed.
+        self.open_sessions: set[requests.Session] = set()
 
     def expire_service_token(self) -> None:
         """Reject the token in use, as Xiaomi does after some weeks."""
@@ -236,7 +238,11 @@ def online(cloud: FakeXiaomiCloud) -> Generator[None]:
     """Answer the HTTP requests of the integration with a fake cloud."""
 
     def request(self, method, url, **kwargs):
+        cloud.open_sessions.add(self)
         return cloud.answer(url, **kwargs)
+
+    def close(self):
+        cloud.open_sessions.discard(self)
 
     def create_session(_hass, *, auto_cleanup):
         # A session of its own, and never closed: Home Assistant forbids it.
@@ -247,6 +253,7 @@ def online(cloud: FakeXiaomiCloud) -> Generator[None]:
 
     with (
         patch.object(requests.Session, "request", request),
+        patch.object(requests.Session, "close", close),
         patch(
             "custom_components.xiaomi_vacuum.cloud.client.async_create_clientsession",
             create_session,
