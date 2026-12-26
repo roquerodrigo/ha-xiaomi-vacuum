@@ -5,7 +5,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.update_coordinator import UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.xiaomi_vacuum.api import (
@@ -83,7 +86,8 @@ async def test_a_poll_returns_the_state_and_withdraws_the_issue(
 
 async def test_a_vacuum_that_does_not_answer_is_an_issue(hass, coordinator, client):
     client.async_get_state.side_effect = XiaomiVacuumApiClientCommunicationError("off")
-    with pytest.raises(UpdateFailed) as raised:
+    # It is logged as information: a robot that is off is not an error.
+    with pytest.raises(UpdateFailedUnreachable) as raised:
         await coordinator._async_update_data()
     assert raised.value.translation_key == "update_failed"
     assert raised.value.translation_placeholders == {"error": "off"}
@@ -94,8 +98,9 @@ async def test_any_other_failure_does_not_point_at_the_network(
     hass, coordinator, client
 ):
     client.async_get_state.side_effect = XiaomiVacuumApiClientError("bug")
-    with pytest.raises(UpdateFailed):
+    with pytest.raises(UpdateFailed) as raised:
         await coordinator._async_update_data()
+    assert not isinstance(raised.value, UpdateFailedUnreachable)
     assert _issue(hass) is None
 
 

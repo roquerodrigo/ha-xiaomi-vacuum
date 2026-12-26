@@ -13,11 +13,7 @@ from xiaomi_vacuum_sdk import (
     PropertyValue,
 )
 
-from ..cloud import (
-    XiaomiCloudAuthError,
-    XiaomiCloudConnectionError,
-    XiaomiCloudError,
-)
+from ..cloud import XiaomiCloudError
 from ..const import LOGGER
 from ..spec import DeviceProtocolError, Property, RoomCleaningError, is_miio_field
 from .exceptions import (
@@ -306,7 +302,7 @@ class XiaomiVacuumApiClient:
         siid, aiid = action["siid"], action["aiid"]
         try:
             result = await self._cloud.async_call_action(siid, aiid, params)
-        except (XiaomiCloudAuthError, XiaomiCloudConnectionError) as exception:
+        except XiaomiCloudError as exception:
             LOGGER.warning(
                 "Cloud transport failed for action %s/%s; using local: %s",
                 siid,
@@ -314,9 +310,6 @@ class XiaomiVacuumApiClient:
                 exception,
             )
             return False
-        except XiaomiCloudError as exception:
-            msg = f"Cloud action {siid}/{aiid} failed: {exception}"
-            raise XiaomiVacuumApiClientError(msg) from exception
         if result is None:
             # Not a success: there is no session, or the account has not told yet
             # which device this is.
