@@ -23,7 +23,7 @@ from custom_components.xiaomi_vacuum.coordinators import (
 from .conftest import b64_name, build_dreame_map
 from .installation import ENTRY_ID, MAP_KEY, installed_entry
 from .vacuum_device import FakeVacuum, connected
-from .xiaomi_cloud import FakeXiaomiCloud, SignInGate, fault_message, online
+from .xiaomi_cloud import FakeXiaomiCloud, RequestGate, fault_message, online
 
 OFFLINE = MiotConnectionError("no response")
 #: What the library lets through before the network is up.
@@ -451,13 +451,13 @@ async def test_a_reload_waits_for_a_session_that_is_being_renewed(
     """Or it would start with a login already spent, and ask for a QR code."""
     entry = await start(installed_entry(vacuum))
     cloud.expire_service_token()
-    gate = SignInGate(cloud)
+    gate = RequestGate(cloud, "sign_in")
     poll = hass.async_create_task(entry.runtime_data.map_coordinator.async_refresh())
-    await hass.async_add_import_executor_job(gate.is_reached.wait, 10)
+    await gate.wait(hass)
     reload = hass.async_create_task(hass.config_entries.async_reload(entry.entry_id))
     await asyncio.sleep(0.05)
     assert not reload.done()
-    gate.is_open.set()
+    gate.open()
     await reload
     await poll
     await hass.async_block_till_done(wait_background_tasks=True)

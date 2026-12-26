@@ -11,7 +11,7 @@ from http.cookies import SimpleCookie
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, patch
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import requests
 from cryptography.hazmat.decrepit.ciphers.algorithms import ARC4
@@ -20,6 +20,8 @@ from requests.cookies import cookiejar_from_dict
 
 if TYPE_CHECKING:
     from collections.abc import Generator
+
+    import aiohttp
 
     from .vacuum_device import FakeVacuum
 
@@ -77,11 +79,13 @@ class FakeSignIn:
     def __init__(self, cloud: FakeXiaomiCloud) -> None:
         self._cloud = cloud
         self.is_detached = False
+        self.timeouts: dict[str, float | None] = {}
 
     @asynccontextmanager
-    async def get(self, url: str, **_kwargs: Any):
+    async def get(self, url: str, *, timeout: aiohttp.ClientTimeout, **_kwargs: Any):  # noqa: ASYNC109
         purpose = _ENDPOINTS[urlsplit(url).path]
         self._cloud.requests[purpose] += 1
+        self.timeouts[purpose] = timeout.total
         # An answer never comes in the same step of the event loop.
         await asyncio.sleep(0)
         if purpose == "scan":
@@ -96,7 +100,8 @@ class FakeSignIn:
             body = failure or json.dumps(self._cloud.new_session())
             response.text = AsyncMock(return_value=f"&&&START&&&{body}")
         else:
-            response.cookies["serviceToken"] = self._cloud.service_token
+            token = self._cloud._service_token_of(urlsplit(url).query)
+            response.cookies["serviceToken"] = token
         yield response
 
     def detach(self) -> None:
@@ -129,6 +134,8 @@ class FakeXiaomiCloud:
         self.scanned = asyncio.Event()
         self.scanned.set()
         self.sign_in_sessions: list[FakeSignIn] = []
+        #: How long each request waits for an answer, in seconds.
+        self.timeouts: set[Any] = set()
         #: Sessions of requests that made a request and were not closed.
         self.open_sessions: set[requests.Session] = set()
 
@@ -155,7 +162,8 @@ class FakeXiaomiCloud:
             case "sign_in":
                 response = self._sign_in(kwargs["cookies"])
             case "service_token":
-                response = _response(200, "ok", {"serviceToken": self.service_token})
+                token = self._service_token_of(parts.query)
+                response = _response(200, "ok", {"serviceToken": token})
             case "qr_start":
                 response = _response(200, f"&&&START&&&{json.dumps(QR_START)}")
             case "qr_image":
@@ -180,8 +188,16 @@ class FakeXiaomiCloud:
             "ssecurity": self.ssecurity,
             "userId": int(self.user_id),
             "passToken": self.pass_token,
-            "location": "https://sts.api.io.mi.com/sts?d=wb&nonce=secret-nonce",
+            "location": (
+                "https://sts.api.io.mi.com/sts?d=wb&nonce=secret-nonce"
+                f"&login={self.sessions}"
+            ),
         }
+
+    def _service_token_of(self, query: str) -> str:
+        """Return the token of a login, which a later one does not change."""
+        login = parse_qs(query).get("login")
+        return f"service-token-{login[0]}" if login else self.service_token
 
     def _sign_in(self, cookies: dict[str, str]) -> requests.Response:
         accepted = cookies == {"userId": self.user_id, "passToken": self.pass_token}
@@ -236,20 +252,30 @@ class FakeXiaomiCloud:
         return {"code": 0, "result": {}}
 
 
-class SignInGate:
-    """Holds a sign-in in its thread until the test lets it go."""
+class RequestGate:
+    """Holds the answers to the requests of one purpose until the test lets them go."""
 
-    def __init__(self, server: FakeXiaomiCloud) -> None:
+    def __init__(self, server: FakeXiaomiCloud, purpose: str) -> None:
         self.is_reached = threading.Event()
-        self.is_open = threading.Event()
+        self._is_open = threading.Event()
+        self._purpose = purpose
         self._answer = server.answer
         server.answer = self._hold
 
+    def open(self) -> None:
+        self._is_open.set()
+
+    async def wait(self, hass) -> None:
+        """Wait until an answer is held."""
+        assert await hass.async_add_import_executor_job(self.is_reached.wait, 10)
+
     def _hold(self, url, **kwargs):
-        if "serviceLogin" in url:
-            self.is_reached.set()
-            self.is_open.wait(10)
-        return self._answer(url, **kwargs)
+        try:
+            return self._answer(url, **kwargs)
+        finally:
+            if _ENDPOINTS[urlsplit(url).path] == self._purpose:
+                self.is_reached.set()
+                self._is_open.wait(10)
 
 
 @contextmanager
@@ -258,6 +284,7 @@ def online(cloud: FakeXiaomiCloud) -> Generator[None]:
 
     def request(self, method, url, **kwargs):
         cloud.open_sessions.add(self)
+        cloud.timeouts.add(kwargs.get("timeout"))
         return cloud.answer(url, **kwargs)
 
     def close(self):

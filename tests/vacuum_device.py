@@ -1,6 +1,7 @@
 """A vacuum under the real library: only its UDP transport is replaced."""
 
 import copy
+import json
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
@@ -62,6 +63,15 @@ class FakeVacuum:
         if method == "action":
             return {"code": 0}
         return self.replies.get(method, ["ok"])
+
+    def raise_fault(self, code: int) -> None:
+        """Report a fault, or none with 0, where the model reports it."""
+        if "get_status" in self.replies:
+            self.replies["get_status"][0]["error_code"] = code
+        elif "fault_ids" in self.state:
+            self.state["fault_ids"] = json.dumps({"ts": 1794441000, "fault": [code]})
+        else:
+            self.state["fault"] = code
 
     def polls(self) -> list[Any]:
         return [
