@@ -100,12 +100,14 @@ async def async_setup_entry(
     )
     map_coordinator = None
     if cloud is not None:
+        map_store = XiaomiVacuumMapStore(hass, entry.entry_id)
+        entry.async_on_unload(map_store.async_flush)
         map_coordinator = XiaomiVacuumMapCoordinator(
             hass,
             entry,
             cloud=cloud,
             state_coordinator=coordinator,
-            store=XiaomiVacuumMapStore(hass, entry.entry_id),
+            store=map_store,
         )
         await map_coordinator.async_load_stored()
     entry.runtime_data = XiaomiVacuumData(
@@ -158,7 +160,8 @@ async def async_remove_entry(
     hass: HomeAssistant,
     entry: XiaomiVacuumConfigEntry,
 ) -> None:
-    """Withdraw what the entry told the user."""
+    """Withdraw what the entry told the user and delete what it stored."""
     async_delete_cannot_connect_issue(hass, entry)
     async_delete_unsupported_model_issue(hass, entry)
     async_delete_vacuum_not_in_account_issue(hass, entry)
+    await XiaomiVacuumMapStore(hass, entry.entry_id).async_remove()

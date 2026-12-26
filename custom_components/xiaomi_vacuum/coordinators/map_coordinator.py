@@ -126,7 +126,8 @@ class XiaomiVacuumMapCoordinator(DataUpdateCoordinator["VacuumMap | None"]):
             return self.data
         # Only after it was drawn, so a map that failed is tried again.
         self._last_raw = raw
-        await self._store.async_save(rendered)
+        if rendered != self.data:
+            self._store.async_schedule_save(rendered)
         return rendered
 
     def _render(self, raw: bytes, device: XiaomiCloudDevice) -> VacuumMap | None:

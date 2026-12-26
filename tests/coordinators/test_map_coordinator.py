@@ -90,7 +90,7 @@ def coordinator(hass, state_coordinator, cloud, renderer):
         MagicMock(),
         cloud=cloud,
         state_coordinator=state_coordinator,
-        store=MagicMock(async_save=AsyncMock()),
+        store=MagicMock(),
     )
     coordinator._renderer = renderer
     coordinator.data = OLD
@@ -131,6 +131,16 @@ async def test_without_the_vacuum_of_the_account_nothing_is_asked(coordinator, c
     cloud.device = None
     assert await coordinator._async_update_data() is OLD
     cloud.async_get_map_bytes.assert_not_called()
+
+
+async def test_a_map_is_stored_only_when_it_changed(coordinator, cloud):
+    save = coordinator._store.async_schedule_save
+    coordinator.data = await coordinator._async_update_data()
+    save.assert_called_once_with(DRAWN)
+    # The vacuum uploads it again with another date, and it looks the same.
+    cloud.async_get_map_bytes.return_value = b"BIN2"
+    assert await coordinator._async_update_data() == DRAWN
+    save.assert_called_once()
 
 
 async def test_a_map_that_is_not_there_keeps_the_last_one(coordinator, cloud):
