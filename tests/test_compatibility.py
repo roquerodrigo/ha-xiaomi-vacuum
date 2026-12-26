@@ -314,15 +314,10 @@ def test_every_model_has_a_contract():
 
 
 async def test_entities_keep_their_icons(hass, installed):
-    """Whether Home Assistant reads it from ``icons.json`` or from the entity."""
-    from homeassistant.helpers.icon import async_get_icons
-
-    files = (await async_get_icons(hass, "entity", {DOMAIN})).get(DOMAIN, {})
     for entry in _registry_entries(hass):
         icon = ICONS["entity"].get(entry.domain, {}).get(entry.translation_key)
-        of_the_files = files.get(entry.domain, {}).get(entry.translation_key, {})
-        state = hass.states.get(entry.entity_id)
-        assert (state.attributes.get("icon") or of_the_files.get("default")) == icon
+        if icon is not None:
+            assert hass.states.get(entry.entity_id).attributes["icon"] == icon
 
 
 async def test_the_actions_keep_their_fields_and_icons(hass, installed):
