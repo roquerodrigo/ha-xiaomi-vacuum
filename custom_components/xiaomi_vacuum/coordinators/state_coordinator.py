@@ -8,7 +8,11 @@ from typing import TYPE_CHECKING
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_call_later
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 
 from ..api import (
     XiaomiVacuumApiClientCommunicationError,
@@ -50,6 +54,9 @@ _FIRST_POLL_PATIENCE_SECONDS = 5
 class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
     """
     Poll the properties of one vacuum.
+
+    A failed poll makes the entities unavailable at once, with no grace period: a
+    vacuum that left the network is itself the news.
 
     ``device_info`` is the last identity the vacuum reported, checked by the first
     poll that it answers unless ``is_identified``. ``cloud`` is the account of the
@@ -137,9 +144,9 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
         except XiaomiVacuumApiClientCommunicationError as exception:
             # On the first failure: a powered-off robot is worth telling about.
             async_create_cannot_connect_issue(self.hass, self.config_entry)
-            raise _failed(exception) from exception
+            raise _failed(UpdateFailedUnreachable, exception) from exception
         except XiaomiVacuumApiClientError as exception:
-            raise _failed(exception) from exception
+            raise _failed(UpdateFailed, exception) from exception
         async_delete_cannot_connect_issue(self.hass, self.config_entry)
         if state.fault:
             state = replace(state, fault_text=self.known_fault_text(state.fault))
@@ -254,9 +261,11 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
         )
 
 
-def _failed(exception: XiaomiVacuumApiClientError) -> UpdateFailed:
+def _failed[Failure: UpdateFailed](
+    failure: type[Failure], exception: XiaomiVacuumApiClientError
+) -> Failure:
     """Return the failure of a poll with its reason, translated."""
-    return UpdateFailed(
+    return failure(
         translation_domain=DOMAIN,
         translation_key="update_failed",
         translation_placeholders={"error": str(exception)},

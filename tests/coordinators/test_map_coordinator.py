@@ -3,7 +3,10 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from homeassistant.helpers.update_coordinator import UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 from xiaomi_vacuum_sdk import (
     CoordinateSystem,
     MapDecryptError,
@@ -11,7 +14,10 @@ from xiaomi_vacuum_sdk import (
     RenderOptions,
 )
 
-from custom_components.xiaomi_vacuum.cloud import XiaomiCloudAuthError
+from custom_components.xiaomi_vacuum.cloud import (
+    XiaomiCloudAuthError,
+    XiaomiCloudConnectionError,
+)
 from custom_components.xiaomi_vacuum.coordinators import XiaomiVacuumMapCoordinator
 from custom_components.xiaomi_vacuum.models import (
     VacuumMap,
@@ -161,6 +167,12 @@ async def test_a_map_that_failed_is_drawn_in_the_next_poll(coordinator, renderer
     assert raised.value.translation_key == "map_update_failed"
     renderer.render_map.side_effect = None
     assert await coordinator._async_update_data() == DRAWN
+
+
+async def test_a_cloud_that_is_down_is_not_an_error(coordinator, cloud):
+    cloud.async_get_map_bytes.side_effect = XiaomiCloudConnectionError("down")
+    with pytest.raises(UpdateFailedUnreachable):
+        await coordinator._async_update_data()
 
 
 async def test_a_lost_session_asks_for_a_sign_in_and_keeps_the_map(

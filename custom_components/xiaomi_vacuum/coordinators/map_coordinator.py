@@ -4,10 +4,14 @@ from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from homeassistant.core import callback
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 from xiaomi_vacuum_sdk import MapRenderer, RenderOptions
 
-from ..cloud import XiaomiCloudAuthError
+from ..cloud import XiaomiCloudAuthError, XiaomiCloudConnectionError
 from ..const import DOMAIN, LOGGER
 from ..models import MapCalibration, MapRoom, VacuumMap
 from ..spec import CleaningJobSignal
@@ -116,7 +120,9 @@ class XiaomiVacuumMapCoordinator(DataUpdateCoordinator["VacuumMap | None"]):
             self.config_entry.async_start_reauth(self.hass)
             return self.data
         except Exception as exception:
-            raise UpdateFailed(
+            is_unreachable = isinstance(exception, XiaomiCloudConnectionError)
+            failure = UpdateFailedUnreachable if is_unreachable else UpdateFailed
+            raise failure(
                 translation_domain=DOMAIN,
                 translation_key="map_update_failed",
                 translation_placeholders={"error": str(exception)},
