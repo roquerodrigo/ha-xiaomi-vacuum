@@ -6,7 +6,7 @@ import threading
 from unittest.mock import patch
 
 import pytest
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant.common import async_capture_events, async_fire_time_changed
@@ -333,17 +333,16 @@ async def test_a_vacuum_never_found_is_looked_up_until_the_cloud_answers(
     assert hass.states.get("image.x20_plus_map").state != "unavailable"
 
 
-async def test_nothing_is_looked_up_after_the_unload(
-    hass, start, vacuum, cloud, freezer
-):
-    cloud.failures["homes"] = 500
-    entry = await start(installed_entry(vacuum, without=("cloud_device",)))
+async def test_nothing_is_left_to_happen_after_the_unload(hass, start, vacuum):
+    entry = await start(installed_entry(vacuum))
+    coordinator = entry.runtime_data.coordinator
+    coordinator.async_schedule_read()
     await hass.config_entries.async_unload(entry.entry_id)
-    cloud.requests.clear()
-    freezer.tick(61)
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done(wait_background_tasks=True)
-    assert not cloud.requests
+    assert not coordinator._listeners
+    assert coordinator._cancel_read is None
+    # Such as for a command that ends later than the entry.
+    coordinator.async_schedule_read()
+    assert coordinator._cancel_read is None
 
 
 async def test_a_new_firmware_reaches_the_device(hass, start, vacuum):
@@ -442,3 +441,30 @@ async def test_a_reload_waits_for_a_session_that_is_being_renewed(
     assert cloud.sign_ins == 1
     assert entry.data["cloud_pass_token"] == cloud.pass_token
     assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+
+
+async def test_the_unload_itself_waits_for_the_renewal(hass, start, vacuum, cloud):
+    """What Home Assistant does afterwards is given up after ten seconds."""
+    entry = await start(installed_entry(vacuum))
+    cloud.expire_service_token()
+    gate = RequestGate(cloud, "sign_in")
+    poll = hass.async_create_background_task(
+        entry.runtime_data.map_coordinator.async_refresh(), "poll"
+    )
+    await gate.wait(hass)
+    stored = []
+    process_on_unload = ConfigEntry._async_process_on_unload
+
+    async def note_what_is_stored(self, hass):
+        stored.append(self.data["cloud_pass_token"])
+        await process_on_unload(self, hass)
+
+    with patch.object(ConfigEntry, "_async_process_on_unload", note_what_is_stored):
+        unload = hass.async_create_task(
+            hass.config_entries.async_unload(entry.entry_id)
+        )
+        await asyncio.sleep(0.05)
+        gate.open()
+        await unload
+    await poll
+    assert stored == [cloud.pass_token]
