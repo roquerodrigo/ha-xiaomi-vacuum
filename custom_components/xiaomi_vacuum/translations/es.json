@@ -45,7 +45,8 @@
             "waiting_for_scan": "![QR]({qr_image})\n\n**No escanees este código con la app Mi Home, porque no lo reconocerá.** Apunta al código con la cámara normal del móvil (o con cualquier app para leer códigos QR) y abre el enlace: te llevará a la página de inicio de sesión de Xiaomi. Si el código se lee mal, amplía la página en el navegador. El cuadro de diálogo avanzará automáticamente cuando termines de iniciar sesión en el móvil."
         },
         "error": {
-            "qr_not_scanned": "No se escaneó el QR a tiempo. Se muestra un código nuevo: inténtalo de nuevo."
+            "qr_not_scanned": "No se escaneó el QR a tiempo. Se muestra un código nuevo: inténtalo de nuevo.",
+            "qr_not_started": "Xiaomi no ha proporcionado ningún código QR. Comprueba la conexión a internet y vuelve a intentarlo."
         },
         "abort": {
             "already_configured": "Este robot aspirador ya está configurado.",
