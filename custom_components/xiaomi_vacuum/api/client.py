@@ -94,6 +94,11 @@ class XiaomiVacuumApiClient:
         except MiotError as exception:
             msg = f"Device error: {exception}"
             raise XiaomiVacuumApiClientCommunicationError(msg) from exception
+        except OSError as exception:
+            # The library lets the errors of the socket through, such as the one
+            # of a network that is not up yet while Home Assistant starts.
+            msg = f"Failed to reach the vacuum: {exception.strerror or exception}"
+            raise XiaomiVacuumApiClientCommunicationError(msg) from exception
         except Exception as exception:  # pylint: disable=broad-except
             msg = f"Unexpected error: {exception}"
             raise XiaomiVacuumApiClientError(msg) from exception
