@@ -24,7 +24,7 @@ from tests.xiaomi_cloud import (
     SSECURITY,
     USER_ID,
     FakeXiaomiCloud,
-    SignInGate,
+    RequestGate,
     fault_message,
     online,
 )
@@ -491,9 +491,9 @@ async def test_a_renewal_whose_caller_was_cancelled_is_stored(
 ):
     """The login was spent, so losing the new one would cost a QR code."""
     server.expire_service_token()
-    gate = SignInGate(server)
+    gate = RequestGate(server, "sign_in")
     call = hass.async_create_task(cloud.async_list_devices())
-    await hass.async_add_import_executor_job(gate.is_reached.wait, 10)
+    await gate.wait(hass)
     call.cancel()
     await asyncio.gather(call, return_exceptions=True)
     assert call.cancelled()
@@ -501,7 +501,7 @@ async def test_a_renewal_whose_caller_was_cancelled_is_stored(
     closing = hass.async_create_task(cloud.async_close())
     await asyncio.sleep(0.05)
     assert not closing.done()
-    gate.is_open.set()
+    gate.open()
     await closing
     assert [tokens.pass_token for tokens in stored] == [server.pass_token]
     assert server.sign_ins == 1
