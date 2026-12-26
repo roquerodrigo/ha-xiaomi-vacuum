@@ -18,7 +18,7 @@ from custom_components.xiaomi_vacuum.const import DOMAIN
 from custom_components.xiaomi_vacuum.coordinators import state_coordinator
 
 from .conftest import b64_name, build_dreame_map
-from .installation import ENTRY_ID, installed_entry
+from .installation import ENTRY_ID, MAP_KEY, installed_entry
 from .vacuum_device import FakeVacuum, connected
 from .xiaomi_cloud import FakeXiaomiCloud, fault_message, online
 
@@ -386,3 +386,20 @@ async def test_a_vacuum_of_another_model_loads_with_its_own_entities(
     assert entry.state is ConfigEntryState.LOADED
     assert entry.runtime_data.coordinator.spec.model == vacuum.model
     assert hass.states.get("vacuum.x20_plus").state == "docked"
+
+
+async def test_the_map_of_an_entry_is_kept_and_leaves_with_it(
+    hass, start, vacuum, hass_storage
+):
+    entry = await start(installed_entry(vacuum))
+    assert MAP_KEY not in hass_storage
+    await hass.config_entries.async_unload(entry.entry_id)
+    assert hass_storage[MAP_KEY]["data"]["rooms"] == [
+        {"id": "1", "name": "Living room"}
+    ]
+
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert MAP_KEY not in hass_storage
