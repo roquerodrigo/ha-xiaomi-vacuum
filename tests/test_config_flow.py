@@ -113,13 +113,17 @@ async def test_the_qr_code_is_shown_until_it_is_scanned(hass, cloud):
     assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
-@pytest.mark.parametrize("purpose", ["scan"])
-async def test_a_code_that_was_not_scanned_can_be_shown_again(hass, cloud, purpose):
+@pytest.mark.parametrize(
+    ("purpose", "error"), [("qr_start", "qr_not_started"), ("scan", "qr_not_scanned")]
+)
+async def test_a_code_that_failed_can_be_asked_again(hass, cloud, purpose, error):
     cloud.failures[purpose] = 500
     result = await _add(hass)
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "qr_failed"
-    assert result["errors"] == {"base": "qr_not_scanned"}
+    assert result["errors"] == {"base": error}
+    # Each code is asked by a person, never by a loop.
+    assert cloud.requests["qr_start"] == 1
 
     cloud.failures.clear()
     result = await _answer(hass, result)

@@ -45,7 +45,8 @@
             "waiting_for_scan": "![QR]({qr_image})\n\n**Nemojte skenirati ovaj kod aplikacijom Mi Home — ona ga neće prepoznati.** Usmerite običnu kameru telefona (ili bilo koju aplikaciju za skeniranje QR kodova) prema kodu i otvorite vezu: to vas vodi na Xiaomi stranicu za prijavu. Ako se kod teško čita, zumirajte stranicu pretraživača. Dijalog će automatski nastaviti dalje kada završite prijavu na telefonu."
         },
         "error": {
-            "qr_not_scanned": "QR kod nije skeniran na vreme. Prikazan je novi kod — pokušajte ponovo."
+            "qr_not_scanned": "QR kod nije skeniran na vreme. Prikazan je novi kod — pokušajte ponovo.",
+            "qr_not_started": "Xiaomi nije dao QR kod. Proverite internet vezu i pokušajte ponovo."
         },
         "abort": {
             "already_configured": "Ovaj usisivač je već konfigurisan.",

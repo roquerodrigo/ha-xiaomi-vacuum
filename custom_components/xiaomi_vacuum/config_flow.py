@@ -176,7 +176,10 @@ class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         if self._qr_task is None:
             await self._refresh_qr()
             if self._cloud is None or self._qr_lp_url is None:
-                return self.async_show_progress_done(next_step_id="qr_failed")
+                # A form, and not the end of a progress that never began: Home
+                # Assistant would call the next step with the input of this one,
+                # which would ask for another code at once, and so on.
+                return self._show_qr_failed("qr_not_started")
             self._qr_task = self.hass.async_create_task(
                 self._cloud.async_qr_login(
                     self._qr_lp_url, wait_seconds=self._qr_timeout
@@ -209,10 +212,13 @@ class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         """Show retry form after a QR timeout / scan failure."""
         if user_input is not None:
             return await self.async_step_qr()
+        return self._show_qr_failed("qr_not_scanned")
+
+    def _show_qr_failed(self, error: str) -> config_entries.ConfigFlowResult:
         return self.async_show_form(
             step_id="qr_failed",
             data_schema=probatio.Schema({}),
-            errors={"base": "qr_not_scanned"},
+            errors={"base": error},
         )
 
     async def async_step_discover(

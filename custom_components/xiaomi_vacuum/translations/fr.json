@@ -45,7 +45,8 @@
             "waiting_for_scan": "![QR]({qr_image})\n\n**Ne scannez pas ce code avec l'application Mi Home : elle ne le reconnaîtra pas.** Visez le code avec l'appareil photo habituel de votre téléphone (ou une application de lecture de codes QR) et ouvrez le lien : il mène à la page de connexion Xiaomi. Si le code est difficile à lire, agrandissez la page du navigateur. La fenêtre passe automatiquement à l'étape suivante une fois la connexion terminée sur le téléphone."
         },
         "error": {
-            "qr_not_scanned": "Le code QR n'a pas été scanné à temps. Un nouveau code est affiché, réessayez."
+            "qr_not_scanned": "Le code QR n'a pas été scanné à temps. Un nouveau code est affiché, réessayez.",
+            "qr_not_started": "Xiaomi n'a pas fourni de code QR. Vérifiez la connexion à Internet, puis réessayez."
         },
         "abort": {
             "already_configured": "Cet aspirateur est déjà configuré.",

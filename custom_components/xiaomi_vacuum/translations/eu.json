@@ -45,7 +45,8 @@
             "waiting_for_scan": "![QR]({qr_image})\n\n**Ez eskaneatu kode hau Mi Home aplikazioarekin — ez du ezagutuko.** Zuzendu telefonoaren kamera arrunta (edo QR kodeak irakurtzeko edozein aplikazio) kodera eta ireki esteka: Xiaomiren saioa hasteko orrira eramango zaitu. Kodea irakurtzen zaila bada, handitu orria nabigatzailean. Elkarrizketa-koadroa automatikoki aurreratuko da telefonoan saioa hasten amaitzen duzunean."
         },
         "error": {
-            "qr_not_scanned": "QR kodea ez da garaiz eskaneatu. Kode berri bat erakusten da — saiatu berriro."
+            "qr_not_scanned": "QR kodea ez da garaiz eskaneatu. Kode berri bat erakusten da — saiatu berriro.",
+            "qr_not_started": "Xiaomik ez du QR koderik eman. Egiaztatu Interneteko konexioa eta saiatu berriro."
         },
         "abort": {
             "already_configured": "Xurgagailu hau konfiguratuta dago jada.",
