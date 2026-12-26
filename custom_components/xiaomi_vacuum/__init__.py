@@ -13,13 +13,12 @@ from .account import (
     stored_cloud_device,
     stored_cloud_session,
 )
-from .api import XiaomiVacuumApiClient, XiaomiVacuumApiClientCommunicationError
+from .api import XiaomiVacuumApiClient, XiaomiVacuumApiClientError
 from .cloud import XiaomiCloud, XiaomiCloudConnectionError, XiaomiCloudError
 from .const import DOMAIN, LOGGER
 from .coordinators import XiaomiVacuumMapCoordinator, XiaomiVacuumStateCoordinator
 from .identity import async_store_device_info, stored_device_info
 from .issues import (
-    async_create_cannot_connect_issue,
     async_create_unsupported_model_issue,
     async_delete_cannot_connect_issue,
     async_delete_unsupported_model_issue,
@@ -78,13 +77,12 @@ async def async_setup_entry(
         config["token"],
         get_spec(stored_info.model if stored_info else DEFAULT_MODEL),
     )
-    is_offline = False
     try:
         try:
             info = await probe.async_get_info()
         finally:
             await probe.async_close()
-    except XiaomiVacuumApiClientCommunicationError as exception:
+    except XiaomiVacuumApiClientError as exception:
         if stored_info is None:
             # First setup ever: there is nothing to create the entities from.
             raise ConfigEntryNotReady(
@@ -93,11 +91,10 @@ async def async_setup_entry(
                 translation_placeholders={"error": str(exception)},
             ) from exception
         LOGGER.warning(
-            "Vacuum unreachable at setup; continuing with cached device info: %s",
+            "No identity from the vacuum; continuing with the last one: %s",
             exception,
         )
         info = stored_info
-        is_offline = True
     else:
         async_store_device_info(hass, entry, info)
     if info.model and info.model not in SUPPORTED_MODELS:
@@ -124,8 +121,7 @@ async def async_setup_entry(
     entry.runtime_data = XiaomiVacuumData(
         client=client, coordinator=coordinator, map_coordinator=map_coordinator
     )
-    if is_offline:
-        async_create_cannot_connect_issue(hass, entry)
+    if info is stored_info:
         # Tolerant refresh: entities are created and marked unavailable by the
         # coordinator instead of holding the whole entry in SETUP_RETRY.
         await coordinator.async_refresh()
