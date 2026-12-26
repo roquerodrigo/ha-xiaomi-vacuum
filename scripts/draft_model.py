@@ -496,8 +496,6 @@ def render(model: str, result: Draft) -> str:
         f"Source: ``{result.urn}``.",
         '"""',
         "",
-        "from __future__ import annotations",
-        "",
         "from typing import TYPE_CHECKING",
         "",
         *(["from .map_format import DreameMapFormat"] if dreame else []),
