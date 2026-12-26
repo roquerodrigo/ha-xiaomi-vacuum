@@ -25,7 +25,7 @@ exit cleanly. `uv run pytest` (with the 90 % coverage gate) follows.
   |---|---|
   | `account/` | what an entry stores of its Xiaomi account (the session and the vacuum in it) and the background lookup |
   | `api/` | `client.py` (the local client), `parsers/` (what the vacuum answers to model) and `exceptions/` |
-  | `cloud/` | `client.py` (asynchronous, owns the renewal of the session), `connector.py` (the requests, in a thread), `encryption.py`, `redaction.py`, `parsers/`, `responses/` and `exceptions/` |
+  | `cloud/` | `client.py` (asynchronous, owns the renewal of the session), `connector.py` (the requests, in a thread), `fault_texts.py`, `encryption.py`, `redaction.py`, `parsers/`, `responses/` and `exceptions/` |
   | `coordinators/` | one coordinator per file, and `command.py`, which every entity and action sends its commands through |
   | `entities/` | the base entity |
   | `flows/` | one form schema per file |

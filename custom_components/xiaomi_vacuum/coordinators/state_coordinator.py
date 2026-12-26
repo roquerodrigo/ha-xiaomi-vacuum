@@ -196,7 +196,9 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
             return
         if state.fault:
             self._last_fault = state.fault
-        code = self._last_fault
+        # A sensor keeps the last fault, whose text may come after the recovery.
+        keeps_last = EntityKey.LAST_FAULT_SENSOR in self.spec.entities
+        code = self._last_fault if keeps_last else state.fault
         if self.cloud is None or not code or self.known_fault_text(code):
             self._announce_fault()
         elif self._fault_text_task is None or self._fault_text_task.done():
