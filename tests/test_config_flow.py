@@ -1,6 +1,7 @@
 """The flows, against a Xiaomi account and vacuums that answer like the real ones."""
 
 import asyncio
+from unittest.mock import patch
 
 import pytest
 import requests
@@ -9,7 +10,9 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from homeassistant.loader import async_get_dhcp
 from xiaomi_vacuum_sdk import MiotConnectionError, MiotDeviceError
+from xiaomi_vacuum_sdk.miot.transport import MiotTransport
 
+from custom_components.xiaomi_vacuum import config_flow
 from custom_components.xiaomi_vacuum.const import DOMAIN
 
 from .installation import installed_entry
@@ -477,11 +480,60 @@ async def test_a_vacuum_with_a_new_address_is_followed(hass, loaded_entry, vacuu
     assert hass.states.get("vacuum.vacuum").state == "docked"
 
 
+@pytest.mark.parametrize("known_by", ["device info", "unique id"])
+async def test_either_mac_tells_whose_entry_it_is(hass, loaded_entry, vacuum, known_by):
+    """The unique id is a device id when the account gave no MAC address."""
+    if known_by == "device info":
+        hass.config_entries.async_update_entry(loaded_entry, unique_id="did-1")
+    else:
+        info = {**loaded_entry.data["device_info"], "mac_address": None}
+        hass.config_entries.async_update_entry(
+            loaded_entry, data={**loaded_entry.data, "device_info": info}
+        )
+    vacuum.host = "192.0.2.88"
+    await _find(hass, vacuum.mac, "192.0.2.88")
+    assert loaded_entry.data["host"] == "192.0.2.88"
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_an_address_where_the_vacuum_does_not_answer_is_not_followed(
+    hass, loaded_entry, vacuum
+):
+    coordinator = loaded_entry.runtime_data.coordinator
+    result = await _find(hass, vacuum.mac, "192.0.2.88")
+    assert result["reason"] == "local_unreachable"
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert loaded_entry.data["host"] == vacuum.host
+    assert loaded_entry.runtime_data.coordinator is coordinator
+    assert hass.states.get("vacuum.vacuum").state == "docked"
+
+
+async def test_a_new_address_is_not_waited_for_for_long(hass, loaded_entry, vacuum):
+    """The library gives up after most of a minute."""
+
+    async def never_answer(_self, _method, _params):
+        await asyncio.Event().wait()
+
+    host = vacuum.host
+    with (
+        patch.object(config_flow, "_NEW_ADDRESS_PATIENCE_SECONDS", 0.05),
+        patch.object(MiotTransport, "request", never_answer),
+    ):
+        async with asyncio.timeout(5):
+            result = await _find(hass, vacuum.mac, "192.0.2.88")
+    assert result["reason"] == "local_unreachable"
+    assert loaded_entry.data["host"] == host
+    # Less than what the library takes, and enough for it to greet the vacuum twice.
+    assert 10 < config_flow._NEW_ADDRESS_PATIENCE_SECONDS < 20
+
+
 async def test_a_vacuum_at_the_same_address_is_left_alone(
     hass, loaded_entry, vacuum, cloud
 ):
     coordinator = loaded_entry.runtime_data.coordinator
+    vacuum.requests.clear()
     await _find(hass, vacuum.mac, vacuum.host)
+    assert not vacuum.requests
     await hass.async_block_till_done(wait_background_tasks=True)
     assert loaded_entry.runtime_data.coordinator is coordinator
     assert not cloud.requests

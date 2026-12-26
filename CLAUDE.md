@@ -102,7 +102,8 @@ here.
     of the same session would spend its login twice.
   - *DHCP* (`registered_devices` in the manifest): Home Assistant watches the
     addresses of the devices of its registry and tells this flow when one changes. The
-    MAC address says whose entry it is, and nothing is asked to the vacuum.
+    MAC address says whose entry it is, and the entry only moves to an address where
+    the vacuum answers within 15 seconds.
 - **`issues/`** — `cannot_connect` when the vacuum does not answer,
   `unsupported_model` when it reports a model with no `ModelSpec`, which falls back to
   the default spec so local control keeps working, `vacuum_not_in_account` and

@@ -156,7 +156,7 @@ Home Assistant then gets the vacuum's local address and token from your
 account, checks that it can reach the vacuum and adds it.
 
 If the router gives the vacuum another address, Home Assistant follows it by
-itself in most networks. If it does not, or to change something later, open the
+itself in most networks, once the vacuum answers there. If it does not, or to change something later, open the
 integration and select **Reconfigure**. It looks for the vacuum in your account
 again and stores its current address, name and region.
 
