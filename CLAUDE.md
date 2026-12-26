@@ -89,9 +89,8 @@ here.
   - *Reauth* signs in again. An account other than the stored one is accepted only
     when it lists the vacuum; the form says so otherwise.
   - *Reconfigure* finds the vacuum again, for a new address, token or region, reusing
-    the stored session, or signs in with another account. A session it renews is
-    stored and handed to the running entry even when the flow fails, because the
-    renewal spent the login the entry had.
+    the client of the running entry, or signs in with another account. A second client
+    of the same session would spend its login twice.
   - *DHCP* (`registered_devices` in the manifest): Home Assistant watches the
     addresses of the devices of its registry and tells this flow when one changes. The
     MAC address says whose entry it is, and nothing is asked to the vacuum.
@@ -130,6 +129,8 @@ less of the cloud, never more**.
 - **The map** has two endpoints, and which one works depends on the model. The last one
   that did goes first.
 
+- **A sign-in wins over a renewal.** A renewed session is stored only while the entry
+  still has the one it replaces, and a client that is closed never asks for a sign-in.
 ## Generic vs model-specific
 
 Most contributions come from someone who owns one model and fixes or extends

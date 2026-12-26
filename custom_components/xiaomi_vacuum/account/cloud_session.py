@@ -1,6 +1,6 @@
 """The session of the account, stored so that nobody signs in at each start."""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from homeassistant.core import callback
 
@@ -10,6 +10,7 @@ from ..const import (
     CONF_CLOUD_SERVICE_TOKEN,
     CONF_CLOUD_SSECURITY,
     CONF_CLOUD_USER_ID,
+    LOGGER,
 )
 from ..models import CloudSessionTokens
 
@@ -51,9 +52,20 @@ def cloud_session_data(tokens: CloudSessionTokens) -> dict[str, str | None]:
 
 @callback
 def async_store_cloud_session(
-    hass: HomeAssistant, entry: XiaomiVacuumConfigEntry, tokens: CloudSessionTokens
+    hass: HomeAssistant,
+    entry: XiaomiVacuumConfigEntry,
+    replaced: CloudSessionTokens,
+    renewed: CloudSessionTokens,
 ) -> None:
-    """Store a renewed session, whose old tokens no longer work."""
+    """
+    Store a renewed session, whose old tokens no longer work.
+
+    Somebody may have signed in during the renewal, maybe with another account. The
+    entry has the session of that sign-in then, and keeps it.
+    """
+    if stored_cloud_session(cast("XiaomiVacuumConfigData", entry.data)) != replaced:
+        LOGGER.debug("The entry has a newer session than the renewed one")
+        return
     hass.config_entries.async_update_entry(
-        entry, data={**entry.data, **cloud_session_data(tokens)}
+        entry, data={**entry.data, **cloud_session_data(renewed)}
     )

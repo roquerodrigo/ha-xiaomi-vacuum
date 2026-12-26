@@ -1,5 +1,7 @@
 """The flows, against a Xiaomi account and vacuums that answer like the real ones."""
 
+import asyncio
+
 import pytest
 import requests
 from homeassistant.config_entries import SOURCE_DHCP, SOURCE_USER, ConfigEntryState
@@ -12,7 +14,7 @@ from custom_components.xiaomi_vacuum.const import DOMAIN
 
 from .installation import installed_entry
 from .vacuum_device import FakeVacuum, connected
-from .xiaomi_cloud import USER_ID, FakeXiaomiCloud, online
+from .xiaomi_cloud import USER_ID, FakeXiaomiCloud, RequestGate, online
 
 OFFLINE = MiotConnectionError("no response")
 
@@ -62,6 +64,19 @@ async def _answer(hass, result, user_input=None):
         result = await hass.config_entries.flow.async_configure(result["flow_id"])
     await hass.async_block_till_done(wait_background_tasks=True)
     return result
+
+
+def _list_without_mac(vacuum) -> str:
+    """Make the account list a vacuum without its MAC address, which it still tells."""
+    mac, vacuum.mac = vacuum.mac, None
+    answer = vacuum.answer
+
+    def with_its_mac(transport, method, params):
+        reply = answer(transport, method, params)
+        return {**reply, "mac": mac} if method == "miIO.info" else reply
+
+    vacuum.answer = with_its_mac
+    return mac
 
 
 async def _start(hass):
@@ -191,14 +206,7 @@ async def test_a_vacuum_is_not_added_twice(hass, loaded_entry):
 
 async def test_the_mac_of_the_vacuum_is_its_identity(hass, cloud, vacuum):
     """The account may list it without one, or with another."""
-    mac, vacuum.mac = vacuum.mac, None
-    answer = vacuum.answer
-
-    def with_its_mac(transport, method, params):
-        reply = answer(transport, method, params)
-        return {**reply, "mac": mac} if method == "miIO.info" else reply
-
-    vacuum.answer = with_its_mac
+    mac = _list_without_mac(vacuum)
     result = await _add(hass)
     assert result["result"].unique_id == mac
 
@@ -337,14 +345,7 @@ async def test_reconfigure_finds_the_vacuum_among_several(
 async def test_reconfigure_a_vacuum_the_account_lists_without_its_mac(
     hass, loaded_entry, cloud, vacuum
 ):
-    mac, vacuum.mac = vacuum.mac, None
-    answer = vacuum.answer
-
-    def with_its_mac(transport, method, params):
-        reply = answer(transport, method, params)
-        return {**reply, "mac": mac} if method == "miIO.info" else reply
-
-    vacuum.answer = with_its_mac
+    _list_without_mac(vacuum)
     result = await loaded_entry.start_reconfigure_flow(hass)
     result = await _answer(hass, result, {"cloud_country": "de"})
     assert result["reason"] == "reconfigure_successful"
@@ -362,8 +363,97 @@ async def test_the_session_a_flow_renewed_outlives_the_flow(
     assert cloud.sign_ins == 1
     assert loaded_entry.data["cloud_pass_token"] == cloud.pass_token
 
-    await loaded_entry.runtime_data.coordinator.cloud.async_list_devices()
+    # The entry goes on with it, and its client outlives the flow too.
+    client = loaded_entry.runtime_data.coordinator.cloud
+    await client.async_list_devices()
     assert cloud.sign_ins == 1
+    cloud.expire_service_token()
+    await client.async_list_devices()
+    assert cloud.sign_ins == 2
+
+
+@pytest.fixture
+async def renewal(hass, loaded_entry, vacuum, cloud):
+    """A renewal of the session of the entry, whose answer is on its way."""
+    cloud.expire_service_token()
+
+    async def begin():
+        gate = RequestGate(cloud, "sign_in")
+        # Whose text is asked to the account.
+        vacuum.raise_fault(68)
+        await loaded_entry.runtime_data.coordinator.async_refresh()
+        await gate.wait(hass)
+        return gate
+
+    return begin
+
+
+async def test_reconfigure_during_a_renewal_shares_its_session(
+    hass, loaded_entry, cloud, renewal
+):
+    gate = await renewal()
+    flow = await loaded_entry.start_reconfigure_flow(hass)
+    answer = hass.async_create_task(_answer(hass, flow, {"cloud_country": "de"}))
+    await asyncio.sleep(0.05)
+    gate.open()
+    assert (await answer)["reason"] == "reconfigure_successful"
+    assert cloud.sign_ins == 1
+    assert not cloud.requests["qr_start"]
+    assert loaded_entry.data["cloud_pass_token"] == cloud.pass_token
+    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+
+
+@pytest.mark.parametrize("is_refused", [False, True], ids=["renewed", "refused"])
+async def test_a_sign_in_outlives_the_renewal_of_the_session_it_replaces(
+    hass, loaded_entry, cloud, renewal, is_refused
+):
+    """The unload waits for that renewal, which ends after the new session is stored."""
+    if is_refused:
+        cloud.pass_token = "replaced"
+    gate = await renewal()
+    cloud.user_id = "1000000002"
+    flow = await loaded_entry.start_reconfigure_flow(hass)
+    flow = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"cloud_country": "de", "sign_in": True}
+    )
+    # Waiting for Home Assistant to have nothing to do would wait for the renewal.
+    async with asyncio.timeout(5):
+        while flow["type"] is FlowResultType.SHOW_PROGRESS:
+            await asyncio.sleep(0.01)
+            flow = await hass.config_entries.flow.async_configure(flow["flow_id"])
+    assert flow["reason"] == "reconfigure_successful"
+    await asyncio.sleep(0.05)
+    gate.open()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert loaded_entry.state is ConfigEntryState.LOADED
+    assert loaded_entry.data["cloud_user_id"] == "1000000002"
+    assert loaded_entry.data["cloud_pass_token"] == cloud.pass_token
+    assert loaded_entry.data["cloud_service_token"] == cloud.service_token
+    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert cloud.sign_ins == 1
+
+
+async def test_the_scan_is_waited_for_as_long_as_the_code_lives(hass, cloud):
+    await _add(hass)
+    (sign_in,) = cloud.sign_in_sessions
+    # The minute the account server told, and what its answer takes to arrive.
+    assert sign_in.timeouts["scan"] == 75
+
+
+async def test_reconfigure_finds_the_vacuum_by_a_token_in_any_case(
+    hass, loaded_entry, cloud, vacuum, other_vacuum
+):
+    hass.config_entries.async_update_entry(
+        loaded_entry, data={**loaded_entry.data, "token": "ab" * 16}
+    )
+    cloud.vacuums.insert(0, other_vacuum)
+    cloud.tokens[vacuum.device_id] = "AB" * 16
+    mac = _list_without_mac(vacuum)
+    result = await loaded_entry.start_reconfigure_flow(hass)
+    result = await _answer(hass, result, {"cloud_country": "de"})
+    assert result["reason"] == "reconfigure_successful"
+    assert loaded_entry.data["host"] == vacuum.host
+    assert loaded_entry.unique_id == mac
 
 
 async def _find(hass, mac: str, address: str):

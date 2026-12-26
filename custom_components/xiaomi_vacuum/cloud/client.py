@@ -38,8 +38,8 @@ class XiaomiCloud:
     """
     The Xiaomi account of a vacuum, whose requests run in the executor.
 
-    ``on_session_refreshed`` receives the new tokens when the session was renewed
-    without anybody signing in, for the caller to store them.
+    ``on_session_refreshed`` receives the tokens of a session that was renewed without
+    anybody signing in, after the ones it replaces, for the caller to store them.
     """
 
     def __init__(
@@ -47,7 +47,9 @@ class XiaomiCloud:
         hass: HomeAssistant,
         country: str,
         tokens: CloudSessionTokens | None = None,
-        on_session_refreshed: Callable[[CloudSessionTokens], None] | None = None,
+        on_session_refreshed: (
+            Callable[[CloudSessionTokens, CloudSessionTokens], None] | None
+        ) = None,
     ) -> None:
         """Start with a stored session, or with none; nothing is requested yet."""
         self._hass = hass
@@ -71,13 +73,6 @@ class XiaomiCloud:
     def tokens(self) -> CloudSessionTokens | None:
         """The session in use, or ``None`` before a sign-in."""
         return self._connector.tokens
-
-    def adopt_tokens(self, tokens: CloudSessionTokens) -> None:
-        """Use a session that another client of the same account renewed."""
-        self._connector.adopt_tokens(tokens)
-        self._is_login_refused = False
-        self._failed_renewals = 0
-        self._next_renewal_at = 0.0
 
     async def async_close(self) -> None:
         """
@@ -165,10 +160,12 @@ class XiaomiCloud:
         self._device = device
         LOGGER.debug("Vacuum of the Xiaomi account: model=%s", device.model)
 
-    async def async_list_devices(self) -> list[XiaomiCloudDevice]:
-        """Enumerate every device in the account."""
+    async def async_list_devices(
+        self, country: str | None = None
+    ) -> list[XiaomiCloudDevice]:
+        """Enumerate every device in the account, in its region or in another."""
         return await self._run(
-            lambda: list(self._connector.iter_devices(self._country))
+            lambda: list(self._connector.iter_devices(country or self._country))
         )
 
     async def async_get_map_bytes(self, map_obj_name: str) -> bytes | None:
@@ -252,6 +249,18 @@ class XiaomiCloud:
         self, func: Callable[P, T], *args: P.args, **kwargs: P.kwargs
     ) -> T:
         """Run a connector call; on a rejected session, renew it once and retry."""
+        try:
+            return await self._run_renewing(func, *args, **kwargs)
+        except XiaomiCloudAuthError as exception:
+            if not self._is_closed:
+                raise
+            # Whoever comes next may have another session, and finds out by itself.
+            msg = f"The connection to the Xiaomi cloud was closed: {exception}"
+            raise XiaomiCloudConnectionError(msg) from exception
+
+    async def _run_renewing[T, **P](
+        self, func: Callable[P, T], *args: P.args, **kwargs: P.kwargs
+    ) -> T:
         stale_tokens = self._connector.tokens
         try:
             return await self._run_once(func, *args, **kwargs)
@@ -311,7 +320,7 @@ class XiaomiCloud:
             # A renewal that failed halfway may have spent the pass token.
             renewed = self._connector.tokens
             if self._on_session_refreshed and renewed and renewed != tokens:
-                self._on_session_refreshed(renewed)
+                self._on_session_refreshed(tokens, renewed)
         LOGGER.info("Xiaomi cloud session expired; renewed it without a sign-in")
 
     def _pause_renewals(self) -> None:

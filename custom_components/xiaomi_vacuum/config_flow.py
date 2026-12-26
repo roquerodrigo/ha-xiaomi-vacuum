@@ -14,11 +14,7 @@ from homeassistant.config_entries import (
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import format_mac
 
-from .account import (
-    async_store_cloud_session,
-    cloud_session_data,
-    stored_cloud_session,
-)
+from .account import async_create_cloud, cloud_session_data
 from .api import (
     XiaomiVacuumApiClient,
     XiaomiVacuumApiClientCommunicationError,
@@ -49,12 +45,10 @@ if TYPE_CHECKING:
     import asyncio
     from collections.abc import Mapping
 
-    from homeassistant.core import HomeAssistant
     from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
     from homeassistant.helpers.typing import ConfigType
 
     from .models import (
-        CloudSessionTokens,
         XiaomiCloudDevice,
         XiaomiVacuumConfigData,
         XiaomiVacuumConfigEntry,
@@ -76,6 +70,7 @@ class XiaomiVacuumFlowHandler(ConfigFlow, domain=DOMAIN):
         super().__init__()
         self._region = DEFAULT_CLOUD_REGION
         self._cloud: XiaomiCloud | None = None
+        self._is_cloud_shared = False
         self._qr_image = ""
         self._sign_in: asyncio.Task[None] | None = None
         self._devices: list[XiaomiCloudDevice] = []
@@ -123,22 +118,23 @@ class XiaomiVacuumFlowHandler(ConfigFlow, domain=DOMAIN):
         sign in with another account.
         """
         entry = self._get_reconfigure_entry()
-        config = cast("XiaomiVacuumConfigData", entry.data)
         if user_input is None:
-            region = config.get("cloud_country", DEFAULT_CLOUD_REGION)
+            region = entry.data.get(CONF_CLOUD_COUNTRY, DEFAULT_CLOUD_REGION)
             return self.async_show_form(
                 step_id="reconfigure", data_schema=build_reconfigure_schema(region)
             )
         self._region = user_input[CONF_CLOUD_COUNTRY]
-        tokens = stored_cloud_session(config)
-        if tokens is None or user_input[CONF_SIGN_IN]:
+        if user_input[CONF_SIGN_IN]:
             return await self.async_step_qr()
-
-        @callback
-        def store_session(tokens: CloudSessionTokens) -> None:
-            _async_share_session(self.hass, entry, tokens)
-
-        self._use_cloud(XiaomiCloud(self.hass, self._region, tokens, store_session))
+        # Two clients of a session would spend its login twice, so the one of the
+        # entry is used, if there is one.
+        is_running = entry.state is ConfigEntryState.LOADED
+        cloud = entry.runtime_data.coordinator.cloud if is_running else None
+        self._use_cloud(
+            cloud or async_create_cloud(self.hass, entry), is_shared=cloud is not None
+        )
+        if self._cloud is None:
+            return await self.async_step_qr()
         return await self.async_step_discover()
 
     async def async_step_reauth(
@@ -169,7 +165,7 @@ class XiaomiVacuumFlowHandler(ConfigFlow, domain=DOMAIN):
             "cloud_user_id"
         ):
             try:
-                self._devices = await self._cloud.async_list_devices()
+                self._devices = await self._cloud.async_list_devices(self._region)
             except XiaomiCloudError as exception:
                 LOGGER.warning("Failed to list devices: %s", exception)
                 return self.async_abort(reason="cloud_list_failed")
@@ -248,7 +244,7 @@ class XiaomiVacuumFlowHandler(ConfigFlow, domain=DOMAIN):
         if self._cloud is None:
             return self.async_abort(reason="cloud_list_failed")
         try:
-            devices = await self._cloud.async_list_devices()
+            devices = await self._cloud.async_list_devices(self._region)
         except XiaomiCloudAuthError:
             LOGGER.debug("Xiaomi refused the session; asking for a new sign-in")
             self._use_cloud(None)
@@ -346,13 +342,14 @@ class XiaomiVacuumFlowHandler(ConfigFlow, domain=DOMAIN):
         )
         return True
 
-    def _use_cloud(self, cloud: XiaomiCloud | None) -> None:
-        """Take a client of the cloud and close the one it replaces."""
-        if self._cloud is not None:
+    def _use_cloud(self, cloud: XiaomiCloud | None, *, is_shared: bool = False) -> None:
+        """Take a client of the cloud and close the one it replaces, if it is ours."""
+        if self._cloud is not None and not self._is_cloud_shared:
             self.hass.async_create_background_task(
                 self._cloud.async_close(), f"{DOMAIN}_close_flow_cloud"
             )
         self._cloud = cloud
+        self._is_cloud_shared = is_shared
 
     def _show_reauth_confirm(self, error: str | None = None) -> ConfigFlowResult:
         return self.async_show_form(
@@ -367,19 +364,3 @@ class XiaomiVacuumFlowHandler(ConfigFlow, domain=DOMAIN):
             data_schema=probatio.Schema({}),
             errors={"base": error},
         )
-
-
-@callback
-def _async_share_session(
-    hass: HomeAssistant, entry: XiaomiVacuumConfigEntry, tokens: CloudSessionTokens
-) -> None:
-    """
-    Keep a session that the flow renewed, whatever becomes of the flow.
-
-    The entry goes on with it too: the renewal spent the login it had.
-    """
-    async_store_cloud_session(hass, entry, tokens)
-    if entry.state is ConfigEntryState.LOADED:
-        cloud = entry.runtime_data.coordinator.cloud
-        if cloud is not None:
-            cloud.adopt_tokens(tokens)
