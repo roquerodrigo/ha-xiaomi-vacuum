@@ -1,0 +1,425 @@
+{
+ "device": {
+  "identifiers": [
+   [
+    "xiaomi_vacuum",
+    "01JXIAOMIVACUUMENTRY000001"
+   ]
+  ],
+  "connections": [
+   [
+    "mac",
+    "aa:bb:cc:dd:ee:05"
+   ]
+  ],
+  "name": "Mi Robot",
+  "manufacturer": "Xiaomi",
+  "model": "rockrobo.vacuum.v1",
+  "sw_version": "1.0.0",
+  "hw_version": "rev1"
+ },
+ "entities": {
+  "binary_sensor.mi_robot_cleaning_in_progress": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_cleaning",
+   "translation_key": "cleaning",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "off",
+   "attributes": {
+    "device_class": "running",
+    "friendly_name": "Mi Robot Cleaning in progress"
+   }
+  },
+  "button.mi_robot_reset_filter": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_reset_filter",
+   "translation_key": "reset_filter",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "unknown",
+   "attributes": {
+    "friendly_name": "Mi Robot Reset filter"
+   }
+  },
+  "button.mi_robot_reset_main_brush": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_reset_main_brush",
+   "translation_key": "reset_main_brush",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "unknown",
+   "attributes": {
+    "friendly_name": "Mi Robot Reset main brush"
+   }
+  },
+  "button.mi_robot_reset_sensor_cleaning": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_reset_sensor_dirty",
+   "translation_key": "reset_sensor_dirty",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "unknown",
+   "attributes": {
+    "friendly_name": "Mi Robot Reset sensor cleaning"
+   }
+  },
+  "button.mi_robot_reset_side_brush": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_reset_side_brush",
+   "translation_key": "reset_side_brush",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "unknown",
+   "attributes": {
+    "friendly_name": "Mi Robot Reset side brush"
+   }
+  },
+  "sensor.mi_robot_battery": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_battery",
+   "translation_key": null,
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "100",
+   "attributes": {
+    "unit_of_measurement": "%",
+    "device_class": "battery",
+    "friendly_name": "Mi Robot Battery"
+   }
+  },
+  "sensor.mi_robot_error": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_error",
+   "translation_key": "error",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "OK",
+   "attributes": {
+    "fault_code": 0,
+    "friendly_name": "Mi Robot Error"
+   }
+  },
+  "sensor.mi_robot_error_code": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_error_code",
+   "translation_key": "error_code",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "0",
+   "attributes": {
+    "raw_fault_codes": [],
+    "active_fault_codes": [],
+    "ignored_fault_codes": [],
+    "fault_text": null,
+    "friendly_name": "Mi Robot Error code"
+   }
+  },
+  "sensor.mi_robot_filter_life": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_filter_life",
+   "translation_key": "filter_life",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "49",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "friendly_name": "Mi Robot Filter life"
+   }
+  },
+  "sensor.mi_robot_filter_time_left": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_filter_time_left",
+   "translation_key": "filter_time_left",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "74",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "h",
+    "device_class": "duration",
+    "friendly_name": "Mi Robot Filter time left"
+   }
+  },
+  "sensor.mi_robot_main_brush_life": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_main_brush_life",
+   "translation_key": "main_brush_life",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "75",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "friendly_name": "Mi Robot Main brush life"
+   }
+  },
+  "sensor.mi_robot_main_brush_time_left": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_main_brush_time_left",
+   "translation_key": "main_brush_time_left",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "224",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "h",
+    "device_class": "duration",
+    "friendly_name": "Mi Robot Main brush time left"
+   }
+  },
+  "sensor.mi_robot_sensor_cleaning_time_left": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_sensor_dirty_time_left",
+   "translation_key": "sensor_dirty_time_left",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "29",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "h",
+    "device_class": "duration",
+    "friendly_name": "Mi Robot Sensor cleaning time left"
+   }
+  },
+  "sensor.mi_robot_side_brush_life": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_side_brush_life",
+   "translation_key": "side_brush_life",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "100",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "friendly_name": "Mi Robot Side brush life"
+   }
+  },
+  "sensor.mi_robot_side_brush_time_left": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_side_brush_time_left",
+   "translation_key": "side_brush_time_left",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "199",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "h",
+    "device_class": "duration",
+    "friendly_name": "Mi Robot Side brush time left"
+   }
+  },
+  "sensor.mi_robot_status": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_status",
+   "translation_key": "status",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "charging",
+   "attributes": {
+    "options": [
+     "idle",
+     "remote",
+     "sweeping",
+     "go_charging",
+     "charging",
+     "error",
+     "paused",
+     "updating",
+     "charged"
+    ],
+    "device_class": "enum",
+    "friendly_name": "Mi Robot Status"
+   }
+  },
+  "sensor.mi_robot_total_cleaned_area": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_total_clean_area",
+   "translation_key": "total_clean_area",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "10267",
+   "attributes": {
+    "state_class": "total_increasing",
+    "unit_of_measurement": "m²",
+    "device_class": "area",
+    "friendly_name": "Mi Robot Total cleaned area"
+   }
+  },
+  "sensor.mi_robot_total_cleaning_time": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_total_clean_time",
+   "translation_key": "total_clean_time",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "197.683333333333",
+   "attributes": {
+    "state_class": "total_increasing",
+    "unit_of_measurement": "h",
+    "device_class": "duration",
+    "friendly_name": "Mi Robot Total cleaning time"
+   }
+  },
+  "sensor.mi_robot_total_cleanings": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_total_clean_count",
+   "translation_key": "total_clean_count",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "390",
+   "attributes": {
+    "state_class": "total_increasing",
+    "friendly_name": "Mi Robot Total cleanings"
+   }
+  },
+  "vacuum.mi_robot": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001",
+   "translation_key": "xiaomi_vacuum",
+   "entity_category": null,
+   "supported_features": 13116,
+   "state": "docked",
+   "attributes": {
+    "fan_speed_list": [
+     "silent",
+     "basic",
+     "strong",
+     "full_speed"
+    ],
+    "fan_speed": "full_speed",
+    "xiaomi_vacuum": {
+     "status_code": 8,
+     "status": "charging",
+     "fault_code": 0,
+     "cleaning_area": 31,
+     "cleaning_time": 2408,
+     "last_clean_time": null,
+     "mop_water_level": null,
+     "charging_state": null,
+     "room_information_raw": null
+    },
+    "friendly_name": "Mi Robot",
+    "supported_features": 13116
+   }
+  }
+ },
+ "poll": [
+  [
+   "get_status",
+   []
+  ],
+  [
+   "get_consumable",
+   []
+  ],
+  [
+   "get_clean_summary",
+   []
+  ]
+ ],
+ "commands": {
+  "start": [
+   [
+    "app_start",
+    []
+   ]
+  ],
+  "pause": [
+   [
+    "app_pause",
+    []
+   ]
+  ],
+  "return_to_base": [
+   [
+    "app_pause",
+    []
+   ],
+   [
+    "app_charge",
+    []
+   ]
+  ],
+  "locate": [
+   [
+    "find_me",
+    [
+     ""
+    ]
+   ]
+  ],
+  "stop": [
+   [
+    "app_stop",
+    []
+   ]
+  ],
+  "return again": [
+   [
+    "app_pause",
+    []
+   ],
+   [
+    "app_charge",
+    []
+   ]
+  ],
+  "resume": [
+   [
+    "app_start",
+    []
+   ]
+  ],
+  "fan speed silent": [
+   [
+    "set_custom_mode",
+    [
+     38
+    ]
+   ]
+  ],
+  "fan speed basic": [
+   [
+    "set_custom_mode",
+    [
+     60
+    ]
+   ]
+  ],
+  "fan speed strong": [
+   [
+    "set_custom_mode",
+    [
+     75
+    ]
+   ]
+  ],
+  "fan speed full_speed": [
+   [
+    "set_custom_mode",
+    [
+     100
+    ]
+   ]
+  ],
+  "send continue_sweep": [
+   [
+    "app_start",
+    []
+   ]
+  ],
+  "press button.mi_robot_reset_filter": [
+   [
+    "reset_consumable",
+    [
+     "filter_work_time"
+    ]
+   ]
+  ],
+  "press button.mi_robot_reset_main_brush": [
+   [
+    "reset_consumable",
+    [
+     "main_brush_work_time"
+    ]
+   ]
+  ],
+  "press button.mi_robot_reset_sensor_cleaning": [
+   [
+    "reset_consumable",
+    [
+     "sensor_dirty_time"
+    ]
+   ]
+  ],
+  "press button.mi_robot_reset_side_brush": [
+   [
+    "reset_consumable",
+    [
+     "side_brush_work_time"
+    ]
+   ]
+  ]
+ }
+}

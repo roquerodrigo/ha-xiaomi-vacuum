@@ -1,0 +1,69 @@
+{
+ "entity": {
+  "sensor": {
+   "status": "mdi:robot-vacuum",
+   "error": "mdi:alert-circle",
+   "error_code": "mdi:numeric",
+   "last_fault": "mdi:alert-circle-outline",
+   "station_status": "mdi:home-import-outline",
+   "mop_life": "mdi:water-percent",
+   "side_brush_life": "mdi:broom",
+   "filter_life": "mdi:air-filter",
+   "main_brush_life": "mdi:broom",
+   "main_brush_time_left": "mdi:timer-sand",
+   "side_brush_time_left": "mdi:timer-sand",
+   "filter_time_left": "mdi:timer-sand",
+   "mop_time_left": "mdi:timer-sand",
+   "sensor_dirty_time_left": "mdi:timer-sand",
+   "drying_time_left": "mdi:fan-clock",
+   "total_clean_time": "mdi:timer-outline",
+   "total_clean_count": "mdi:counter",
+   "current_map": "mdi:layers-outline",
+   "total_clean_area": "mdi:texture-box"
+  },
+  "select": {
+   "sweep_mop_type": "mdi:broom",
+   "clean_times": "mdi:repeat",
+   "mop_water_level": "mdi:water",
+   "sweep_route": "mdi:map-marker-path",
+   "obstacle_avoidance_strategy": "mdi:shield-car",
+   "mop_wash_frequency": "mdi:water-sync",
+   "mop_wash_area_interval": "mdi:texture-box",
+   "mop_drying_time": "mdi:timer-sand",
+   "mop_wash_water_mode": "mdi:water-pump",
+   "mop_wash_temperature": "mdi:water-thermometer",
+   "dust_collection_frequency": "mdi:delete-clock",
+   "carpet_cleaning_method": "mdi:rug"
+  },
+  "button": {
+   "dust_arrest": "mdi:delete-empty",
+   "start_mop_wash": "mdi:water-sync",
+   "stop_mop_wash": "mdi:water-off",
+   "start_dry": "mdi:fan",
+   "stop_dry": "mdi:fan-off",
+   "reset_main_brush": "mdi:broom",
+   "reset_side_brush": "mdi:broom",
+   "reset_filter": "mdi:air-filter",
+   "reset_mop": "mdi:water-percent",
+   "reset_sensor_dirty": "mdi:eye-refresh-outline"
+  },
+  "switch": {
+   "child_lock": "mdi:lock",
+   "carpet_boost": "mdi:rug",
+   "resume_after_charge": "mdi:battery-sync",
+   "do_not_disturb": "mdi:minus-circle",
+   "mop_wash": "mdi:water-sync",
+   "auto_dust_collection": "mdi:delete-empty",
+   "auto_mop_drying": "mdi:heat-wave"
+  },
+  "number": {
+   "volume": "mdi:volume-high",
+   "mop_wash_time_interval": "mdi:timer-sync"
+  }
+ },
+ "services": {
+  "clean_zone": "mdi:selection-drag",
+  "remote_control": "mdi:controller",
+  "refresh_fault_history": "mdi:clipboard-text-clock-outline"
+ }
+}
