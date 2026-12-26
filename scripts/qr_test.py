@@ -57,6 +57,19 @@ async def sign_in(country: str) -> int:
     return 0
 
 
+def configure_log() -> None:
+    """
+    Show the debug log of the integration, and only of it.
+
+    The HTTP library logs every address, and the ones of Xiaomi are signed.
+    """
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
+    logging.getLogger("custom_components.xiaomi_vacuum").setLevel(logging.DEBUG)
+
+
 def _show(image: bytes) -> None:
     path = Path(tempfile.gettempdir()) / "xiaomi_qr.png"
     path.write_bytes(image)
@@ -66,8 +79,5 @@ def _show(image: bytes) -> None:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(
-        level=logging.DEBUG,
-        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-    )
+    configure_log()
     raise SystemExit(asyncio.run(sign_in(sys.argv[1] if len(sys.argv) > 1 else "us")))

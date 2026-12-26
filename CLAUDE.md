@@ -213,7 +213,8 @@ silently no-op on a model the author does not own?
 - `scripts/develop` — runs a real local HA instance against this
   integration (`config/` dir, symlink-free via `PYTHONPATH`).
 - `scripts/qr_test.py` — standalone CLI to exercise the Xiaomi cloud QR-login
-  flow of the integration without setting it up. It never prints the tokens.
+  flow of the integration without setting it up. It never prints a secret, and shows
+  the debug log of the integration only: the HTTP library logs signed addresses.
 - `scripts/draft_model.py` — prints a draft spec module for a new model from
   its published miot-spec, leaving what it cannot decide as `TODO` comments.
 

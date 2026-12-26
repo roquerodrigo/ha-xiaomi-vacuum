@@ -1,7 +1,10 @@
 import importlib.util
+import logging
 import subprocess
 import sys
 from pathlib import Path
+from unittest.mock import patch
+from urllib.parse import urlencode
 
 import pytest
 
@@ -34,6 +37,36 @@ async def test_it_signs_in_and_lists_the_devices(script, cloud, capsys, tmp_path
     assert (tmp_path / "xiaomi_qr.png").read_bytes() == b"PNG"
     for secret in (cloud.ssecurity, cloud.service_token, cloud.pass_token, "0" * 32):
         assert secret not in output
+
+
+async def test_its_log_has_no_secret(script, cloud, capsys):
+    """The HTTP library logs the signed address of each request at the debug level."""
+    root = logging.getLogger()
+    integration = logging.getLogger("custom_components.xiaomi_vacuum")
+    http_log = logging.getLogger("urllib3.connectionpool")
+    levels = root.level, integration.level
+    answer = cloud.answer
+
+    def answer_and_log(url, **kwargs):
+        fields = kwargs.get("params") or {}
+        http_log.debug('"POST %s?%s"', url, urlencode(fields, safe="="))
+        return answer(url, **kwargs)
+
+    cloud.answer = answer_and_log
+    # As in a new process, which has no handler.
+    with patch.object(root, "handlers", []):
+        script.configure_log()
+        http_log.info("shown")
+        try:
+            assert integration.isEnabledFor(logging.DEBUG)
+            assert await script.sign_in("de") == 0
+        finally:
+            root.setLevel(levels[0])
+            integration.setLevel(levels[1])
+    captured = capsys.readouterr()
+    assert "shown" in captured.err
+    for secret in (cloud.ssecurity, cloud.service_token, cloud.pass_token, "0" * 32):
+        assert secret not in captured.out + captured.err
 
 
 async def test_a_code_nobody_scans_is_a_failure(script, cloud, capsys):
