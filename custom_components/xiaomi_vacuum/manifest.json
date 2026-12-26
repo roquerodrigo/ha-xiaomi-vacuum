@@ -28,5 +28,5 @@
   "requirements": [
     "xiaomi-vacuum-sdk==0.1.4"
   ],
-  "version": "2.20.0"
+  "version": "3.0.0"
 }

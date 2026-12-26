@@ -1,5 +1,40 @@
 # Changelog
 
+## [3.0.0](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v2.20.0...v3.0.0) (2026-12-26)
+
+This release requires Home Assistant 2026.12.3, starts without waiting for the vacuum or cloud, and makes Xiaomi account sessions and error reporting more reliable.
+
+### Breaking changes
+
+- Home Assistant 2026.12.3 or newer is now required; update it before installing this version. Existing setups do not need to be configured again. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+
+### New features
+
+- The integration now follows the vacuum to a new network address assigned by the router, once the vacuum answers there. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+- Reconfigure now updates the vacuum's address, token and region, and can sign in with another Xiaomi account. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+- The battery sensor now keeps long-term statistics. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+
+### Improvements
+
+- Home Assistant no longer waits for a configured vacuum or the Xiaomi cloud at startup; an offline vacuum shows as unavailable until it responds. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+- The integration sends fewer requests to the Xiaomi cloud, and waits progressively longer after a failed session renewal. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+- Diagnostics now omit addresses, device identifiers and room names, and can be downloaded even when setup has failed. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+- The last map is now written to disk after updates stop instead of every 20 seconds, and is deleted when the integration is removed. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+- Debug logging now includes the communication with the vacuum, and an unreachable vacuum or cloud is no longer logged as an error. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+
+### Bug fixes
+
+- Server errors or reloads during session renewal no longer force a new QR sign-in. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+- Xiaomi session secrets and signed addresses no longer appear in logs, including the debug log. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+- A vacuum missing from the account or paired again now raises an explanatory repair notice instead of repeated sign-in requests. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+- Failed commands now show a translated reason instead of an unknown error, and the vacuum's state is read again. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+- A busy vacuum or one that refuses a request is no longer reported as unreachable. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+- Setup now retries when the network is not yet available at startup, instead of remaining failed until reloaded. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+- Reloads and setup forms no longer leave connections to the vacuum or the Xiaomi cloud open. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+- The setup form no longer requests QR codes endlessly when Xiaomi does not provide one. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+- Fault descriptions that Xiaomi publishes late are now retrieved, instead of remaining missing until a restart. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+- Saved custom cleanings are now offered when a vacuum that was off at startup comes back online. ([#238](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/238))
+
 ## [2.20.0](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v2.19.0...v2.20.0) (2026-12-24)
 
 Adds support for the Xiaomi Robot Vacuum 5 Pro and the first-generation Mi Robot Vacuum, and makes the Last fault sensor reliably keep the last fault.
