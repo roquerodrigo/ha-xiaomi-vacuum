@@ -1,21 +1,14 @@
 """Xiaomi Vacuum integration for Home Assistant."""
 
-from functools import partial
 from typing import TYPE_CHECKING, cast
 
 from homeassistant.const import Platform
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 
-from .account import (
-    async_find_cloud_device,
-    async_store_cloud_session,
-    stored_cloud_device,
-    stored_cloud_session,
-)
+from .account import async_connect_account, async_create_cloud
 from .api import XiaomiVacuumApiClient, XiaomiVacuumApiClientError
-from .cloud import XiaomiCloud, XiaomiCloudConnectionError
-from .const import DOMAIN, LOGGER
+from .const import CONF_HOST, CONF_TOKEN, DOMAIN
 from .coordinators import XiaomiVacuumMapCoordinator, XiaomiVacuumStateCoordinator
 from .identity import async_store_device_info, stored_device_info
 from .issues import (
@@ -38,7 +31,11 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.typing import ConfigType
 
-    from .models import XiaomiVacuumConfigData, XiaomiVacuumConfigEntry
+    from .models import (
+        XiaomiVacuumConfigData,
+        XiaomiVacuumConfigEntry,
+        XiaomiVacuumDeviceInfo,
+    )
 
 PLATFORMS: tuple[Platform, ...] = (
     Platform.BINARY_SENSOR,
@@ -70,45 +67,36 @@ async def async_setup_entry(
     hass: HomeAssistant,
     entry: XiaomiVacuumConfigEntry,
 ) -> bool:
-    """Set up Xiaomi Vacuum from a config entry."""
+    """
+    Set up a vacuum from its config entry.
+
+    After the first time it waits for nobody: a vacuum that does not answer has its
+    entities from its last identity, and what comes from the cloud arrives later.
+    """
     config = cast("XiaomiVacuumConfigData", entry.data)
-    stored_info = stored_device_info(config)
-    probe = XiaomiVacuumApiClient(
-        config["host"],
-        config["token"],
-        get_spec(stored_info.model if stored_info else DEFAULT_MODEL),
-    )
-    try:
-        try:
-            info = await probe.async_get_info()
-        finally:
-            await probe.async_close()
-    except XiaomiVacuumApiClientError as exception:
-        if stored_info is None:
-            # First setup ever: there is nothing to create the entities from.
-            raise ConfigEntryNotReady(
-                translation_domain=DOMAIN,
-                translation_key="update_failed",
-                translation_placeholders={"error": str(exception)},
-            ) from exception
-        LOGGER.warning(
-            "No identity from the vacuum; continuing with the last one: %s",
-            exception,
-        )
-        info = stored_info
-    else:
-        async_store_device_info(hass, entry, info)
-    if info.model and info.model not in SUPPORTED_MODELS:
-        async_create_unsupported_model_issue(hass, entry, info.model)
+    device_info = stored_device_info(config)
+    is_identified = device_info is None
+    if device_info is None:
+        device_info = await _async_identify(hass, entry)
+    if device_info.model and device_info.model not in SUPPORTED_MODELS:
+        async_create_unsupported_model_issue(hass, entry, device_info.model)
     else:
         async_delete_unsupported_model_issue(hass, entry)
 
-    cloud = await _async_connect_cloud(hass, entry)
-    spec = get_spec(info.model)
+    spec = get_spec(device_info.model)
+    cloud = async_create_cloud(hass, entry)
+    if cloud is not None:
+        entry.async_on_unload(cloud.async_close)
     client = XiaomiVacuumApiClient(config["host"], config["token"], spec, cloud)
     entry.async_on_unload(client.async_close)
     coordinator = XiaomiVacuumStateCoordinator(
-        hass, entry, client=client, spec=spec, device_info=info, cloud=cloud
+        hass,
+        entry,
+        client=client,
+        spec=spec,
+        device_info=device_info,
+        is_identified=is_identified,
+        cloud=cloud,
     )
     map_coordinator = None
     if cloud is not None:
@@ -119,79 +107,43 @@ async def async_setup_entry(
             state_coordinator=coordinator,
             store=XiaomiVacuumMapStore(hass, entry.entry_id),
         )
+        await map_coordinator.async_load_stored()
     entry.runtime_data = XiaomiVacuumData(
         client=client, coordinator=coordinator, map_coordinator=map_coordinator
     )
-    if info is stored_info:
-        # Tolerant refresh: entities are created and marked unavailable by the
-        # coordinator instead of holding the whole entry in SETUP_RETRY.
-        await coordinator.async_refresh()
-    else:
-        await coordinator.async_config_entry_first_refresh()
-    if map_coordinator is not None:
-        await map_coordinator.async_load_stored()
+    await coordinator.async_start()
+    if cloud is not None and map_coordinator is not None:
         entry.async_on_unload(
             coordinator.async_add_listener(map_coordinator.async_follow_cleaning_job)
         )
         entry.async_create_background_task(
             hass, map_coordinator.async_refresh(), f"{DOMAIN}_map_first_refresh"
         )
+        async_connect_account(hass, entry, cloud, map_coordinator.async_request_refresh)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
-async def _async_connect_cloud(
+async def _async_identify(
     hass: HomeAssistant, entry: XiaomiVacuumConfigEntry
-) -> XiaomiCloud | None:
-    """
-    Resume the session of the account and find the vacuum in it.
-
-    A vacuum found on an earlier setup is used straight away and checked in the
-    background, so the setup does not wait for the lookup.
-    """
-    config = cast("XiaomiVacuumConfigData", entry.data)
-    country = config.get("cloud_country")
-    tokens = stored_cloud_session(config)
-    if not country or tokens is None:
-        return None
-    cloud = XiaomiCloud(
-        hass,
-        country,
-        tokens,
-        on_session_refreshed=partial(async_store_cloud_session, hass, entry),
+) -> XiaomiVacuumDeviceInfo:
+    """Ask the vacuum what it is, which tells the entities to create."""
+    client = XiaomiVacuumApiClient(
+        entry.data[CONF_HOST], entry.data[CONF_TOKEN], get_spec(DEFAULT_MODEL)
     )
-    entry.async_on_unload(cloud.async_close)
-    if (device := stored_cloud_device(config)) is not None:
-        cloud.adopt_device(device)
-        entry.async_create_background_task(
-            hass,
-            _async_confirm_cloud_device(hass, entry, cloud),
-            f"{DOMAIN}_confirm_cloud_device",
-        )
-        return cloud
     try:
-        await async_find_cloud_device(hass, entry, cloud)
-    except XiaomiCloudConnectionError as exception:
-        # Transient network failure (e.g. DNS not up yet while the host
-        # boots): retry the whole entry instead of treating it as an
-        # expired session.
+        device_info = await client.async_get_info()
+    except XiaomiVacuumApiClientError as exception:
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN,
-            translation_key="map_update_failed",
+            translation_key="update_failed",
             translation_placeholders={"error": str(exception)},
         ) from exception
-    return cloud
-
-
-async def _async_confirm_cloud_device(
-    hass: HomeAssistant, entry: XiaomiVacuumConfigEntry, cloud: XiaomiCloud
-) -> None:
-    """Check the vacuum found on an earlier setup, and the session with it."""
-    try:
-        await async_find_cloud_device(hass, entry, cloud)
-    except XiaomiCloudConnectionError as exception:
-        LOGGER.debug("Cloud device check skipped, cloud unreachable: %s", exception)
+    finally:
+        await client.async_close()
+    async_store_device_info(hass, entry, device_info)
+    return device_info
 
 
 async def async_unload_entry(

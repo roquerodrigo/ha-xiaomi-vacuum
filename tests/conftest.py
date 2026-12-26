@@ -549,7 +549,7 @@ def mock_cloud() -> Generator:
     """Replace the client of the Xiaomi account that a setup builds."""
     from custom_components.xiaomi_vacuum.models import XiaomiCloudDevice
 
-    with patch("custom_components.xiaomi_vacuum.XiaomiCloud") as cls:
+    with patch("custom_components.xiaomi_vacuum.account.connection.XiaomiCloud") as cls:
         instance = cls.return_value
         instance.device = XiaomiCloudDevice(
             device_id="d",

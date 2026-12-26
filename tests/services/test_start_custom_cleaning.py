@@ -21,8 +21,8 @@ _CONFIG = json.dumps(
 
 
 @pytest.fixture
-def vacuum() -> FakeVacuum:
-    vacuum = FakeVacuum("xiaomi.vacuum.d109gl")
+def vacuum(request) -> FakeVacuum:
+    vacuum = FakeVacuum(getattr(request, "param", "xiaomi.vacuum.d109gl"))
     vacuum.state["config"] = _CONFIG
     return vacuum
 
@@ -89,10 +89,23 @@ async def test_the_cleanings_are_not_part_of_the_polls(setup, vacuum):
     assert reads == [["config"]]
 
 
+@pytest.mark.parametrize("vacuum", ["xiaomi.vacuum.ov71gl"], indirect=True)
 async def test_a_model_without_custom_cleanings_is_not_asked(hass, setup, vacuum):
-    vacuum.model = "xiaomi.vacuum.ov71gl"
     await setup()
     assert await _options(hass) == []
+
+
+async def test_the_cleanings_are_read_when_the_vacuum_comes_back(hass, setup, vacuum):
+    vacuum.failures[None] = MiotConnectionError("no response")
+    entry = await setup()
+    assert await _options(hass) == []
+    vacuum.failures.clear()
+    for _ in range(2):
+        await entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert await _options(hass) == ["Afternoon cleaning", "Litter box"]
+    configs = [poll for poll in vacuum.polls() if poll[0]["did"] == "config"]
+    assert len(configs) == 1
 
 
 async def test_a_read_that_fails_does_not_fail_the_setup(hass, setup, vacuum):

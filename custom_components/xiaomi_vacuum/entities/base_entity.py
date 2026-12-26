@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable
 
     from ..api import XiaomiVacuumApiClient
+    from ..models import VacuumState
     from ..spec import ModelSpec, Property
 
 
@@ -38,6 +39,12 @@ class XiaomiVacuumEntity(CoordinatorEntity[XiaomiVacuumStateCoordinator]):
             sw_version=info.firmware_version,
             hw_version=info.hardware_version,
         )
+
+    @property
+    def available(self) -> bool:
+        """Return whether the last poll worked; there may have been none yet."""
+        state: VacuumState | None = self.coordinator.data
+        return super().available and state is not None
 
     @property
     def spec(self) -> ModelSpec:

@@ -211,6 +211,10 @@ class XiaomiCloud:
             limit,
         )
 
+    def known_fault_text(self, code: int) -> str | None:
+        """Return the text of a fault without asking for it."""
+        return self._fault_texts.get(code)
+
     async def async_fault_text(self, code: int) -> str | None:
         """
         Return the localized text for a fault `code`, or None if unknown.

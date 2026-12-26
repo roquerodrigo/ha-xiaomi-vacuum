@@ -1,7 +1,7 @@
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.xiaomi_vacuum.account import (
+from custom_components.xiaomi_vacuum.account.cloud_device import (
     async_store_cloud_device,
     stored_cloud_device,
 )

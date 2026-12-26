@@ -2,8 +2,10 @@
 
 from typing import TYPE_CHECKING
 
+from homeassistant.core import callback
+
 from ..api import XiaomiVacuumApiClientError
-from ..const import LOGGER
+from ..const import DOMAIN, LOGGER
 from ..services import async_offer_custom_cleanings
 from ..spec import EntityKey, Property
 from .vacuum import XiaomiVacuum
@@ -12,7 +14,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-    from ..models import XiaomiVacuumConfigEntry
+    from ..models import VacuumState, XiaomiVacuumConfigEntry
 
 __all__ = ["XiaomiVacuum"]
 
@@ -35,20 +37,38 @@ async def async_setup_entry(
         for key, cls in _VACUUM_CLASSES.items()
         if key in coordinator.spec.entities
     )
-    await _async_read_custom_cleanings(hass, entry)
+    if Property.USER_DEFINE_SWEEP_CONFIG in coordinator.spec.property_mapping:
+        _async_read_custom_cleanings_once(hass, entry)
+
+
+@callback
+def _async_read_custom_cleanings_once(
+    hass: HomeAssistant, entry: XiaomiVacuumConfigEntry
+) -> None:
+    """Offer the saved cleanings as soon as the vacuum answers, now or later."""
+    coordinator = entry.runtime_data.coordinator
+    is_read = False
+
+    @callback
+    def read_once() -> None:
+        nonlocal is_read
+        state: VacuumState | None = coordinator.data
+        if is_read or state is None or not coordinator.last_update_success:
+            return
+        is_read = True
+        entry.async_create_background_task(
+            hass, _async_read_custom_cleanings(hass, entry), f"{DOMAIN}_cleanings"
+        )
+
+    entry.async_on_unload(coordinator.async_add_listener(read_once))
+    read_once()
 
 
 async def _async_read_custom_cleanings(
     hass: HomeAssistant, entry: XiaomiVacuumConfigEntry
 ) -> None:
-    """Read the vacuum's custom cleanings when it is reachable and offer them."""
-    data = entry.runtime_data
-    if Property.USER_DEFINE_SWEEP_CONFIG not in data.coordinator.spec.property_mapping:
-        return
-    if not data.coordinator.last_update_success:
-        return
     try:
-        cleanings = await data.client.async_get_custom_cleanings()
+        cleanings = await entry.runtime_data.client.async_get_custom_cleanings()
     except XiaomiVacuumApiClientError as exception:
         LOGGER.warning("Failed to read custom cleanings: %s", exception)
         return
