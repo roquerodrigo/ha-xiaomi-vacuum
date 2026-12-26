@@ -417,6 +417,9 @@
         },
         "map_update_failed": {
             "message": "Could not update the map from the Xiaomi cloud: {error}"
+        },
+        "command_failed": {
+            "message": "The vacuum did not carry out the command: {error}"
         }
     },
     "services": {

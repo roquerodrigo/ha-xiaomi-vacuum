@@ -38,6 +38,7 @@ class _XiaomiVacuumSwitch(XiaomiVacuumEntity, SwitchEntity):
         await self._async_write(on=False)
 
     async def _async_write(self, *, on: bool) -> None:
-        await self._api.async_set_property(self._property_name, value=on)
-        self._patch_state(**{self._property_name: on})
-        self._schedule_refresh()
+        await self._async_command(
+            self._api.async_set_property(self._property_name, value=on),
+            **{self._property_name: on},
+        )

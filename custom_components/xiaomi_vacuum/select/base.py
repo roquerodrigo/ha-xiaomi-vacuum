@@ -51,8 +51,9 @@ class _XiaomiVacuumSelect(XiaomiVacuumEntity, SelectEntity):
         return self._value_to_slug.get(value) if value is not None else None
 
     async def async_select_option(self, option: str) -> None:
-        """Set the option on the device, with optimistic update."""
+        """Set the option on the device, showing it at once."""
         value = self._slug_to_value[option]
-        await self._api.async_set_property(self._property_name, value=value)
-        self._patch_state(**{self._property_name: value})
-        self._schedule_refresh()
+        await self._async_command(
+            self._api.async_set_property(self._property_name, value=value),
+            **{self._property_name: value},
+        )

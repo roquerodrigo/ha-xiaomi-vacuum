@@ -34,6 +34,5 @@ class _XiaomiVacuumActionButton(XiaomiVacuumEntity, ButtonEntity):
         return action
 
     async def async_press(self) -> None:
-        """Fire the action, then refresh to pick up the new state."""
-        await self._api.async_run_action(self._action)
-        self._schedule_refresh()
+        """Fire the action."""
+        await self._async_command(self._api.async_run_action(self._action))

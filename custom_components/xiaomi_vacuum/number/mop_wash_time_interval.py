@@ -30,10 +30,11 @@ class XiaomiVacuumMopWashTimeIntervalNumber(XiaomiVacuumEntity, NumberEntity):
         return self.coordinator.data.mop_wash_time_interval
 
     async def async_set_native_value(self, value: float) -> None:
-        """Set the interval, with optimistic update."""
+        """Set the interval, showing it at once."""
         minutes = round(value)
-        await self._api.async_set_property(
-            Property.MOP_WASH_TIME_INTERVAL, value=minutes
+        await self._async_command(
+            self._api.async_set_property(
+                Property.MOP_WASH_TIME_INTERVAL, value=minutes
+            ),
+            mop_wash_time_interval=minutes,
         )
-        self._patch_state(mop_wash_time_interval=minutes)
-        self._schedule_refresh()

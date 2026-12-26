@@ -10,7 +10,7 @@ from homeassistant.components.vacuum.const import (
     VacuumActivity,
     VacuumEntityFeature,
 )
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.translation import async_get_translations
 
 from ..cloud import XiaomiCloudAuthError, XiaomiCloudError
@@ -128,12 +128,12 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
             events = await cloud.async_fault_history(fault_event)
         except XiaomiCloudAuthError as exc:
             self.coordinator.config_entry.async_start_reauth(self.hass)
-            raise ServiceValidationError(
+            raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="fault_history_session_expired",
             ) from exc
         except XiaomiCloudError as exc:
-            raise ServiceValidationError(
+            raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="fault_history_read_failed",
             ) from exc
@@ -148,12 +148,12 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
         from scratch. Automations that should only ever resume can call the
         ``continue_sweep`` send_command directly.
         """
-        if self._idle_at_dock():
-            await self._api.async_start()
-        else:
-            await self._api.async_continue()
-        self._patch_state(status=self.spec.status_code_for(VacuumActivity.CLEANING))
-        self._schedule_refresh()
+        command = (
+            self._api.async_start()
+            if self._idle_at_dock()
+            else self._api.async_continue()
+        )
+        await self._async_command(command, status=self._code(VacuumActivity.CLEANING))
 
     def _idle_at_dock(self) -> bool:
         """Whether the robot is parked/idle, so start begins a fresh clean."""
@@ -162,25 +162,25 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
 
     async def async_pause(self) -> None:
         """Pause cleaning."""
-        await self._api.async_pause()
-        self._patch_state(status=self.spec.status_code_for(VacuumActivity.PAUSED))
-        self._schedule_refresh()
+        await self._async_command(
+            self._api.async_pause(), status=self._code(VacuumActivity.PAUSED)
+        )
 
     async def async_stop(self, **kwargs: object) -> None:  # noqa: ARG002
         """Stop cleaning."""
-        await self._api.async_stop()
-        self._patch_state(status=self.spec.status_code_for(VacuumActivity.IDLE))
-        self._schedule_refresh()
+        await self._async_command(
+            self._api.async_stop(), status=self._code(VacuumActivity.IDLE)
+        )
 
     async def async_return_to_base(self, **kwargs: object) -> None:  # noqa: ARG002
         """Return to dock."""
-        await self._api.async_return_home()
-        self._patch_state(status=self.spec.status_code_for(VacuumActivity.RETURNING))
-        self._schedule_refresh()
+        await self._async_command(
+            self._api.async_return_home(), status=self._code(VacuumActivity.RETURNING)
+        )
 
     async def async_locate(self, **kwargs: object) -> None:  # noqa: ARG002
         """Beep + light on the device."""
-        await self._api.async_locate()
+        await self._async_command(self._api.async_locate())
 
     async def async_send_command(
         self,
@@ -208,15 +208,14 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
                 translation_key="send_command_params_unsupported",
                 translation_placeholders={"command": command},
             )
-        await self._api.async_run_action(action)
-        self._schedule_refresh()
+        await self._async_command(self._api.async_run_action(action))
 
     async def async_set_fan_speed(self, fan_speed: str, **kwargs: object) -> None:  # noqa: ARG002
         """Set fan speed by label."""
-        await self._api.async_set_fan_speed(fan_speed)
-        if (code := self.spec.fan_speeds.get(fan_speed)) is not None:
-            self._patch_state(fan_speed=code)
-        self._schedule_refresh()
+        await self._async_command(
+            self._api.async_set_fan_speed(fan_speed),
+            fan_speed=self.spec.fan_speeds.get(fan_speed),
+        )
 
     async def async_get_segments(self) -> list[Segment]:
         """Return the rooms reported by the vacuum (for HA's area mapping UI)."""
@@ -252,12 +251,12 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
         **kwargs: object,  # noqa: ARG002
     ) -> None:
         """Clean specific segments by ID."""
-        await self._api.async_clean_segments(
-            segment_ids,
-            room_information=self.coordinator.data.room_information,
+        await self._async_command(
+            self._api.async_clean_segments(
+                segment_ids, room_information=self.coordinator.data.room_information
+            ),
+            status=self._code(VacuumActivity.CLEANING),
         )
-        self._patch_state(status=self.spec.status_code_for(VacuumActivity.CLEANING))
-        self._schedule_refresh()
 
     async def async_clean_zone(
         self, zones: list[list[int]], repeats: int | None = None
@@ -285,9 +284,10 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
                 translation_domain=DOMAIN,
                 translation_key="zone_empty",
             )
-        await self._api.async_clean_zones(cleaning_zones, repeats)
-        self._patch_state(status=self.spec.status_code_for(VacuumActivity.CLEANING))
-        self._schedule_refresh()
+        await self._async_command(
+            self._api.async_clean_zones(cleaning_zones, repeats),
+            status=self._code(VacuumActivity.CLEANING),
+        )
 
     async def async_remote_control(self, command: str) -> None:
         """Enter or exit remote-control mode, or press or release a button."""
@@ -304,7 +304,9 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
             )
         buttons = self.spec.remote_buttons
         if command in buttons:
-            await self._api.async_send_remote_button(buttons[command])
+            await self._async_command(
+                self._api.async_send_remote_button(buttons[command])
+            )
             return
         mode_actions = {
             REMOTE_COMMAND_ENTER: actions.enter_remote,
@@ -319,8 +321,7 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
                     "valid_commands": ", ".join([*mode_actions, *buttons]),
                 },
             )
-        await self._api.async_run_action(mode_actions[command])
-        self._schedule_refresh()
+        await self._async_command(self._api.async_run_action(mode_actions[command]))
 
     async def async_start_custom_cleaning(self, name: str) -> None:
         """Start the custom cleaning saved in the Mi Home app under ``name``."""
@@ -330,6 +331,13 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
                 translation_key="custom_cleaning_unsupported",
                 translation_placeholders={"model": self.spec.name},
             )
+        await self._async_command(
+            self._async_start_saved_cleaning(name),
+            status=self._code(VacuumActivity.CLEANING),
+        )
+
+    async def _async_start_saved_cleaning(self, name: str) -> None:
+        """Read what is saved now and start the cleaning of that name."""
         cleanings = await self._api.async_get_custom_cleanings()
         async_offer_custom_cleanings(
             self.hass, self.coordinator.config_entry, cleanings
@@ -347,8 +355,10 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
                 },
             )
         await self._api.async_start_custom_cleaning(cleaning)
-        self._patch_state(status=self.spec.status_code_for(VacuumActivity.CLEANING))
-        self._schedule_refresh()
+
+    def _code(self, activity: VacuumActivity) -> int:
+        """Return the status that the model reports for an activity."""
+        return self.spec.status_code_for(activity)
 
 
 def _fold(name: str) -> str:

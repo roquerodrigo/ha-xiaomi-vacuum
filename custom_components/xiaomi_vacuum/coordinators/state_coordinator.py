@@ -4,6 +4,8 @@ from dataclasses import replace
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
+from homeassistant.core import callback
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from ..api import (
@@ -19,7 +21,9 @@ from ..issues import (
 from ..spec import CleaningJobSignal, EntityKey
 
 if TYPE_CHECKING:
-    from homeassistant.core import HomeAssistant
+    from datetime import datetime
+
+    from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 
     from ..api import XiaomiVacuumApiClient
     from ..cloud import XiaomiCloud
@@ -34,6 +38,8 @@ if TYPE_CHECKING:
 UPDATE_INTERVAL = timedelta(seconds=30)
 # Faster while a job runs, so short-lived faults and dock steps are not missed.
 CLEANING_UPDATE_INTERVAL = timedelta(seconds=10)
+# The vacuum takes 1 to 2 s to show what a command did.
+READ_AFTER_COMMAND_DELAY = timedelta(seconds=5)
 
 
 class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
@@ -71,6 +77,32 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
         #: What the Mi Home app has saved, offered by the ``start_custom_cleaning``.
         self.custom_cleanings: tuple[CustomCleaning, ...] = ()
         self._client = client
+        self._cancel_read: CALLBACK_TYPE | None = None
+
+    @callback
+    def async_schedule_read(self) -> None:
+        """Read the vacuum a moment after the last of the commands it got."""
+        if self._cancel_read is not None:
+            self._cancel_read()
+            self._cancel_read = None
+        if not self._shutdown_requested:
+            self._cancel_read = async_call_later(
+                self.hass, READ_AFTER_COMMAND_DELAY, self._async_read_after_command
+            )
+
+    @callback
+    def _async_read_after_command(self, _now: datetime) -> None:
+        self._cancel_read = None
+        self.config_entry.async_create_background_task(
+            self.hass, self.async_refresh(), f"{DOMAIN}_read_after_command"
+        )
+
+    async def async_shutdown(self) -> None:
+        """Stop the polls and the read that waits for a command."""
+        await super().async_shutdown()
+        if self._cancel_read is not None:
+            self._cancel_read()
+            self._cancel_read = None
 
     async def _async_update_data(self) -> VacuumState:
         """Read the polled properties of the model."""
