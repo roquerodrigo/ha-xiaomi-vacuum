@@ -105,7 +105,7 @@ To add it yourself, see [ADDING_A_MODEL.md](ADDING_A_MODEL.md).
 
 ## Requirements
 
-- Home Assistant 2026.4.4 or newer.
+- Home Assistant 2026.12.3 or newer.
 - One of the vacuums above, paired with the Mi Home app.
 - The Xiaomi account the vacuum is paired with, and a phone to scan a QR code
   with.

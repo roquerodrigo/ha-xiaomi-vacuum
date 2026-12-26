@@ -8,14 +8,14 @@ from typing import TYPE_CHECKING, TypedDict
 from homeassistant.components.image import ImageEntity
 from xiaomi_vacuum_sdk import CoordinateSystem
 
-from ..entity import XiaomiVacuumEntity  # noqa: TID252
+from ..entity import XiaomiVacuumEntity
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-    from ..coordinator import XiaomiVacuumDataUpdateCoordinator  # noqa: TID252
-    from ..data import MapCalibration  # noqa: TID252
-    from ..map_coordinator import XiaomiVacuumMapCoordinator  # noqa: TID252
+    from ..coordinator import XiaomiVacuumDataUpdateCoordinator
+    from ..data import MapCalibration
+    from ..map_coordinator import XiaomiVacuumMapCoordinator
 
 
 class _Point(TypedDict):

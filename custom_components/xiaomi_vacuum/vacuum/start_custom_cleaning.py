@@ -4,25 +4,25 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import voluptuous as vol
+import probatio
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_set_service_schema
 
-from ..api import XiaomiVacuumApiClientError  # noqa: TID252
-from ..const import DOMAIN, LOGGER  # noqa: TID252
-from ..spec import Property  # noqa: TID252
+from ..api import XiaomiVacuumApiClientError
+from ..const import DOMAIN, LOGGER
+from ..spec import Property
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from ..api import CustomCleaning  # noqa: TID252
-    from ..data import XiaomiVacuumConfigEntry  # noqa: TID252
+    from ..api import CustomCleaning
+    from ..data import XiaomiVacuumConfigEntry
 
 SERVICE_START_CUSTOM_CLEANING = "start_custom_cleaning"
 
 START_CUSTOM_CLEANING_SCHEMA = cv.make_entity_service_schema(
-    {vol.Required("name"): vol.All(cv.string, vol.Length(min=1))}
+    {probatio.Required("name"): probatio.All(cv.string, probatio.Length(min=1))}
 )
 
 

@@ -16,16 +16,16 @@ from homeassistant.components.vacuum.const import (
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.translation import async_get_translations
 
-from ..api import CleaningZone  # noqa: TID252
-from ..cloud import XiaomiCloudAuthError, XiaomiCloudError  # noqa: TID252
-from ..const import DOMAIN, LOGGER  # noqa: TID252
-from ..entity import XiaomiVacuumEntity  # noqa: TID252
+from ..api import CleaningZone
+from ..cloud import XiaomiCloudAuthError, XiaomiCloudError
+from ..const import DOMAIN, LOGGER
+from ..entity import XiaomiVacuumEntity
 from .start_custom_cleaning import async_update_custom_cleaning_options
 
 if TYPE_CHECKING:
-    from ..api import XiaomiVacuumApiClient  # noqa: TID252
-    from ..data import JsonValue, VacuumState  # noqa: TID252
-    from ..spec import ModelSpec  # noqa: TID252
+    from ..api import XiaomiVacuumApiClient
+    from ..data import JsonValue, VacuumState
+    from ..spec import ModelSpec
 
 
 class _VacuumAttributes(TypedDict):

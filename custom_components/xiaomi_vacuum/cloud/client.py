@@ -11,7 +11,7 @@ import aiohttp
 import requests
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
-from ..const import LOGGER  # noqa: TID252
+from ..const import LOGGER
 from .connector import _HTTP_OK, _XiaomiCloudConnector
 from .errors import (
     XiaomiCloudAuthError,
@@ -25,8 +25,8 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
 
-    from ..data import CloudSessionTokens, JsonValue  # noqa: TID252
-    from ..spec.addresses import MiotEventAddress  # noqa: TID252
+    from ..data import CloudSessionTokens, JsonValue
+    from ..spec.addresses import MiotEventAddress
     from .device_info import XiaomiDeviceInfo
 
 

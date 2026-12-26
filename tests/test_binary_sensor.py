@@ -111,7 +111,7 @@ async def test_cleaning_ignores_unknown_status(hass, setup_integration):
 
 async def _setup_with_restored_state(hass, mock_miot_device, restored: str, status):
     from homeassistant.core import State
-    from pytest_homeassistant_custom_component.common import (
+    from pytest_homeassistant.common import (
         MockConfigEntry,
         mock_restore_cache,
     )
@@ -141,7 +141,7 @@ async def _setup_with_restored_state(hass, mock_miot_device, restored: str, stat
 
 
 async def test_cleaning_restores_the_verdict_on_an_inconclusive_status(
-    hass, mock_miot_device, enable_custom_integrations
+    hass, mock_miot_device
 ):
     """A restart while the dock washes the mop mid-job keeps the job running."""
     station_working = 14
@@ -152,7 +152,7 @@ async def test_cleaning_restores_the_verdict_on_an_inconclusive_status(
 
 
 async def test_cleaning_live_status_overrides_the_restored_verdict(
-    hass, mock_miot_device, enable_custom_integrations
+    hass, mock_miot_device
 ):
     charging = 2
     state = await _setup_with_restored_state(hass, mock_miot_device, "on", charging)
@@ -160,7 +160,7 @@ async def test_cleaning_live_status_overrides_the_restored_verdict(
 
 
 async def test_cleaning_unknown_without_history_on_an_inconclusive_status(
-    hass, mock_miot_device, enable_custom_integrations
+    hass, mock_miot_device
 ):
     station_working = 14
     state = await _setup_with_restored_state(

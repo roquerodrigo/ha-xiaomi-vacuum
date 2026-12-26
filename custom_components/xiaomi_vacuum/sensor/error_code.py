@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.const import EntityCategory
 
-from ..entity import XiaomiVacuumEntity  # noqa: TID252
+from ..entity import XiaomiVacuumEntity
 
 
 class XiaomiVacuumErrorCodeSensor(XiaomiVacuumEntity, SensorEntity):

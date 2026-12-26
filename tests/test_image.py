@@ -86,11 +86,11 @@ async def test_image_stays_available_when_robot_goes_offline(
 
 
 async def test_image_restored_from_disk_cache_on_startup(
-    hass, mock_miot_device, mock_cloud, enable_custom_integrations, hass_storage
+    hass, mock_miot_device, mock_cloud, hass_storage
 ):
     import base64
 
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.xiaomi_vacuum.const import (
         CONF_CLOUD_COUNTRY,

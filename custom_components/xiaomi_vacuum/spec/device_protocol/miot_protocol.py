@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING
 
 from xiaomi_vacuum_sdk import ActionAddress, PropertyAddress
 
-from ..addresses import is_miio_action, is_miio_field  # noqa: TID252
-from ..property import Property  # noqa: TID252
+from ..addresses import is_miio_action, is_miio_field
+from ..property import Property
 from .device_protocol import ActionStep, DeviceProtocol
 from .device_protocol_error import DeviceProtocolError
 
@@ -16,12 +16,12 @@ if TYPE_CHECKING:
 
     from xiaomi_vacuum_sdk import PropertyValue
 
-    from ..addresses import (  # noqa: TID252
+    from ..addresses import (
         ActionBinding,
         MiotPropertyBinding,
         PropertyBinding,
     )
-    from ..model_spec import ModelSpec  # noqa: TID252
+    from ..model_spec import ModelSpec
     from .device_connection import DeviceConnection
 
 # The vacuums silently drop any reply that does not fit in a single UDP

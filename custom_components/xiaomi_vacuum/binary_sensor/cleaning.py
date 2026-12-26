@@ -11,11 +11,11 @@ from homeassistant.components.binary_sensor import (
 from homeassistant.const import STATE_OFF, STATE_ON, EntityCategory
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from ..entity import XiaomiVacuumEntity  # noqa: TID252
-from ..spec import CleaningJobSignal  # noqa: TID252
+from ..entity import XiaomiVacuumEntity
+from ..spec import CleaningJobSignal
 
 if TYPE_CHECKING:
-    from ..data import VacuumState  # noqa: TID252
+    from ..data import VacuumState
 
 
 class XiaomiVacuumCleaningBinarySensor(

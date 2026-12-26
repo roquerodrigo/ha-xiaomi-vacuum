@@ -49,24 +49,16 @@ updates:
       prefix-development: "deps-dev"
       include: "scope"
     groups:
-      python-production:
-        dependency-type: "production"
+      # The harness is published by Home Assistant with the same version, so the
+      # two move together. ``hacs.json`` follows by hand: tests/test_versions.py
+      # fails until its minimum is the version proposed here.
+      home-assistant:
+        patterns:
+          - "homeassistant"
+          - "pytest-homeassistant"
+      python-deps:
         patterns:
           - "*"
-        update-types:
-          - "minor"
-          - "patch"
-      python-development:
-        dependency-type: "development"
-        patterns:
-          - "*"
-        update-types:
-          - "minor"
-          - "patch"
-    ignore:
-      # Home Assistant and its test harness are bumped together by hand: the
-      # pin tracks the ``homeassistant`` key in hacs.json, and each
-      # pytest-homeassistant-custom-component release pins one exact Home
-      # Assistant along with pytest, pytest-asyncio and pytest-cov.
-      - dependency-name: "homeassistant"
-      - dependency-name: "pytest-homeassistant-custom-component"
+        exclude-patterns:
+          - "homeassistant"
+          - "pytest-homeassistant"

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from xiaomi_vacuum_sdk import DreameMapDecoder, MapError
 
-from ...const import LOGGER  # noqa: TID252
+from ...const import LOGGER
 from .map_format import MapFormat
 
 if TYPE_CHECKING:

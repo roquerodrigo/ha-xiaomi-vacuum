@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 from typing import TYPE_CHECKING
 
-import voluptuous as vol
+import probatio
 from homeassistant import config_entries
 from homeassistant.helpers.selector import (
     SelectSelector,
@@ -78,11 +78,11 @@ class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self._reauth_entry: XiaomiVacuumConfigEntry | None = None
         self._reconfigure_entry: XiaomiVacuumConfigEntry | None = None
 
-    def _region_schema(self, default: str) -> vol.Schema:
+    def _region_schema(self, default: str) -> probatio.Schema:
         """Build the region-picker schema, preselecting `default`."""
-        return vol.Schema(
+        return probatio.Schema(
             {
-                vol.Required(CONF_CLOUD_COUNTRY, default=default): SelectSelector(
+                probatio.Required(CONF_CLOUD_COUNTRY, default=default): SelectSelector(
                     SelectSelectorConfig(
                         options=list(CLOUD_REGIONS),
                         translation_key="cloud_country",
@@ -147,7 +147,7 @@ class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         """Confirm, then show a fresh QR to refresh the cloud session."""
         if user_input is None:
             return self.async_show_form(
-                step_id="reauth_confirm", data_schema=vol.Schema({})
+                step_id="reauth_confirm", data_schema=probatio.Schema({})
             )
         return await self.async_step_qr()
 
@@ -210,7 +210,7 @@ class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             return await self.async_step_qr()
         return self.async_show_form(
             step_id="qr_failed",
-            data_schema=vol.Schema({}),
+            data_schema=probatio.Schema({}),
             errors={"base": "qr_not_scanned"},
         )
 
@@ -241,7 +241,9 @@ class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         }
         return self.async_show_form(
             step_id="discover",
-            data_schema=vol.Schema({vol.Required(_DEVICE_PICK): vol.In(options)}),
+            data_schema=probatio.Schema(
+                {probatio.Required(_DEVICE_PICK): probatio.In(options)}
+            ),
         )
 
     async def _async_load_devices(self) -> config_entries.ConfigFlowResult | None:

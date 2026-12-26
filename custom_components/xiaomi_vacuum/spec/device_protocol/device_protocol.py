@@ -10,10 +10,10 @@ if TYPE_CHECKING:
 
     from xiaomi_vacuum_sdk import PropertyValue
 
-    from ...data import JsonValue  # noqa: TID252
-    from ..addresses import ActionBinding  # noqa: TID252
-    from ..model_spec import ModelSpec  # noqa: TID252
-    from ..property import Property  # noqa: TID252
+    from ...data import JsonValue
+    from ..addresses import ActionBinding
+    from ..model_spec import ModelSpec
+    from ..property import Property
     from .device_connection import DeviceConnection
 
 type ActionStep = Callable[[], Awaitable[JsonValue]]

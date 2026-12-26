@@ -7,7 +7,7 @@ from typing import ClassVar, cast
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.const import PERCENTAGE
 
-from ..entity import XiaomiVacuumEntity  # noqa: TID252
+from ..entity import XiaomiVacuumEntity
 
 
 class _XiaomiVacuumLifeSensor(XiaomiVacuumEntity, SensorEntity):

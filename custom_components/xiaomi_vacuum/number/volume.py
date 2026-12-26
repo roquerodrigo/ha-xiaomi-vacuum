@@ -5,8 +5,8 @@ from __future__ import annotations
 from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.const import PERCENTAGE, EntityCategory
 
-from ..entity import XiaomiVacuumEntity  # noqa: TID252
-from ..spec import Property  # noqa: TID252
+from ..entity import XiaomiVacuumEntity
+from ..spec import Property
 
 
 class XiaomiVacuumVolumeNumber(XiaomiVacuumEntity, NumberEntity):

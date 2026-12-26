@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ..spec import EntityKey  # noqa: TID252
+from ..spec import EntityKey
 from .map import XiaomiVacuumMap
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-    from ..data import XiaomiVacuumConfigEntry  # noqa: TID252
+    from ..data import XiaomiVacuumConfigEntry
 
 __all__ = ["XiaomiVacuumMap"]
 

@@ -47,14 +47,14 @@ def _handler(hass):
     return handler
 
 
-async def test_step_user_shows_region_form(hass, enable_custom_integrations):
+async def test_step_user_shows_region_form(hass):
     """Add Hub → region picker form before anything else."""
     result = await _start(hass)
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "user"
 
 
-async def test_region_selection_starts_qr_progress(hass, enable_custom_integrations):
+async def test_region_selection_starts_qr_progress(hass):
     """Picking a region builds the cloud client for it and shows the QR dialog."""
     cloud = MagicMock()
     cloud.async_qr_start = AsyncMock(return_value=(b"PNG", "https://lp", 60))

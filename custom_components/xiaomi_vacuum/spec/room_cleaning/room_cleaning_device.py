@@ -9,9 +9,9 @@ if TYPE_CHECKING:
 
     from xiaomi_vacuum_sdk import PropertyValue
 
-    from ...data import JsonValue  # noqa: TID252
-    from ..addresses import MiotActionAddress  # noqa: TID252
-    from ..property import Property  # noqa: TID252
+    from ...data import JsonValue
+    from ..addresses import MiotActionAddress
+    from ..property import Property
 
 
 class RoomCleaningDevice(Protocol):

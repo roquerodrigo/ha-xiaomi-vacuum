@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import UnitOfTime
 
-from ..spec import Property  # noqa: TID252
+from ..spec import Property
 from .property_base import _XiaomiVacuumPropertySensor
 
 

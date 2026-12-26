@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from homeassistant.exceptions import ServiceValidationError
 
-from ..const import DOMAIN  # noqa: TID252
-from ..spec import Property  # noqa: TID252
+from ..const import DOMAIN
+from ..spec import Property
 from .base import _XiaomiVacuumSelect
 
 #: Modes that do NOT require a mop pad. All others do. Derived as a short

@@ -13,8 +13,6 @@ if TYPE_CHECKING:
     from collections.abc import Generator
 
 
-pytest_plugins = "pytest_homeassistant_custom_component"
-
 # What MapRenderer.render_map hands back: the PNG plus the geometry it drew
 # with, so the coordinator derives its calibration from a realistic shape.
 RENDERED_MAP = SimpleNamespace(
@@ -333,11 +331,15 @@ def sample_room_info() -> str:
     return SAMPLE_ROOM_INFO
 
 
-@pytest.fixture
-def enable_custom_integrations(hass) -> None:
-    from homeassistant.loader import DATA_CUSTOM_COMPONENTS
-
-    hass.data.pop(DATA_CUSTOM_COMPONENTS, None)
+@pytest.fixture(autouse=True)
+def fail_on_deprecated_usage(caplog) -> Generator:
+    yield
+    assert not [
+        record.getMessage()
+        for phase in ("setup", "call")
+        for record in caplog.get_records(phase)
+        if record.name == "homeassistant.helpers.frame"
+    ]
 
 
 def _make_miot_instance(model: str):
@@ -387,7 +389,7 @@ def _patch_miot_client(model: str) -> Generator:
 
 async def _setup_model_entry(hass, model: str):
     """Add and set up a config entry for ``model``'s mocked device."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.xiaomi_vacuum.const import (
         CONF_HOST,
@@ -413,7 +415,7 @@ async def _setup_model_entry(hass, model: str):
 
 
 @pytest.fixture
-async def setup_model(hass, enable_custom_integrations):
+async def setup_model(hass):
     """
     Set up any model by its model string: ``entry, device = await setup_model(m)``.
 
@@ -441,9 +443,7 @@ def mock_miot_device_of_model(model) -> Generator:
 
 
 @pytest.fixture
-async def setup_integration_of_model(
-    hass, model, mock_miot_device_of_model, enable_custom_integrations
-):
+async def setup_integration_of_model(hass, model, mock_miot_device_of_model):
     """Set up the integration against the parametrized model's mock."""
     return await _setup_model_entry(hass, model)
 
@@ -473,31 +473,25 @@ def mock_miot_device_c102() -> Generator:
 
 
 @pytest.fixture
-async def setup_integration(hass, mock_miot_device, enable_custom_integrations):
+async def setup_integration(hass, mock_miot_device):
     """Set up the integration against the X20 Max mock and return the entry."""
     return await _setup_model_entry(hass, "xiaomi.vacuum.d109gl")
 
 
 @pytest.fixture
-async def setup_integration_b108(
-    hass, mock_miot_device_b108, enable_custom_integrations
-):
+async def setup_integration_b108(hass, mock_miot_device_b108):
     """Set up the integration against the S20+ (b108gl) mock and return the entry."""
     return await _setup_model_entry(hass, "xiaomi.vacuum.b108gl")
 
 
 @pytest.fixture
-async def setup_integration_ov71(
-    hass, mock_miot_device_ov71, enable_custom_integrations
-):
+async def setup_integration_ov71(hass, mock_miot_device_ov71):
     """Set up the integration against the S40 Pro (ov71gl) mock and return the entry."""
     return await _setup_model_entry(hass, "xiaomi.vacuum.ov71gl")
 
 
 @pytest.fixture
-async def setup_integration_c102(
-    hass, mock_miot_device_c102, enable_custom_integrations
-):
+async def setup_integration_c102(hass, mock_miot_device_c102):
     """Set up the integration against the X20+ (c102gl) mock and return the entry."""
     return await _setup_model_entry(hass, "xiaomi.vacuum.c102gl")
 
@@ -574,11 +568,9 @@ def mock_cloud() -> Generator:
 
 
 @pytest.fixture
-async def setup_integration_c102_with_cloud(
-    hass, mock_miot_device_c102, mock_cloud, enable_custom_integrations
-):
+async def setup_integration_c102_with_cloud(hass, mock_miot_device_c102, mock_cloud):
     """Set up the X20+ with a cloud session; its Dreame map is never rendered."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     # The sample state carries the docked-with-mop notice (fault 68).
     mock_cloud.async_fault_text = AsyncMock(return_value=None)
@@ -617,11 +609,9 @@ async def setup_integration_c102_with_cloud(
 
 
 @pytest.fixture
-async def setup_integration_with_cloud(
-    hass, mock_miot_device, mock_cloud, enable_custom_integrations
-):
+async def setup_integration_with_cloud(hass, mock_miot_device, mock_cloud):
     """Set up the integration with cloud session tokens populated."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.xiaomi_vacuum.const import (
         CONF_CLOUD_COUNTRY,

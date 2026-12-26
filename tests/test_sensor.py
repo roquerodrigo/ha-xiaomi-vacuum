@@ -5,7 +5,7 @@ from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import PERCENTAGE, EntityCategory
 from homeassistant.core import State
 from homeassistant.helpers.entity_registry import async_get
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     async_mock_restore_state_shutdown_restart,
     mock_restore_cache_with_extra_data,
 )
@@ -229,7 +229,7 @@ async def test_last_fault_sensor_stores_the_kept_fault(hass, setup_integration):
     coordinator.async_set_updated_data(healthy)
     await hass.async_block_till_done()
     restored = await async_mock_restore_state_shutdown_restart(hass)
-    stored = restored.last_states["sensor.vacuum_last_fault"]
+    stored = restored.async_get_stored_state("sensor.vacuum_last_fault")
     assert stored.extra_data.as_dict() == {"code": 210017, "text": None}
 
 

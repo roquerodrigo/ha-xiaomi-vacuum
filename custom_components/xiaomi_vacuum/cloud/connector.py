@@ -15,7 +15,7 @@ import requests
 from cryptography.hazmat.decrepit.ciphers.algorithms import ARC4
 from cryptography.hazmat.primitives.ciphers import Cipher
 
-from ..const import LOGGER  # noqa: TID252
+from ..const import LOGGER
 from .device_info import XiaomiDeviceInfo
 from .errors import XiaomiCloudAuthError, XiaomiCloudConnectionError, XiaomiCloudError
 from .redaction import response_key_names
@@ -25,8 +25,8 @@ if TYPE_CHECKING:
 
     from cryptography.hazmat.primitives.ciphers import CipherContext
 
-    from ..data import JsonObject, JsonValue  # noqa: TID252
-    from ..spec.addresses import MiotEventAddress  # noqa: TID252
+    from ..data import JsonObject, JsonValue
+    from ..spec.addresses import MiotEventAddress
     from .responses import (
         DevicesResult,
         HomeEntry,
@@ -341,7 +341,7 @@ class _XiaomiCloudConnector:
         response = self._session.get(map_url, timeout=10)
         if response.status_code != _HTTP_OK:
             return None
-        return cast("bytes", response.content)
+        return response.content
 
     def _get_fault_messages(
         self, country: str, did: str, limit: int, *, strict: bool

@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import voluptuous as vol
+import probatio
 from homeassistant.core import SupportsResponse
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_platform
 
-from ..spec import EntityKey  # noqa: TID252
+from ..spec import EntityKey
 from .cleaner import XiaomiVacuum
 from .start_custom_cleaning import (
     SERVICE_START_CUSTOM_CLEANING,
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-    from ..data import XiaomiVacuumConfigEntry  # noqa: TID252
+    from ..data import XiaomiVacuumConfigEntry
 
 __all__ = ["XiaomiVacuum"]
 
@@ -29,19 +29,23 @@ SERVICE_CLEAN_ZONE = "clean_zone"
 SERVICE_REFRESH_FAULT_HISTORY = "refresh_fault_history"
 SERVICE_REMOTE_CONTROL = "remote_control"
 
-_ZONE_CORNERS = vol.ExactSequence([vol.Coerce(int)] * 4)
+_ZONE_CORNERS = probatio.ExactSequence([probatio.Coerce(int)] * 4)
 
 CLEAN_ZONE_SCHEMA = cv.make_entity_service_schema(
     {
-        vol.Required("zones"): vol.All(
-            cv.ensure_list, vol.Length(min=1), [vol.All(list, _ZONE_CORNERS, list)]
+        probatio.Required("zones"): probatio.All(
+            cv.ensure_list,
+            probatio.Length(min=1),
+            [probatio.All(list, _ZONE_CORNERS, list)],
         ),
-        vol.Optional("repeats"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+        probatio.Optional("repeats"): probatio.All(
+            probatio.Coerce(int), probatio.Range(min=1)
+        ),
     }
 )
 
 REMOTE_CONTROL_SCHEMA = cv.make_entity_service_schema(
-    {vol.Required("command"): cv.string}
+    {probatio.Required("command"): cv.string}
 )
 
 _VACUUM_CLASSES: dict[EntityKey, type[XiaomiVacuum]] = {
