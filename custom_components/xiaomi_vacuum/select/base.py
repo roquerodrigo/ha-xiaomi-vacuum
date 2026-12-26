@@ -7,10 +7,10 @@ from typing import TYPE_CHECKING
 from homeassistant.components.select import SelectEntity
 from homeassistant.const import EntityCategory
 
-from ..entity import XiaomiVacuumEntity  # noqa: TID252
+from ..entity import XiaomiVacuumEntity
 
 if TYPE_CHECKING:
-    from ..spec import Property  # noqa: TID252
+    from ..spec import Property
 
 
 class _XiaomiVacuumSelect(XiaomiVacuumEntity, SelectEntity):

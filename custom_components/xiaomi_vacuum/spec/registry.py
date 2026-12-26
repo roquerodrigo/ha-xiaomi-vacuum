@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ..const import LOGGER  # noqa: TID252
+from ..const import LOGGER
 from .b108gl import B108GL
 from .c102gl import C102GL
 from .d109gl import D109GL

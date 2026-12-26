@@ -55,10 +55,8 @@ async def test_reload_entry(hass, setup_integration):
     assert setup_integration.state == ConfigEntryState.LOADED
 
 
-async def test_setup_entry_not_ready_on_communication_error(
-    hass, mock_miot_device, enable_custom_integrations
-):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+async def test_setup_entry_not_ready_on_communication_error(hass, mock_miot_device):
+    from pytest_homeassistant.common import MockConfigEntry
 
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -88,10 +86,8 @@ async def test_setup_persists_device_info_on_success(hass, setup_integration):
     }
 
 
-async def test_setup_offline_with_cached_info_loads(
-    hass, mock_miot_device, enable_custom_integrations
-):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+async def test_setup_offline_with_cached_info_loads(hass, mock_miot_device):
+    from pytest_homeassistant.common import MockConfigEntry
 
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -143,11 +139,9 @@ async def test_setup_offline_with_cached_info_loads(
     }
 
 
-async def test_remove_entry_clears_repair_issues(
-    hass, mock_miot_device, enable_custom_integrations
-):
+async def test_remove_entry_clears_repair_issues(hass, mock_miot_device):
     from homeassistant.helpers import issue_registry as ir
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -188,10 +182,8 @@ async def test_remove_entry_clears_repair_issues(
     assert registry.async_get_issue(DOMAIN, issue_id) is None
 
 
-async def test_setup_entry_warns_when_cloud_session_invalid(
-    hass, mock_miot_device, enable_custom_integrations
-):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+async def test_setup_entry_warns_when_cloud_session_invalid(hass, mock_miot_device):
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.xiaomi_vacuum.cloud import XiaomiCloudError
 
@@ -227,9 +219,9 @@ async def test_setup_entry_warns_when_cloud_session_invalid(
 
 
 async def test_setup_entry_starts_reauth_when_cloud_session_invalid(
-    hass, mock_miot_device, enable_custom_integrations
+    hass, mock_miot_device
 ):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.xiaomi_vacuum.cloud import XiaomiCloudError
 
@@ -270,10 +262,10 @@ async def test_setup_entry_starts_reauth_when_cloud_session_invalid(
 
 
 async def test_setup_entry_loads_and_starts_reauth_when_service_token_expired(
-    hass, mock_miot_device, enable_custom_integrations
+    hass, mock_miot_device
 ):
     """An expired serviceToken must prompt reauth, never hold the entry in retry."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.xiaomi_vacuum.cloud import XiaomiCloudAuthError
 
@@ -314,10 +306,8 @@ async def test_setup_entry_loads_and_starts_reauth_when_service_token_expired(
     start_reauth.assert_called_once()
 
 
-async def test_setup_entry_retries_when_cloud_unreachable(
-    hass, mock_miot_device, enable_custom_integrations
-):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+async def test_setup_entry_retries_when_cloud_unreachable(hass, mock_miot_device):
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.xiaomi_vacuum.cloud import XiaomiCloudConnectionError
 
@@ -356,12 +346,10 @@ async def test_setup_entry_retries_when_cloud_unreachable(
     start_reauth.assert_not_called()
 
 
-async def test_setup_unknown_model_raises_unsupported_repair(
-    hass, mock_miot_device, enable_custom_integrations
-):
+async def test_setup_unknown_model_raises_unsupported_repair(hass, mock_miot_device):
     """An unknown model must fall back to the default spec and raise a repair."""
     from homeassistant.helpers import issue_registry as ir
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     mock_miot_device.info.return_value.model = "xiaomi.vacuum.unknown"
 
@@ -397,7 +385,7 @@ CACHED_CLOUD_DEVICE = {
 
 
 def _cloud_entry(cloud_device=None):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     data = {
         CONF_HOST: "192.168.1.50",
@@ -421,7 +409,7 @@ async def test_setup_persists_the_resolved_cloud_device(
 
 
 async def test_setup_reuses_the_cached_cloud_device_without_waiting(
-    hass, mock_miot_device, mock_cloud, enable_custom_integrations
+    hass, mock_miot_device, mock_cloud
 ):
     from custom_components.xiaomi_vacuum.cloud import XiaomiDeviceInfo
 
@@ -451,7 +439,7 @@ async def test_setup_reuses_the_cached_cloud_device_without_waiting(
 
 
 async def test_cached_cloud_device_from_another_region_is_resolved_again(
-    hass, mock_miot_device, mock_cloud, enable_custom_integrations
+    hass, mock_miot_device, mock_cloud
 ):
     entry = _cloud_entry({**CACHED_CLOUD_DEVICE, "country": "de"})
     entry.add_to_hass(hass)
@@ -464,7 +452,7 @@ async def test_cached_cloud_device_from_another_region_is_resolved_again(
 
 
 async def test_background_check_updates_a_changed_cloud_device(
-    hass, mock_miot_device, mock_cloud, enable_custom_integrations
+    hass, mock_miot_device, mock_cloud
 ):
     entry = _cloud_entry({**CACHED_CLOUD_DEVICE, "name": "Old name"})
     entry.add_to_hass(hass)
@@ -475,9 +463,9 @@ async def test_background_check_updates_a_changed_cloud_device(
 
 
 async def test_background_check_tolerates_an_unreachable_cloud(
-    hass, mock_miot_device, mock_cloud, enable_custom_integrations
+    hass, mock_miot_device, mock_cloud
 ):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.xiaomi_vacuum.cloud import XiaomiCloudConnectionError
 
@@ -495,9 +483,9 @@ async def test_background_check_tolerates_an_unreachable_cloud(
 
 
 async def test_background_check_starts_reauth_when_session_rejected(
-    hass, mock_miot_device, mock_cloud, enable_custom_integrations
+    hass, mock_miot_device, mock_cloud
 ):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.xiaomi_vacuum.cloud import XiaomiCloudAuthError
 
@@ -513,7 +501,7 @@ async def test_background_check_starts_reauth_when_session_rejected(
 
 
 async def test_map_download_does_not_block_setup(
-    hass, mock_miot_device_c102, mock_cloud, enable_custom_integrations
+    hass, mock_miot_device_c102, mock_cloud
 ):
     from tests.conftest import b64_name, build_dreame_map
 
@@ -545,7 +533,7 @@ async def test_map_download_does_not_block_setup(
 
 
 async def test_refreshed_cloud_session_is_persisted_on_the_entry(hass):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.xiaomi_vacuum import _async_store_cloud_session
 
@@ -571,7 +559,7 @@ async def test_refreshed_cloud_session_is_persisted_on_the_entry(hass):
 
 
 async def test_map_follows_the_cleaning_job_polled_by_the_state_coordinator(
-    hass, mock_miot_device, mock_cloud, enable_custom_integrations
+    hass, mock_miot_device, mock_cloud
 ):
     from custom_components.xiaomi_vacuum.map_coordinator import (
         MAP_CLEANING_UPDATE_INTERVAL,

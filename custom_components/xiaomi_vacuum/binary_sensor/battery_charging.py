@@ -8,7 +8,7 @@ from homeassistant.components.binary_sensor import (
 )
 from homeassistant.const import EntityCategory
 
-from ..entity import XiaomiVacuumEntity  # noqa: TID252
+from ..entity import XiaomiVacuumEntity
 
 
 class XiaomiVacuumBatteryChargingBinarySensor(XiaomiVacuumEntity, BinarySensorEntity):

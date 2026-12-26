@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import PERCENTAGE
 
-from ..entity import XiaomiVacuumEntity  # noqa: TID252
+from ..entity import XiaomiVacuumEntity
 
 
 class XiaomiVacuumBatterySensor(XiaomiVacuumEntity, SensorEntity):

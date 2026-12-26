@@ -9,10 +9,10 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import callback
 from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 
-from ..entity import XiaomiVacuumEntity  # noqa: TID252
+from ..entity import XiaomiVacuumEntity
 
 if TYPE_CHECKING:
-    from ..data import VacuumState  # noqa: TID252
+    from ..data import VacuumState
 
 
 class XiaomiVacuumLastFaultSensor(XiaomiVacuumEntity, SensorEntity, RestoreEntity):

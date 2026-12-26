@@ -79,7 +79,7 @@ async def _add_model(hass, make_miot_instance, model, name, suffix) -> None:
     """Set up another model next to the X20 Max, adding the entities it alone has."""
     from unittest.mock import patch
 
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.xiaomi_vacuum.const import CONF_HOST, CONF_NAME, CONF_TOKEN
 

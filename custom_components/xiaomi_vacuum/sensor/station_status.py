@@ -8,7 +8,7 @@ from typing import TypedDict
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.const import EntityCategory
 
-from ..entity import XiaomiVacuumEntity  # noqa: TID252
+from ..entity import XiaomiVacuumEntity
 
 
 class _StationStatus(TypedDict):

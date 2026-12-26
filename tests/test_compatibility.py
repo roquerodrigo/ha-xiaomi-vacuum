@@ -23,7 +23,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.service import async_get_all_descriptions
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     async_fire_time_changed,
 )
@@ -148,7 +148,7 @@ def cached_map(hass_storage) -> None:
 
 
 @pytest.fixture
-async def installed(hass, vacuum, cloud, cached_map, enable_custom_integrations):
+async def installed(hass, vacuum, cloud, cached_map):
     """Set up an entry of a previous release, with its vacuum and its cloud."""
     entry = installed_entry(vacuum)
     entry.add_to_hass(hass)
@@ -406,9 +406,7 @@ async def test_the_map_stored_by_a_previous_release_is_served(hass, installed):
 
 
 @pytest.mark.parametrize("model", ["xiaomi.vacuum.d109gl"])
-async def test_an_entry_without_a_cloud_session_stays_local(
-    hass, vacuum, cloud, enable_custom_integrations
-):
+async def test_an_entry_without_a_cloud_session_stays_local(hass, vacuum, cloud):
     entry = MockConfigEntry(
         domain=DOMAIN,
         entry_id=ENTRY_ID,

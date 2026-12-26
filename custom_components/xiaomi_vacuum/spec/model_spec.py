@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
     from homeassistant.components.vacuum.const import VacuumActivity
 
-    from ..data import JsonValue, VacuumState  # noqa: TID252
+    from ..data import JsonValue, VacuumState
     from .addresses import ActionBinding, MiotEventAddress, PropertyBinding
     from .fault_reading import FaultReading
     from .model_actions import ModelActions

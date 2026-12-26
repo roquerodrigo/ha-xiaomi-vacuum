@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ..addresses import is_miio_action, is_miio_field  # noqa: TID252
+from ..addresses import is_miio_action, is_miio_field
 from .device_protocol import ActionStep, DeviceProtocol
 from .device_protocol_error import DeviceProtocolError
 
@@ -13,15 +13,15 @@ if TYPE_CHECKING:
 
     from xiaomi_vacuum_sdk import PropertyValue
 
-    from ...data import JsonValue  # noqa: TID252
-    from ..addresses import (  # noqa: TID252
+    from ...data import JsonValue
+    from ..addresses import (
         ActionBinding,
         MiioCommand,
         MiioFieldBinding,
         PropertyBinding,
     )
-    from ..model_spec import ModelSpec  # noqa: TID252
-    from ..property import Property  # noqa: TID252
+    from ..model_spec import ModelSpec
+    from ..property import Property
     from .device_connection import DeviceConnection
 
 _SECONDS_PER_HOUR = 3600

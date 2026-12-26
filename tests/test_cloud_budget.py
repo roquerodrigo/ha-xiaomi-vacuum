@@ -12,7 +12,7 @@ from types import MappingProxyType
 import pytest
 import requests
 from homeassistant.config_entries import ConfigEntryState
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.xiaomi_vacuum.const import DOMAIN
 
@@ -86,7 +86,7 @@ def cloud(vacuum) -> FakeXiaomiCloud:
 
 
 @pytest.fixture
-def usage(hass, vacuum, cloud, freezer, enable_custom_integrations):
+def usage(hass, vacuum, cloud, freezer):
     """Start an entry, let some minutes pass and return what it asked the cloud."""
 
     async def use(entry, minutes: int = 10) -> Counter[str]:

@@ -6,7 +6,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from ..addresses import MiotActionAddress  # noqa: TID252
+    from ..addresses import MiotActionAddress
     from .room_cleaning_device import RoomCleaningDevice
 
 

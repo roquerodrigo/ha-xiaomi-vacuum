@@ -6,14 +6,14 @@ import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from ...const import LOGGER  # noqa: TID252
-from ..property import Property  # noqa: TID252
+from ...const import LOGGER
+from ..property import Property
 from .room_cleaning import RoomCleaning
 from .room_cleaning_error import RoomCleaningError
 
 if TYPE_CHECKING:
-    from ...data import JsonValue  # noqa: TID252
-    from ..addresses import MiotActionAddress, MiotSegmentCleanAddress  # noqa: TID252
+    from ...data import JsonValue
+    from ..addresses import MiotActionAddress, MiotSegmentCleanAddress
     from .room_cleaning_device import RoomCleaningDevice
 
 _SEGMENT_WORK_MODE = 18

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from ..data import JsonObject  # noqa: TID252
+    from ..data import JsonObject
 
 _CORNER_COUNT = 4
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ..spec import EntityKey  # noqa: TID252
+from ..spec import EntityKey
 from .carpet_cleaning_method import XiaomiVacuumCarpetCleaningMethodSelect
 from .clean_times import XiaomiVacuumCleanTimesSelect
 from .dust_collection_frequency import XiaomiVacuumDustCollectionFrequencySelect
@@ -22,8 +22,8 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-    from ..data import XiaomiVacuumConfigEntry  # noqa: TID252
-    from ..entity import XiaomiVacuumEntity  # noqa: TID252
+    from ..data import XiaomiVacuumConfigEntry
+    from ..entity import XiaomiVacuumEntity
 
 __all__ = [
     "XiaomiVacuumCarpetCleaningMethodSelect",

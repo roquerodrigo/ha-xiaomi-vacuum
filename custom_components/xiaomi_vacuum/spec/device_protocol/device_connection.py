@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 
     from xiaomi_vacuum_sdk import ActionAddress, PropertyAddress, PropertyValue
 
-    from ...data import JsonValue  # noqa: TID252
+    from ...data import JsonValue
 
 
 class DeviceConnection(Protocol):

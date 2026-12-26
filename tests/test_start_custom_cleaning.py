@@ -55,7 +55,7 @@ async def test_refresh_offers_the_vacuum_cleanings(
     }
     descriptions = await async_get_all_descriptions(hass)
     assert descriptions[DOMAIN]["start_custom_cleaning"]["target"] == {
-        "entity": {"integration": DOMAIN, "domain": "vacuum"}
+        "entity": [{"integration": DOMAIN, "domain": ["vacuum"]}]
     }
 
 

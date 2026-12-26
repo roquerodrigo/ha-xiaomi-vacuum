@@ -5,12 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from ...const import LOGGER  # noqa: TID252
+from ...const import LOGGER
 from .room_cleaning import RoomCleaning
 
 if TYPE_CHECKING:
-    from ...data import JsonValue  # noqa: TID252
-    from ..addresses import MiotActionAddress, MiotActionInputAddress  # noqa: TID252
+    from ...data import JsonValue
+    from ..addresses import MiotActionAddress, MiotActionInputAddress
     from .room_cleaning_device import RoomCleaningDevice
 
 

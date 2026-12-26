@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..spec import Property  # noqa: TID252
+from ..spec import Property
 from .time_left_base import _XiaomiVacuumTimeLeftSensor
 
 

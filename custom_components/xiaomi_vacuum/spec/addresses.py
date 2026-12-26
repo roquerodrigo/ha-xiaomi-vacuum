@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict, TypeIs
 
 if TYPE_CHECKING:
-    from ..data import JsonValue  # noqa: TID252
+    from ..data import JsonValue
 
 
 class MiotPropertyAddress(TypedDict):

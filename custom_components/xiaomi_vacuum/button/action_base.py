@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING, ClassVar
 
 from homeassistant.components.button import ButtonEntity
 
-from ..entity import XiaomiVacuumEntity  # noqa: TID252
+from ..entity import XiaomiVacuumEntity
 
 if TYPE_CHECKING:
-    from ..spec.addresses import ActionBinding  # noqa: TID252
+    from ..spec.addresses import ActionBinding
 
 
 class _XiaomiVacuumActionButton(XiaomiVacuumEntity, ButtonEntity):

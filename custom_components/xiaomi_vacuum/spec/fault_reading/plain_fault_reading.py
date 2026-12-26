@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from .fault_reading import FaultReading
 
 if TYPE_CHECKING:
-    from ...data import VacuumState  # noqa: TID252
+    from ...data import VacuumState
 
 
 class PlainFaultReading(FaultReading):
