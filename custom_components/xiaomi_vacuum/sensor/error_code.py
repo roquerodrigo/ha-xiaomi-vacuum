@@ -1,12 +1,11 @@
 """Raw device fault-code sensor for xiaomi_vacuum."""
 
-from homeassistant.components.sensor import SensorEntity
 from homeassistant.const import EntityCategory
 
-from ..entities import XiaomiVacuumEntity
+from .fault_base import _XiaomiVacuumFaultSensor
 
 
-class XiaomiVacuumErrorCodeSensor(XiaomiVacuumEntity, SensorEntity):
+class XiaomiVacuumErrorCodeSensor(_XiaomiVacuumFaultSensor):
     """Raw fault code from live Fault Ids (siid 2 / piid 66); 0 means no error."""
 
     _attr_translation_key = "error_code"
@@ -21,15 +20,16 @@ class XiaomiVacuumErrorCodeSensor(XiaomiVacuumEntity, SensorEntity):
     @property
     def native_value(self) -> int | None:
         """Return the numeric fault code (0 = no error)."""
-        return self.coordinator.data.fault
+        return self._fault.code if self._fault else None
 
     @property
     def extra_state_attributes(self) -> dict[str, list[int] | str | None]:
         """Expose live fault codes and their localized primary text."""
-        codes = self.coordinator.data.raw_fault_codes
+        fault = self._fault
+        codes = fault.raw_codes if fault else None
         return {
             "raw_fault_codes": list(codes) if codes is not None else None,
             "active_fault_codes": self.spec.active_fault_codes(codes),
             "ignored_fault_codes": self.spec.reported_ignored_fault_codes(codes),
-            "fault_text": self.coordinator.data.fault_text,
+            "fault_text": fault.text if fault else None,
         }

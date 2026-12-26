@@ -478,7 +478,6 @@
         }
     },
     "common": {
-        "unnamed_room": "Соба {id}",
-        "fault_without_text": "Грешка {code}"
+        "unnamed_room": "Соба {id}"
     }
 }

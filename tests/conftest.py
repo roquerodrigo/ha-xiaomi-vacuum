@@ -1,11 +1,14 @@
 import json
 from contextlib import ExitStack, contextmanager
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from xiaomi_vacuum_sdk import CoordinateSystem, RenderOptions
+
+from custom_components.xiaomi_vacuum.models import ReportedFault
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -523,6 +526,11 @@ def build_dreame_map(
         {"id": 7, "name": "", "angle": "0", "map": encoded},
     ]
     return json.dumps({"mapstr": maps, "curr_id": 7}).encode()
+
+
+def with_fault(state, code, text=None):
+    """Return a state with a fault that the sensors report already."""
+    return replace(state, fault=code, reported_fault=ReportedFault(code, None, text))
 
 
 def b64_name(name: str) -> str:

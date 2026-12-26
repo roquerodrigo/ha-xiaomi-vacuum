@@ -23,6 +23,7 @@ from custom_components.xiaomi_vacuum.spec import (
     FaultIdsReading,
     Property,
 )
+from tests.conftest import with_fault
 
 _MODEL = "xiaomi.vacuum.e101gb"
 
@@ -158,7 +159,9 @@ async def test_e101_does_not_inherit_the_s40_pro_fault_exceptions(
     """Codes the S40 Pro hides were not published by this unit, so they count."""
     entry, _device = await setup_model(_MODEL)
     coordinator = entry.runtime_data.coordinator
-    coordinator.async_set_updated_data(replace(coordinator.data, status=2, fault=code))
+    coordinator.async_set_updated_data(
+        with_fault(replace(coordinator.data, status=2), code)
+    )
     await hass.async_block_till_done()
     assert hass.states.get("vacuum.s40c").state == "error"
     assert hass.states.get("sensor.s40c_error_code").state == str(code)

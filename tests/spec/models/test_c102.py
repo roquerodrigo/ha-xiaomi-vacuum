@@ -23,6 +23,7 @@ from custom_components.xiaomi_vacuum.spec import (
     EntityKey,
     PlainFaultReading,
 )
+from tests.conftest import with_fault
 
 VACUUM_ID = "vacuum.x20_plus"
 CLEANING_ID = "binary_sensor.x20_plus_cleaning_in_progress"
@@ -30,7 +31,8 @@ CLEANING_ID = "binary_sensor.x20_plus_cleaning_in_progress"
 
 async def _report(hass, entry, **values):
     coordinator = entry.runtime_data.coordinator
-    coordinator.async_set_updated_data(replace(coordinator.data, **values))
+    state = replace(coordinator.data, **values)
+    coordinator.async_set_updated_data(with_fault(state, state.fault))
     await hass.async_block_till_done()
 
 

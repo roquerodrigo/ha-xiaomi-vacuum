@@ -24,6 +24,7 @@ from custom_components.xiaomi_vacuum.spec import (
     FaultIdsReading,
     Property,
 )
+from tests.conftest import with_fault
 
 #: `room-information` (2/16) exactly as a physical S40 Pro published it
 #: (firmware 4.5.8_0053), accents and all.
@@ -240,7 +241,7 @@ async def test_ov71_maintenance_notice_does_not_force_error(
 ):
     """Dust bin / water tank out: vacuum stays docked, sensors still show it."""
     coord = setup_integration_ov71.runtime_data.coordinator
-    coord.async_set_updated_data(replace(coord.data, status=9, fault=code))
+    coord.async_set_updated_data(with_fault(replace(coord.data, status=9), code))
     await hass.async_block_till_done()
     assert hass.states.get("vacuum.s40_pro").state == "docked"
     assert hass.states.get("sensor.s40_pro_error_code").state == str(code)
@@ -249,7 +250,7 @@ async def test_ov71_maintenance_notice_does_not_force_error(
 async def test_ov71_recharge_notice_keeps_returning(hass, setup_integration_ov71):
     """100002 with status 19: the robot heads to the dock mid-job, no ERROR."""
     coord = setup_integration_ov71.runtime_data.coordinator
-    coord.async_set_updated_data(replace(coord.data, status=19, fault=100002))
+    coord.async_set_updated_data(with_fault(replace(coord.data, status=19), 100002))
     await hass.async_block_till_done()
     assert hass.states.get("vacuum.s40_pro").state == "returning"
     assert hass.states.get("sensor.s40_pro_error_code").state == "100002"
@@ -257,7 +258,7 @@ async def test_ov71_recharge_notice_keeps_returning(hass, setup_integration_ov71
 
 async def test_ov71_real_fault_still_forces_error(hass, setup_integration_ov71):
     coord = setup_integration_ov71.runtime_data.coordinator
-    coord.async_set_updated_data(replace(coord.data, status=9, fault=210009))
+    coord.async_set_updated_data(with_fault(replace(coord.data, status=9), 210009))
     await hass.async_block_till_done()
     assert hass.states.get("vacuum.s40_pro").state == "error"
 

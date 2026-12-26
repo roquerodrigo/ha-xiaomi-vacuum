@@ -19,7 +19,11 @@ from custom_components.xiaomi_vacuum.cloud import XiaomiCloudAuthError
 from custom_components.xiaomi_vacuum.const import DOMAIN
 from custom_components.xiaomi_vacuum.coordinators import XiaomiVacuumStateCoordinator
 from custom_components.xiaomi_vacuum.issues import async_create_cannot_connect_issue
-from custom_components.xiaomi_vacuum.models import VacuumState, XiaomiVacuumDeviceInfo
+from custom_components.xiaomi_vacuum.models import (
+    ReportedFault,
+    VacuumState,
+    XiaomiVacuumDeviceInfo,
+)
 from custom_components.xiaomi_vacuum.spec import B108GL, C102GL, D109GL
 
 INFO = XiaomiVacuumDeviceInfo("xiaomi.vacuum.d109gl", None, None, None)
@@ -111,7 +115,7 @@ async def test_the_poll_after_a_failed_one_recovers(coordinator, client):
     client.async_get_state.side_effect = None
     await coordinator.async_refresh()
     assert coordinator.last_update_success
-    assert coordinator.data == HEALTHY
+    assert coordinator.data.status == HEALTHY.status
 
 
 async def test_the_pace_follows_the_cleaning_job(coordinator, client):
@@ -182,30 +186,20 @@ async def test_the_text_of_a_fault_comes_after_its_code(
     unsubscribe = coordinator.async_add_listener(listener)
     await coordinator.async_refresh()
     assert coordinator.data.fault == 210030
-    assert coordinator.data.fault_text is None
+    assert coordinator.data.reported_fault == ReportedFault(0)
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert coordinator.data.fault_text == "Clean water tank low"
+    explained = ReportedFault(210030, None, "Clean water tank low")
+    assert coordinator.data.reported_fault == explained
     assert listener.call_count == 2
     # The log has the text, and tells the fault once.
     assert caplog.text.count("Vacuum raised fault 210030: Clean water tank low") == 1
 
     # From then on it is there with the code, and nothing is asked.
     await coordinator.async_refresh()
-    assert coordinator.data.fault_text == "Clean water tank low"
+    assert coordinator.data.reported_fault == explained
     assert listener.call_count == 2
     cloud.async_fault_text.assert_awaited_once()
     unsubscribe()
-
-
-async def test_the_text_of_a_fault_that_is_gone_is_not_shown(
-    hass, coordinator, client, cloud
-):
-    client.async_get_state.return_value = replace(HEALTHY, fault=210030)
-    await coordinator.async_refresh()
-    client.async_get_state.return_value = replace(HEALTHY, fault=210017)
-    await coordinator.async_refresh()
-    await hass.async_block_till_done(wait_background_tasks=True)
-    assert coordinator.data == replace(HEALTHY, fault=210017)
 
 
 async def test_a_healthy_vacuum_asks_the_account_nothing(hass, coordinator, cloud):

@@ -13,7 +13,8 @@ exit cleanly. `uv run pytest` (with the 90 % coverage gate) follows.
 - The conversation language with the user can be Portuguese or anything else;
   what is committed to disk stays English.
 - User-facing strings live in `custom_components/xiaomi_vacuum/translations/`
-  only, in every locale, never hardcoded in Python.
+  only, in every locale, never hardcoded in Python. The states `OK` and
+  `Error <code>` of the error sensor are the exception: automations compare them.
 
 ## File organization
 

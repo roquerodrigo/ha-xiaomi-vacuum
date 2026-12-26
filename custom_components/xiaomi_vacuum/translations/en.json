@@ -478,7 +478,6 @@
         }
     },
     "common": {
-        "unnamed_room": "Room {id}",
-        "fault_without_text": "Error {code}"
+        "unnamed_room": "Room {id}"
     }
 }

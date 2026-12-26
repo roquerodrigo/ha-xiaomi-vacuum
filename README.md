@@ -188,7 +188,7 @@ or idle, and resumes the current job otherwise.
 |----------------------------------------------------------------------|---------------|---------------------------------------------------------------------------|------------------------------|
 | Status                                                               | Sensor        | What the vacuum is doing, such as Cleaning, Cleaning mop or Returning to dock | All                      |
 | Battery                                                              | Sensor        | Percentage                                                                | All                          |
-| Error                                                                | Sensor        | The fault in your language, OK when there is none, or its number until the text arrives | All            |
+| Error                                                                | Sensor        | The fault in your language, `OK` when there is none, or `Error` and its number when it has no text | All            |
 | Error code                                                           | Sensor        | The fault number, 0 when there is none. Diagnostic                        | All                          |
 | Last fault                                                           | Sensor        | The number of the last fault the Error code sensor showed, kept after it clears and across restarts. Diagnostic | S40 Pro, S40C, X20 Max, 5 Pro |
 | Station status                                                       | Sensor        | The working mode code the dock reports, such as 3 while it washes the mop. Diagnostic | X20 Max, 5 Pro |
@@ -467,9 +467,11 @@ The map is downloaded from the Xiaomi cloud every 60 seconds, and every 20
 seconds while the vacuum is cleaning, so the map follows the vacuum during a
 job. It is kept across restarts, so it still shows while the vacuum is
 offline. The text of a new fault is also read from the Xiaomi cloud, in the
-language of your Xiaomi account. It can arrive some seconds or minutes after the
-fault, and until then the Error sensor shows the number of the fault. On the S20+, room cleaning goes through the
-Xiaomi cloud, which is more reliable for that command, and falls back to the
+language of your Xiaomi account. The three fault sensors change once Home
+Assistant has asked for it, which takes a second or so, and up to half a minute
+with a bad connection; the vacuum itself shows the error at once. A text that
+arrives later replaces the number, which is `Error 210009`, for example, in every
+language. On the S20+, room cleaning goes through the Xiaomi cloud, which is more reliable for that command, and falls back to the
 local network if the cloud is not available.
 
 The Xiaomi sign-in expires after a few weeks. Home Assistant renews it on its

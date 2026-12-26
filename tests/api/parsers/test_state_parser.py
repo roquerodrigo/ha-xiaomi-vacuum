@@ -31,7 +31,7 @@ def test_every_field_is_read():
     }
     state = parse_state(values, D109GL)
     unread = {f.name for f in fields(state) if getattr(state, f.name) is None}
-    assert unread == {"fault_text"}
+    assert unread == {"reported_fault"}
 
 
 def test_what_the_vacuum_leaves_out_is_unknown():

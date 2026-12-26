@@ -14,6 +14,7 @@ from .vacuum import (
     CleaningZone,
     CustomCleaning,
     FaultEvent,
+    ReportedFault,
     StationStatus,
     VacuumState,
 )
@@ -27,6 +28,7 @@ __all__ = [
     "JsonValue",
     "MapCalibration",
     "MapRoom",
+    "ReportedFault",
     "StationStatus",
     "StoredCloudDevice",
     "StoredDeviceInfo",

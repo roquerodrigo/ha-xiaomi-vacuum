@@ -5,7 +5,6 @@ import pytest
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import PERCENTAGE, EntityCategory
 from homeassistant.core import State
-from homeassistant.helpers import translation
 from homeassistant.helpers.entity_registry import async_get
 from pytest_homeassistant.common import (
     async_mock_restore_state_shutdown_restart,
@@ -13,6 +12,7 @@ from pytest_homeassistant.common import (
 )
 
 from custom_components.xiaomi_vacuum.models import StationStatus
+from tests.conftest import with_fault
 
 
 async def test_battery_sensor_state(hass, setup_integration):
@@ -67,8 +67,7 @@ async def test_error_sensor_ok_when_no_fault(hass, setup_integration):
 async def test_error_sensor_shows_localized_cloud_text(hass, setup_integration):
     coordinator = setup_integration.runtime_data.coordinator
     data = coordinator.data
-    data = replace(data, fault=210009)
-    data = replace(data, fault_text="Não foi possível voltar à base para carregar.")
+    data = with_fault(data, 210009, "Não foi possível voltar à base para carregar.")
     coordinator.async_set_updated_data(data)
     await hass.async_block_till_done()
 
@@ -80,8 +79,7 @@ async def test_error_sensor_shows_localized_cloud_text(hass, setup_integration):
 async def test_error_sensor_falls_back_to_code(hass, setup_integration):
     coordinator = setup_integration.runtime_data.coordinator
     data = coordinator.data
-    data = replace(data, fault=210009)
-    data = replace(data, fault_text=None)
+    data = with_fault(data, 210009)
     coordinator.async_set_updated_data(data)
     await hass.async_block_till_done()
 
@@ -92,7 +90,7 @@ async def test_error_sensor_falls_back_to_code(hass, setup_integration):
 async def test_error_sensor_unknown_when_fault_missing(hass, setup_integration):
     coordinator = setup_integration.runtime_data.coordinator
     data = coordinator.data
-    data = replace(data, fault=None)
+    data = with_fault(data, None)
     coordinator.async_set_updated_data(data)
     await hass.async_block_till_done()
 
@@ -147,7 +145,7 @@ async def test_error_code_sensor(hass, setup_integration):
     assert state.state == "0"
 
     coordinator = setup_integration.runtime_data.coordinator
-    coordinator.async_set_updated_data(replace(coordinator.data, fault=210009))
+    coordinator.async_set_updated_data(with_fault(coordinator.data, 210009))
     await hass.async_block_till_done()
     assert hass.states.get("sensor.vacuum_error_code").state == "210009"
 
@@ -184,7 +182,7 @@ async def test_last_fault_sensor_keeps_a_cleared_fault(hass, setup_integration):
     coordinator = setup_integration.runtime_data.coordinator
     healthy = coordinator.data
     coordinator.async_set_updated_data(
-        replace(healthy, fault=210030, fault_text="Clean water tank low")
+        with_fault(healthy, 210030, "Clean water tank low")
     )
     coordinator.async_set_updated_data(healthy)
     await hass.async_block_till_done()
@@ -193,7 +191,7 @@ async def test_last_fault_sensor_keeps_a_cleared_fault(hass, setup_integration):
     assert state.state == "210030"
     assert state.attributes["fault_text"] == "Clean water tank low"
 
-    coordinator.async_set_updated_data(replace(healthy, fault=210017))
+    coordinator.async_set_updated_data(with_fault(healthy, 210017))
     await hass.async_block_till_done()
     state = hass.states.get("sensor.vacuum_last_fault")
     assert state.state == "210017"
@@ -204,11 +202,11 @@ async def test_last_fault_sensor_keeps_the_text_when_the_cloud_drops_it(
     hass, setup_integration
 ):
     coordinator = setup_integration.runtime_data.coordinator
-    raised = replace(coordinator.data, fault=210030)
+    healthy = coordinator.data
     coordinator.async_set_updated_data(
-        replace(raised, fault_text="Clean water tank low")
+        with_fault(healthy, 210030, "Clean water tank low")
     )
-    coordinator.async_set_updated_data(raised)
+    coordinator.async_set_updated_data(with_fault(healthy, 210030))
     await hass.async_block_till_done()
     state = hass.states.get("sensor.vacuum_last_fault")
     assert state.attributes["fault_text"] == "Clean water tank low"
@@ -233,7 +231,7 @@ async def test_last_fault_sensor_survives_a_restart(hass, setup_model):
 async def test_last_fault_sensor_stores_the_kept_fault(hass, setup_integration):
     coordinator = setup_integration.runtime_data.coordinator
     healthy = coordinator.data
-    coordinator.async_set_updated_data(replace(healthy, fault=210017))
+    coordinator.async_set_updated_data(with_fault(healthy, 210017))
     coordinator.async_set_updated_data(healthy)
     await hass.async_block_till_done()
     restored = await async_mock_restore_state_shutdown_restart(hass)
@@ -270,31 +268,13 @@ async def test_station_status_sensor_is_unknown_without_a_dock(hass, setup_integ
     assert state.attributes["total_time"] is None
 
 
-@pytest.mark.parametrize(
-    ("language", "label"),
-    [("en", "Error 210009"), ("pt-BR", "Erro 210009"), ("ru", "Ошибка 210009")],
-)
-async def test_a_fault_without_a_text_is_named_in_the_language_of_the_user(
-    hass, setup_integration, language, label
-):
-    # As the start of Home Assistant does, to follow the language it is set to.
-    translation.async_setup(hass)
-    await hass.config.async_update(language=language)
-    await hass.async_block_till_done()
-    coordinator = setup_integration.runtime_data.coordinator
-    # What automations compare the state with is the same in every language.
-    assert hass.states.get("sensor.vacuum_error").state == "OK"
-    coordinator.async_set_updated_data(replace(coordinator.data, fault=210009))
-    assert hass.states.get("sensor.vacuum_error").state == label
-
-
 async def test_last_fault_sensor_takes_a_text_that_comes_after_the_recovery(
     hass, setup_integration
 ):
     """A fault may last less than what its message takes to arrive."""
     coordinator = setup_integration.runtime_data.coordinator
     healthy = coordinator.data
-    coordinator.async_set_updated_data(replace(healthy, fault=210030))
+    coordinator.async_set_updated_data(with_fault(healthy, 210030))
     coordinator.async_set_updated_data(healthy)
     coordinator.cloud = MagicMock(known_fault_text={210030: "Water low"}.get)
     coordinator.async_update_listeners()
