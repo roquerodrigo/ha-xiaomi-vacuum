@@ -55,7 +55,10 @@ LIMITS = {
     "an old entry that expired": {"homes": 1, "messages": 21, "map_url": 11},
     "an old entry that expired, device never looked up": {"homes": 1},
     "a vacuum out of the account": _START_AND_TEN_MINUTES,
-    "a vacuum out of the account, never looked up": {"homes": 1, "devices": 1},
+    # Release 2.20.0 asked once and called it a lost session, for good. One list
+    # without the vacuum proves nothing, so it is asked again after 1, 3 and 7
+    # minutes, and every hour in the end.
+    "a vacuum out of the account, never looked up": {"homes": 4, "devices": 4},
     "a cloud that is down": {"homes": 1, "messages": 21, "map_url": 11},
     "a cloud that is down, device never looked up": {"homes": 11},
     "an account server that is down": {

@@ -175,12 +175,21 @@ class XiaomiCloudConnector:
             return None
         return response.cookies.get("serviceToken") or None
 
-    def find_device(self, token: str, country: str) -> XiaomiCloudDevice | None:
-        """Locate a device by miIO token in the given country."""
+    def find_device(
+        self, token: str, country: str, known_as: frozenset[str]
+    ) -> XiaomiCloudDevice | None:
+        """
+        Find a vacuum by its local token, or else by its device id or MAC address.
+
+        ``known_as`` has these last ones. A vacuum found by them has another token.
+        """
+        paired_again = None
         for device in self.iter_devices(country):
             if device.token.casefold() == token.casefold():
                 return device
-        return None
+            if device.device_id in known_as or device.mac in known_as:
+                paired_again = device
+        return paired_again
 
     def iter_devices(self, country: str) -> Iterator[XiaomiCloudDevice]:
         """Yield every device of every home (own and shared) in the country."""

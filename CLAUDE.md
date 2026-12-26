@@ -43,11 +43,16 @@ here.
   poll five seconds and goes on without it: the library takes most of a minute to
   give up. The first poll that works checks the identity; a vacuum of another model
   loads the entry again.
-- **The account is connected in the background** (`account/connection.py`). A vacuum
-  found by an earlier setup is stored in the entry and used at once, and each start
-  checks it once. One that was never found is looked up until the cloud answers, with
-  a growing pause. An account that does not list it is an issue
-  (`vacuum_not_in_account`), never a reauth: signing in again would not change it.
+- **The vacuum is checked in the account in the background**
+  (`account/vacuum_lookup.py`). A vacuum found by an earlier setup is stored in the
+  entry and used at once, and each start checks it once. One that was never found, or
+  that the account did not list, is looked up until it is found: after 1 minute, then
+  twice as long each time, up to an hour.
+  - A list without the vacuum is an issue (`vacuum_not_in_account`) only when a second
+    one repeats it and no map arrives. The issue is withdrawn when the vacuum is found
+    or its map arrives. It is never a reauth: signing in again would not change it.
+  - A vacuum listed with another local token was paired again (`vacuum_paired_again`),
+    and only a reconfigure stores the new one. Its device id or its MAC address tells.
 - **Commands** go through `_async_command` of the base entity: it sends, shows the
   new value at once, and schedules one read 5 s after the last command. The vacuum
   takes 1 to 2 s to show what it did. A failure becomes a translated error, and the
@@ -96,8 +101,8 @@ here.
     MAC address says whose entry it is, and nothing is asked to the vacuum.
 - **`issues/`** — `cannot_connect` when the vacuum does not answer,
   `unsupported_model` when it reports a model with no `ModelSpec`, which falls back to
-  the default spec so local control keeps working, and `vacuum_not_in_account`. Each
-  is withdrawn when its condition ends and when the entry is removed.
+  the default spec so local control keeps working, `vacuum_not_in_account` and
+  `vacuum_paired_again`. Each is withdrawn when its condition ends and when the entry is removed.
 - **`translations/`** — one JSON file per locale, `en.json` the source; all
   user-facing strings live here, never hardcoded in Python.
 
@@ -119,6 +124,8 @@ less of the cloud, never more**.
   entry has no update listener: storing them does not reload it.
 - **A renewal is never abandoned.** Cancelling its caller leaves it running, and an
   unload waits for it, so a reload never starts with a login that is already spent.
+- **A sign-in wins over a renewal.** A renewed session is stored only while the entry
+  still has the one it replaces, and a client that is closed never asks for a sign-in.
 - A new session that is refused at once is not a lost login either.
 - An answer with an error code, or without a result, is never an account without
   devices.
@@ -129,8 +136,6 @@ less of the cloud, never more**.
 - **The map** has two endpoints, and which one works depends on the model. The last one
   that did goes first.
 
-- **A sign-in wins over a renewal.** A renewed session is stored only while the entry
-  still has the one it replaces, and a client that is closed never asks for a sign-in.
 ## Generic vs model-specific
 
 Most contributions come from someone who owns one model and fixes or extends

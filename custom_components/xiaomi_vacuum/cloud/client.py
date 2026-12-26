@@ -15,6 +15,7 @@ from .exceptions import (
     XiaomiCloudAuthError,
     XiaomiCloudConnectionError,
     XiaomiCloudDeviceNotFoundError,
+    XiaomiCloudDeviceTokenError,
     XiaomiCloudError,
 )
 from .fault_texts import FaultTexts
@@ -146,12 +147,21 @@ class XiaomiCloud:
         )
         return True
 
-    async def async_resolve_device(self, token: str) -> XiaomiCloudDevice:
+    async def async_resolve_device(
+        self, token: str, unique_id: str | None = None
+    ) -> XiaomiCloudDevice:
         """Find the vacuum in the cloud account and keep it on this client."""
-        device = await self._run(self._connector.find_device, token, self._country)
+        ids = (unique_id, self._device.device_id if self._device else None)
+        known_as = frozenset(known for known in ids if known)
+        device = await self._run(
+            self._connector.find_device, token, self._country, known_as
+        )
         if device is None:
             msg = "The Xiaomi account does not list the vacuum"
             raise XiaomiCloudDeviceNotFoundError(msg)
+        if device.token.casefold() != token.casefold():
+            msg = "The Xiaomi account lists the vacuum with another local token"
+            raise XiaomiCloudDeviceTokenError(msg)
         self.adopt_device(device)
         return device
 

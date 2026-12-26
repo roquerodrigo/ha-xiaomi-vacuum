@@ -5,6 +5,7 @@ from .exceptions import (
     XiaomiCloudAuthError,
     XiaomiCloudConnectionError,
     XiaomiCloudDeviceNotFoundError,
+    XiaomiCloudDeviceTokenError,
     XiaomiCloudError,
 )
 
@@ -13,5 +14,6 @@ __all__ = [
     "XiaomiCloudAuthError",
     "XiaomiCloudConnectionError",
     "XiaomiCloudDeviceNotFoundError",
+    "XiaomiCloudDeviceTokenError",
     "XiaomiCloudError",
 ]

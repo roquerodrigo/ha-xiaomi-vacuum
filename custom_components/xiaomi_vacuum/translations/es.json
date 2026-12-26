@@ -92,7 +92,11 @@
         },
         "vacuum_not_in_account": {
             "title": "{name} no está en la cuenta de Xiaomi",
-            "description": "La cuenta de Xiaomi de esta entrada ya no incluye el robot aspirador en la región con la que se configuró. El control local sigue funcionando, pero no se pueden leer el mapa ni el texto de los errores.\n\nOcurre cuando el robot aspirador se ha eliminado de la cuenta, ha dejado de compartirse con ella o se ha vinculado en otra región.\n\nVuelve a vincular el robot aspirador a la cuenta, o abre la integración, selecciona el robot aspirador y elige Reconfigurar para cambiar de región o iniciar sesión con otra cuenta."
+            "description": "La cuenta de Xiaomi de esta entrada no incluye el robot aspirador en la región de la entrada ni proporciona su mapa. El control local sigue funcionando, pero no se pueden leer el mapa ni el texto de los errores nuevos.\n\nOcurre cuando el robot aspirador se ha eliminado de la cuenta, ha dejado de compartirse con ella o se ha vinculado en otra región.\n\nSi el robot aspirador se eliminó, vuelve a vincularlo en la aplicación Mi Home. Después abre la integración, selecciona el robot aspirador y elige Reconfigurar, donde también puedes cambiar de región o iniciar sesión con otra cuenta.\n\nHome Assistant sigue buscando el robot aspirador, al menos una vez por hora. Este problema desaparece por sí solo cuando lo encuentra o cuando llega su mapa."
+        },
+        "vacuum_paired_again": {
+            "title": "{name} se ha vuelto a vincular",
+            "description": "La cuenta de Xiaomi incluye el robot aspirador con otro token local, que recibe cuando se vuelve a vincular en la aplicación Mi Home. Home Assistant tiene el antiguo, que el robot aspirador ya no acepta.\n\nAbre la integración, selecciona el robot aspirador y elige Reconfigurar para guardar el token nuevo."
         }
     },
     "entity": {
