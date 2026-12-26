@@ -2,19 +2,19 @@
 
 import re
 
-_URL_QUERY_STRING = re.compile(r"\?\S*")
+# The addresses carry secrets in the query string (the signing secret, the nonces,
+# the signature of a map) and the account in the path.
+_ADDRESS = re.compile(r"(?<=url: )\S+|https?://\S+|/\S*\?\S*")
 
 
 def sanitized_error_text(exception: Exception) -> str:
     """
-    Strip URL query strings from upstream error text before it can be logged.
+    Return the text of a network error without the address of its request.
 
-    requests/urllib3 embed the full request URL in their exception messages,
-    and the signed cloud calls carry the plaintext ``ssecurity`` session secret
-    as a query parameter — without this, a routine connection failure would
-    write the credential into Home Assistant's log.
+    requests and aiohttp quote it in the text of their errors. The error itself
+    prints it as well in a traceback, so what is raised for it goes ``from None``.
     """
-    return _URL_QUERY_STRING.sub("?<redacted>", str(exception))
+    return _ADDRESS.sub("<redacted>", str(exception)) or type(exception).__name__
 
 
 def response_key_names(body: object) -> str:

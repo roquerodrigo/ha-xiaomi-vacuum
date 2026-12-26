@@ -267,13 +267,13 @@ class XiaomiCloud:
             )
         except requests.RequestException as exception:
             msg = f"Cannot reach the Xiaomi cloud: {sanitized_error_text(exception)}"
-            raise XiaomiCloudConnectionError(msg) from exception
+            raise XiaomiCloudConnectionError(msg) from None
         except ValueError as exception:
             # A 200 response whose body is not decodable/parsable (proxy or
             # captive-portal page, truncated body, session desync) surfaces as
             # base64/JSON ValueErrors — infrastructure trouble, not a bug.
             msg = f"Malformed response from the Xiaomi cloud: {exception}"
-            raise XiaomiCloudConnectionError(msg) from exception
+            raise XiaomiCloudConnectionError(msg) from None
 
 
 async def _async_get_text(
@@ -291,7 +291,7 @@ async def _async_get_text(
                 return None
             return await response.text()
     except (TimeoutError, aiohttp.ClientError) as exception:
-        LOGGER.debug("QR long-poll failed: %s", exception)
+        LOGGER.debug("QR long-poll failed: %s", sanitized_error_text(exception))
         return None
 
 
@@ -307,6 +307,6 @@ async def _async_get_service_token(
                 return None
             cookie = response.cookies.get("serviceToken")
     except (TimeoutError, aiohttp.ClientError) as exception:
-        LOGGER.debug("Service-token fetch failed: %s", exception)
+        LOGGER.debug("Service-token fetch failed: %s", sanitized_error_text(exception))
         return None
     return cookie.value if cookie else None
