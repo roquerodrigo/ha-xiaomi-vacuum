@@ -57,6 +57,10 @@ class XiaomiCloudConnector:
             self._session.cookies.set("sdkVersion", "accountsdk-18.8.15", domain=domain)
             self._session.cookies.set("deviceId", self._device_id, domain=domain)
         self._tokens = tokens
+        self._map_endpoints = [
+            "/v2/home/get_interim_file_url",
+            "/v2/home/get_interim_file_url_pro",
+        ]
 
     def close(self) -> None:
         """Close the connections, which another request would open again."""
@@ -235,17 +239,15 @@ class XiaomiCloudConnector:
 
     def get_map_url(self, country: str, map_obj_name: str) -> str | None:
         """Resolve a `map-obj-name` (from MIoT) to a temporary HTTPS download URL."""
-        # `_pro` is the only endpoint that works for d109gl; the non-_pro is kept
-        # as a primary attempt for compatibility with other models.
-        for endpoint in (
-            "/v2/home/get_interim_file_url",
-            "/v2/home/get_interim_file_url_pro",
-        ):
+        # Which one works depends on the model, so the last that did goes first.
+        for endpoint in tuple(self._map_endpoints):
             response = self._call(country, endpoint, {"obj_name": map_obj_name})
             if not response:
                 continue
             result = cast("MapUrlResult", response.get("result") or {})
             if url_value := result.get("url"):
+                self._map_endpoints.remove(endpoint)
+                self._map_endpoints.insert(0, endpoint)
                 return url_value
         return None
 
@@ -287,24 +289,20 @@ class XiaomiCloudConnector:
         """Return the latest faults of the feed, without marking them as read."""
         limit = min(_MAX_FAULT_MESSAGES, max(1, limit))
         event_id = f"{fault_event['siid']}.{fault_event['eiid']}"
-        messages = self._get_messages(country, did, limit, strict=True)
+        messages = self._get_messages(country, did, limit)
         events = (parse_fault_message(item, event_id=event_id) for item in messages)
         return [event for event in events if event is not None][:limit]
 
     def get_fault_texts(self, country: str, did: str) -> dict[int, str]:
         """Map the fault codes of the feed to their localized text."""
         texts: dict[int, str] = {}
-        for message in self._get_messages(
-            country, did, _MAX_FAULT_MESSAGES, strict=False
-        ):
+        for message in self._get_messages(country, did, _MAX_FAULT_MESSAGES):
             event = parse_fault_message(message, event_id=None)
             if event is not None and (text := event.get("text")):
                 texts.setdefault(event["code"], text)
         return texts
 
-    def _get_messages(
-        self, country: str, did: str, limit: int, *, strict: bool
-    ) -> list[JsonValue]:
+    def _get_messages(self, country: str, did: str, limit: int) -> list[JsonValue]:
         response = self._call(
             country,
             "/v2/message/v2/list",
@@ -315,7 +313,7 @@ class XiaomiCloudConnector:
                 "limit": limit,
                 "force_read": False,
             },
-            strict=strict,
+            strict=True,
         )
         result = response.get("result") if isinstance(response, dict) else None
         messages = result.get("messages") if isinstance(result, dict) else None

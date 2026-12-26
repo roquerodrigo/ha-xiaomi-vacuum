@@ -63,12 +63,15 @@ class XiaomiVacuumLastFaultSensor(XiaomiVacuumEntity, SensorEntity, RestoreEntit
         """Keep the live fault and its text, unless the robot reports none."""
         # None until the first successful poll, when set up with the robot offline.
         data: VacuumState | None = self.coordinator.data
-        if data is None or not (code := data.fault):
-            return
-        text = data.fault_text
-        if text is not None or code != self._kept_code:
+        if data is not None and data.fault and data.fault != self._kept_code:
+            self._kept_code = data.fault
+            self._kept_text = None
+        # The text may come after the robot recovered.
+        text = self.coordinator.known_fault_text(self._kept_code)
+        if text is None and data is not None and data.fault == self._kept_code:
+            text = data.fault_text
+        if text is not None:
             self._kept_text = text
-        self._kept_code = code
 
     @property
     def native_value(self) -> int:

@@ -474,6 +474,7 @@
         }
     },
     "common": {
-        "unnamed_room": "Gela {id}"
+        "unnamed_room": "Gela {id}",
+        "fault_without_text": "{code} errorea"
     }
 }

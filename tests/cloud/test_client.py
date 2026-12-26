@@ -185,6 +185,16 @@ async def test_the_map_comes_from_the_endpoint_that_has_it(
     assert await cloud.async_get_map_bytes("0/abc") == b"blob"
 
 
+async def test_the_endpoint_that_had_the_map_goes_first(cloud, device, server):
+    server.map_blob = b"blob"
+    server.map_endpoint = "map_url_pro"
+    for _ in range(4):
+        assert await cloud.async_get_map_bytes("0/abc") == b"blob"
+    assert (server.requests["map_url"], server.requests["map_url_pro"]) == (1, 4)
+    server.map_endpoint = "map_url"
+    assert await cloud.async_get_map_bytes("0/abc") == b"blob"
+
+
 async def test_a_map_the_account_does_not_have_is_none(cloud, device, server):
     assert await cloud.async_get_map_bytes("0/abc") is None
     server.map_blob = b"blob"
@@ -252,6 +262,42 @@ async def test_the_text_of_a_fault_is_asked_once(cloud, device, server):
     assert await cloud.async_fault_text(7) == "Newest"
     assert await cloud.async_fault_text(0) is None
     assert server.requests["messages"] == 1
+
+
+async def test_the_text_of_a_fault_may_come_after_the_fault(
+    cloud, device, server, freezer
+):
+    assert await cloud.async_fault_text(7) is None
+    server.messages = [fault_message(7, "Refill the water tank")]
+    freezer.tick(59)
+    assert await cloud.async_fault_text(7) is None
+    assert server.requests["messages"] == 1
+    freezer.tick(2)
+    assert await cloud.async_fault_text(7) == "Refill the water tank"
+    assert cloud.known_fault_text(7) == "Refill the water tank"
+
+
+async def test_a_fault_without_a_text_is_asked_three_times_at_most(
+    cloud, device, server, freezer
+):
+    """Some codes never have one, such as 100028 on the 5 Pro."""
+    for _ in range(500):
+        assert await cloud.async_fault_text(100028) is None
+        freezer.tick(10)
+    assert server.requests["messages"] == 3
+
+
+@pytest.mark.parametrize("failure", [502, "<html>", requests.Timeout("slow")], ids=str)
+async def test_a_feed_that_could_not_be_read_proves_nothing(
+    cloud, device, server, freezer, failure
+):
+    server.messages = [fault_message(7, "Refill the water tank")]
+    server.failures["messages"] = failure
+    for _ in range(5):
+        assert await cloud.async_fault_text(7) is None
+        freezer.tick(61)
+    server.failures.clear()
+    assert await cloud.async_fault_text(7) == "Refill the water tank"
 
 
 @pytest.mark.parametrize("status", [401, 403, 426])

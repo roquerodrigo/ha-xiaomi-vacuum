@@ -1,20 +1,22 @@
 """Device fault sensor for xiaomi_vacuum."""
 
 from homeassistant.components.sensor import SensorEntity
+from homeassistant.helpers.translation import async_get_cached_translations
 
+from ..const import DOMAIN
 from ..entities import XiaomiVacuumEntity
+
+# The same in every language: automations compare the state with it.
+_HEALTHY = "OK"
 
 
 class XiaomiVacuumErrorSensor(XiaomiVacuumEntity, SensorEntity):
     """
-    Device fault sensor (live Fault Ids, siid 2 / piid 66).
+    The active fault in words, ``OK`` when there is none.
 
-    The device reports a numeric fault code. There is no static code->text
-    table for this model anywhere in Xiaomi's ecosystem; the human-readable,
-    already-localized text is delivered by the cloud as a device message and
-    resolved by the coordinator into ``fault_text``. Shows ``OK`` when there is
-    no fault, the localized text when available, or ``Error <code>`` otherwise.
-    The raw code is always exposed as the ``fault_code`` attribute.
+    The vacuum reports a code, and Xiaomi publishes no table of their texts. The
+    account has the text of a fault that was raised, already in its language. Until
+    it comes, or without an account, the state has the code.
     """
 
     _attr_translation_key = "error"
@@ -27,15 +29,23 @@ class XiaomiVacuumErrorSensor(XiaomiVacuumEntity, SensorEntity):
 
     @property
     def native_value(self) -> str | None:
-        """Return localized fault text, ``OK`` when healthy, or ``Error <code>``."""
-        data = self.coordinator.data
-        if data.fault is None:
+        """Return the text of the fault, ``OK`` when healthy, or its code."""
+        state = self.coordinator.data
+        if state.fault is None:
             return None
-        if data.fault == 0:
-            return "OK"
-        return data.fault_text or f"Error {data.fault}"
+        if state.fault == 0:
+            return _HEALTHY
+        return state.fault_text or self._describe(state.fault)
 
     @property
     def extra_state_attributes(self) -> dict[str, int | None]:
         """Keep the raw numeric fault code available."""
         return {"fault_code": self.coordinator.data.fault}
+
+    def _describe(self, code: int) -> str:
+        """Return the name of a fault that has no text, in the language of the user."""
+        texts = async_get_cached_translations(
+            self.hass, self.hass.config.language, "common", DOMAIN
+        )
+        label = texts.get(f"component.{DOMAIN}.common.fault_without_text")
+        return label.format(code=code) if label else str(code)

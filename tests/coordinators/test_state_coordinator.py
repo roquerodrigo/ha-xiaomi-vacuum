@@ -229,3 +229,24 @@ async def test_an_identity_the_vacuum_does_not_tell_does_not_fail_the_poll(
     await coordinator.async_refresh()
     assert coordinator.last_update_success
     assert coordinator.device_info is INFO
+
+
+async def test_a_fault_that_is_gone_still_gets_its_text(
+    hass, coordinator, client, cloud
+):
+    """For the sensor of the last fault: its message may arrive minutes later."""
+    texts = {}
+    cloud.known_fault_text = texts.get
+    cloud.async_fault_text = AsyncMock(return_value=None)
+    client.async_get_state.return_value = replace(HEALTHY, fault=210030)
+    await coordinator.async_refresh()
+    client.async_get_state.return_value = HEALTHY
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await coordinator.async_refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert cloud.async_fault_text.await_count == 2
+    assert cloud.async_fault_text.await_args.args == (210030,)
+    texts[210030] = "Clean water tank low"
+    await coordinator.async_refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert cloud.async_fault_text.await_count == 2
