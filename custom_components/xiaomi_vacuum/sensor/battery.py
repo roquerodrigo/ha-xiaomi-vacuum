@@ -1,6 +1,10 @@
 """Battery level sensor for xiaomi_vacuum."""
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
 from homeassistant.const import PERCENTAGE
 
 from ..entities import XiaomiVacuumEntity
@@ -11,6 +15,7 @@ class XiaomiVacuumBatterySensor(XiaomiVacuumEntity, SensorEntity):
 
     _attr_device_class = SensorDeviceClass.BATTERY
     _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
 
     @property
     def unique_id(self) -> str:
