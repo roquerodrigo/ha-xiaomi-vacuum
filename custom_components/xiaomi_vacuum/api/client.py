@@ -78,6 +78,12 @@ class XiaomiVacuumApiClient:
         self._protocol = spec.protocol
         self._client = MiotClient(host, token, timeout=_DEVICE_TIMEOUT_SECONDS)
         self._cloud = cloud
+        self._is_closed = False
+
+    async def async_close(self) -> None:
+        """Release the socket, at once or when the operation in flight ends."""
+        self._is_closed = True
+        await self._client.close()
 
     async def _run[T](self, operation: Awaitable[T]) -> T:
         """Await one SDK call, normalizing errors to the integration types."""
@@ -91,6 +97,10 @@ class XiaomiVacuumApiClient:
         except Exception as exception:  # pylint: disable=broad-except
             msg = f"Unexpected error: {exception}"
             raise XiaomiVacuumApiClientError(msg) from exception
+        finally:
+            if self._is_closed:
+                # The library opens another socket to retry what was in flight.
+                await self._client.close()
 
     async def _run_action(self, operation: Awaitable[JsonValue]) -> None:
         """Run an action, normalizing its errors and tolerating a late ack."""

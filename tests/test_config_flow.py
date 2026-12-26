@@ -92,6 +92,9 @@ async def test_the_only_vacuum_of_the_account_is_added(hass, vacuum, cloud):
         "cloud_pass_token": cloud.pass_token,
     }
     assert result["result"].state is ConfigEntryState.LOADED
+    # Only the ones of the entry stay open.
+    assert len(vacuum.open_endpoints) == 1
+    assert len(cloud.open_sessions) == 1
 
 
 async def test_the_qr_code_is_shown_until_it_is_scanned(hass, cloud):
@@ -165,6 +168,8 @@ async def test_a_vacuum_without_an_address(hass, cloud, vacuum):
 async def test_a_vacuum_that_does_not_answer(hass, cloud, vacuum):
     vacuum.failures[None] = OFFLINE
     assert (await _add(hass))["reason"] == "local_unreachable"
+    assert not vacuum.open_endpoints
+    assert not cloud.open_sessions
 
 
 async def test_a_vacuum_is_not_added_twice(hass, loaded_entry):

@@ -80,7 +80,10 @@ async def async_setup_entry(
     )
     is_offline = False
     try:
-        info = await probe.async_get_info()
+        try:
+            info = await probe.async_get_info()
+        finally:
+            await probe.async_close()
     except XiaomiVacuumApiClientCommunicationError as exception:
         if stored_info is None:
             # First setup ever: there is nothing to create the entities from.
@@ -105,6 +108,7 @@ async def async_setup_entry(
     cloud = await _async_connect_cloud(hass, entry)
     spec = get_spec(info.model)
     client = XiaomiVacuumApiClient(config["host"], config["token"], spec, cloud)
+    entry.async_on_unload(client.async_close)
     coordinator = XiaomiVacuumStateCoordinator(
         hass, entry, client=client, spec=spec, device_info=info, cloud=cloud
     )
@@ -160,6 +164,7 @@ async def _async_connect_cloud(
         tokens,
         on_session_refreshed=partial(async_store_cloud_session, hass, entry),
     )
+    entry.async_on_unload(cloud.async_close)
     if (device := stored_cloud_device(config)) is not None:
         cloud.adopt_device(device)
         entry.async_create_background_task(
