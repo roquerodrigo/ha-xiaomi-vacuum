@@ -1,0 +1,1468 @@
+{
+ "device": {
+  "identifiers": [
+   [
+    "xiaomi_vacuum",
+    "01JXIAOMIVACUUMENTRY000001"
+   ]
+  ],
+  "connections": [
+   [
+    "mac",
+    "aa:bb:cc:dd:ee:04"
+   ]
+  ],
+  "name": "S40C",
+  "manufacturer": "Xiaomi",
+  "model": "xiaomi.vacuum.e101gb",
+  "sw_version": "1.0.0",
+  "hw_version": "rev1"
+ },
+ "entities": {
+  "binary_sensor.s40c_charging": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_battery_charging",
+   "translation_key": null,
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "on",
+   "attributes": {
+    "device_class": "battery_charging",
+    "friendly_name": "S40C Charging"
+   }
+  },
+  "binary_sensor.s40c_cleaning_in_progress": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_cleaning",
+   "translation_key": "cleaning",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "off",
+   "attributes": {
+    "device_class": "running",
+    "friendly_name": "S40C Cleaning in progress"
+   }
+  },
+  "binary_sensor.s40c_mop_pad": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_mop_pad",
+   "translation_key": "mop_pad",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "on",
+   "attributes": {
+    "friendly_name": "S40C Mop pad"
+   }
+  },
+  "button.s40c_reset_filter": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_reset_filter",
+   "translation_key": "reset_filter",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "unknown",
+   "attributes": {
+    "friendly_name": "S40C Reset filter"
+   }
+  },
+  "button.s40c_reset_main_brush": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_reset_main_brush",
+   "translation_key": "reset_main_brush",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "unknown",
+   "attributes": {
+    "friendly_name": "S40C Reset main brush"
+   }
+  },
+  "button.s40c_reset_mop_pad": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_reset_mop",
+   "translation_key": "reset_mop",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "unknown",
+   "attributes": {
+    "friendly_name": "S40C Reset mop pad"
+   }
+  },
+  "button.s40c_reset_side_brush": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_reset_side_brush",
+   "translation_key": "reset_side_brush",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "unknown",
+   "attributes": {
+    "friendly_name": "S40C Reset side brush"
+   }
+  },
+  "image.s40c_map": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_map",
+   "translation_key": "map",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": null,
+   "attributes": {
+    "calibration_points": [
+     {
+      "map": {
+       "x": 12,
+       "y": 12
+      },
+      "vacuum": {
+       "x": -2750,
+       "y": 4200
+      }
+     },
+     {
+      "map": {
+       "x": 932,
+       "y": 12
+      },
+      "vacuum": {
+       "x": 3000,
+       "y": 4200
+      }
+     },
+     {
+      "map": {
+       "x": 12,
+       "y": 1940
+      },
+      "vacuum": {
+       "x": -2750,
+       "y": -7850
+      }
+     }
+    ],
+    "calibration": {
+     "origin_x": -2750.0,
+     "origin_y": -7800.0,
+     "resolution": 50.0,
+     "width": 115,
+     "height": 241,
+     "scale": 8.0,
+     "border": 12
+    },
+    "friendly_name": "S40C Map"
+   }
+  },
+  "number.s40c_volume": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_volume",
+   "translation_key": "volume",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "70",
+   "attributes": {
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "mode": "slider",
+    "unit_of_measurement": "%",
+    "friendly_name": "S40C Volume"
+   }
+  },
+  "select.s40c_carpet_cleanup_preference": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_carpet_cleaning_method",
+   "translation_key": "carpet_cleaning_method",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "avoid",
+   "attributes": {
+    "options": [
+     "adaptive",
+     "avoid",
+     "ignore",
+     "cross"
+    ],
+    "friendly_name": "S40C Carpet cleanup preference"
+   }
+  },
+  "select.s40c_cleanup_mode": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_sweep_mop_type",
+   "translation_key": "sweep_mop_type",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "sweep_mop",
+   "attributes": {
+    "options": [
+     "sweep",
+     "mop",
+     "sweep_mop",
+     "sweep_before_mopping"
+    ],
+    "friendly_name": "S40C Cleanup mode"
+   }
+  },
+  "select.s40c_cleanup_path": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_sweep_route",
+   "translation_key": "sweep_route",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "careful",
+   "attributes": {
+    "options": [
+     "quick",
+     "daily",
+     "careful"
+    ],
+    "friendly_name": "S40C Cleanup path"
+   }
+  },
+  "select.s40c_cleanup_times": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_clean_times",
+   "translation_key": "clean_times",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "one_time",
+   "attributes": {
+    "options": [
+     "one_time",
+     "two_times",
+     "three_times"
+    ],
+    "friendly_name": "S40C Cleanup times"
+   }
+  },
+  "select.s40c_mopping_water_output": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_mop_water_level",
+   "translation_key": "mop_water_level",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "level_3",
+   "attributes": {
+    "options": [
+     "off",
+     "level_1",
+     "level_2",
+     "level_3"
+    ],
+    "friendly_name": "S40C Mopping water output"
+   }
+  },
+  "select.s40c_obstacle_avoidance": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_obstacle_avoidance_strategy",
+   "translation_key": "obstacle_avoidance_strategy",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "high_coverage",
+   "attributes": {
+    "options": [
+     "less_collisions",
+     "high_coverage"
+    ],
+    "friendly_name": "S40C Obstacle avoidance"
+   }
+  },
+  "sensor.s40c_battery": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_battery",
+   "translation_key": null,
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "95",
+   "attributes": {
+    "charging": true,
+    "charging_state": "charging",
+    "unit_of_measurement": "%",
+    "device_class": "battery",
+    "friendly_name": "S40C Battery"
+   }
+  },
+  "sensor.s40c_current_map": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_current_map",
+   "translation_key": "current_map",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "3",
+   "attributes": {
+    "friendly_name": "S40C Current map"
+   }
+  },
+  "sensor.s40c_error": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_error",
+   "translation_key": "error",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "OK",
+   "attributes": {
+    "fault_code": 0,
+    "friendly_name": "S40C Error"
+   }
+  },
+  "sensor.s40c_error_code": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_error_code",
+   "translation_key": "error_code",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "0",
+   "attributes": {
+    "raw_fault_codes": [],
+    "active_fault_codes": [],
+    "ignored_fault_codes": [],
+    "fault_text": null,
+    "friendly_name": "S40C Error code"
+   }
+  },
+  "sensor.s40c_filter_life": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_filter_life",
+   "translation_key": "filter_life",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "89",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "friendly_name": "S40C Filter life"
+   }
+  },
+  "sensor.s40c_filter_time_left": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_filter_time_left",
+   "translation_key": "filter_time_left",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "132",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "h",
+    "device_class": "duration",
+    "friendly_name": "S40C Filter time left"
+   }
+  },
+  "sensor.s40c_last_fault": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_last_fault",
+   "translation_key": "last_fault",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "0",
+   "attributes": {
+    "fault_text": null,
+    "friendly_name": "S40C Last fault"
+   }
+  },
+  "sensor.s40c_main_brush_life": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_main_brush_life",
+   "translation_key": "main_brush_life",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "95",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "friendly_name": "S40C Main brush life"
+   }
+  },
+  "sensor.s40c_main_brush_time_left": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_main_brush_time_left",
+   "translation_key": "main_brush_time_left",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "282",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "h",
+    "device_class": "duration",
+    "friendly_name": "S40C Main brush time left"
+   }
+  },
+  "sensor.s40c_mop_pad_life": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_mop_life",
+   "translation_key": "mop_life",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "82",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "friendly_name": "S40C Mop pad life"
+   }
+  },
+  "sensor.s40c_mop_pad_time_left": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_mop_time_left",
+   "translation_key": "mop_time_left",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "65",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "h",
+    "device_class": "duration",
+    "friendly_name": "S40C Mop pad time left"
+   }
+  },
+  "sensor.s40c_side_brush_life": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_side_brush_life",
+   "translation_key": "side_brush_life",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "92",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "friendly_name": "S40C Side brush life"
+   }
+  },
+  "sensor.s40c_side_brush_time_left": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_side_brush_time_left",
+   "translation_key": "side_brush_time_left",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "182",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "h",
+    "device_class": "duration",
+    "friendly_name": "S40C Side brush time left"
+   }
+  },
+  "sensor.s40c_status": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_status",
+   "translation_key": "status",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "charging",
+   "attributes": {
+    "options": [
+     "idle",
+     "charging",
+     "break_charging",
+     "sweeping",
+     "paused",
+     "go_charging",
+     "go_wash",
+     "remote",
+     "charged",
+     "building_map",
+     "updating",
+     "multi_task_station_working",
+     "multi_task_recharge",
+     "station_working",
+     "error",
+     "sweeping_and_mopping",
+     "mopping",
+     "mapping_pause",
+     "go_charge_break",
+     "wash_break",
+     "go_charge_building_map",
+     "station_assisting_cleaning",
+     "station_assisting_cleaned",
+     "go_charge_in_station_assisting_cleaning"
+    ],
+    "device_class": "enum",
+    "friendly_name": "S40C Status"
+   }
+  },
+  "switch.s40c_carpet_boost": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_carpet_boost",
+   "translation_key": "carpet_boost",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "off",
+   "attributes": {
+    "friendly_name": "S40C Carpet boost"
+   }
+  },
+  "switch.s40c_child_lock": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_child_lock",
+   "translation_key": "child_lock",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "off",
+   "attributes": {
+    "friendly_name": "S40C Child lock"
+   }
+  },
+  "switch.s40c_cleanup_resumption": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_resume_after_charge",
+   "translation_key": "resume_after_charge",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "on",
+   "attributes": {
+    "friendly_name": "S40C Cleanup resumption"
+   }
+  },
+  "switch.s40c_do_not_disturb": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_do_not_disturb",
+   "translation_key": "do_not_disturb",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "on",
+   "attributes": {
+    "friendly_name": "S40C Do not disturb"
+   }
+  },
+  "vacuum.s40c": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001",
+   "translation_key": "xiaomi_vacuum",
+   "entity_category": null,
+   "supported_features": 29500,
+   "state": "docked",
+   "attributes": {
+    "fan_speed_list": [
+     "silent",
+     "basic",
+     "strong",
+     "full_speed"
+    ],
+    "fan_speed": "full_speed",
+    "xiaomi_vacuum": {
+     "status_code": 2,
+     "status": "charging",
+     "fault_code": 0,
+     "cleaning_area": 0,
+     "cleaning_time": 0,
+     "last_clean_time": 1794597704,
+     "mop_water_level": 3,
+     "charging_state": "charging",
+     "room_information_raw": "{\"rooms\":[{\"id\":3,\"name\":\"Спальня\"},{\"id\":4,\"name\":\"Кабинет\"},{\"id\":5,\"name\":\"Кухня\"},{\"id\":7,\"name\":\"\"},{\"id\":8,\"name\":\"\"},{\"id\":9,\"name\":\"Прихожая\"}],\"map_uid\":3}"
+    },
+    "friendly_name": "S40C",
+    "supported_features": 29500
+   }
+  }
+ },
+ "poll": [
+  [
+   [
+    "status",
+    2,
+    2
+   ],
+   [
+    "fault_ids",
+    2,
+    66
+   ],
+   [
+    "sweep_mop_type",
+    2,
+    4
+   ],
+   [
+    "cleaning_area",
+    2,
+    6
+   ],
+   [
+    "cleaning_time",
+    2,
+    7
+   ],
+   [
+    "clean_times",
+    2,
+    8
+   ],
+   [
+    "fan_speed",
+    2,
+    9
+   ],
+   [
+    "mop_water_level",
+    2,
+    10
+   ],
+   [
+    "mop_status",
+    2,
+    11
+   ],
+   [
+    "last_clean_time",
+    2,
+    17
+   ],
+   [
+    "map_obj_name",
+    10,
+    1
+   ],
+   [
+    "sweep_route",
+    2,
+    74
+   ],
+   [
+    "obstacle_avoidance_strategy",
+    2,
+    75
+   ],
+   [
+    "battery_level",
+    3,
+    1
+   ],
+   [
+    "charging_state",
+    3,
+    2
+   ]
+  ],
+  [
+   [
+    "mop_life",
+    9,
+    1
+   ],
+   [
+    "main_brush_life",
+    12,
+    1
+   ],
+   [
+    "side_brush_life",
+    13,
+    1
+   ],
+   [
+    "filter_life",
+    14,
+    1
+   ],
+   [
+    "mop_time_left",
+    9,
+    2
+   ],
+   [
+    "main_brush_time_left",
+    12,
+    2
+   ],
+   [
+    "side_brush_time_left",
+    13,
+    2
+   ],
+   [
+    "filter_time_left",
+    14,
+    2
+   ],
+   [
+    "carpet_boost",
+    2,
+    20
+   ],
+   [
+    "resume_after_charge",
+    2,
+    23
+   ],
+   [
+    "child_lock",
+    5,
+    1
+   ],
+   [
+    "do_not_disturb",
+    11,
+    1
+   ],
+   [
+    "volume",
+    4,
+    2
+   ],
+   [
+    "carpet_cleaning_method",
+    2,
+    73
+   ]
+  ],
+  [
+   [
+    "room_information",
+    2,
+    16
+   ]
+  ]
+ ],
+ "commands": {
+  "start": [
+   [
+    "action",
+    {
+     "did": "call-2-1",
+     "siid": 2,
+     "aiid": 1,
+     "in": []
+    }
+   ]
+  ],
+  "pause": [
+   [
+    "action",
+    {
+     "did": "call-2-7",
+     "siid": 2,
+     "aiid": 7,
+     "in": []
+    }
+   ]
+  ],
+  "return_to_base": [
+   [
+    "action",
+    {
+     "did": "call-2-3",
+     "siid": 2,
+     "aiid": 3,
+     "in": []
+    }
+   ]
+  ],
+  "locate": [
+   [
+    "action",
+    {
+     "did": "call-6-1",
+     "siid": 6,
+     "aiid": 1,
+     "in": []
+    }
+   ]
+  ],
+  "stop": [
+   [
+    "action",
+    {
+     "did": "call-2-2",
+     "siid": 2,
+     "aiid": 2,
+     "in": []
+    }
+   ]
+  ],
+  "return again": [
+   [
+    "action",
+    {
+     "did": "call-2-3",
+     "siid": 2,
+     "aiid": 3,
+     "in": []
+    }
+   ]
+  ],
+  "resume": [
+   [
+    "action",
+    {
+     "did": "call-2-8",
+     "siid": 2,
+     "aiid": 8,
+     "in": []
+    }
+   ]
+  ],
+  "fan speed silent": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-9",
+      "siid": 2,
+      "piid": 9,
+      "value": 1
+     }
+    ]
+   ]
+  ],
+  "fan speed basic": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-9",
+      "siid": 2,
+      "piid": 9,
+      "value": 2
+     }
+    ]
+   ]
+  ],
+  "fan speed strong": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-9",
+      "siid": 2,
+      "piid": 9,
+      "value": 3
+     }
+    ]
+   ]
+  ],
+  "fan speed full_speed": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-9",
+      "siid": 2,
+      "piid": 9,
+      "value": 4
+     }
+    ]
+   ]
+  ],
+  "send start_only_sweep": [
+   [
+    "action",
+    {
+     "did": "call-2-4",
+     "siid": 2,
+     "aiid": 4,
+     "in": []
+    }
+   ]
+  ],
+  "send start_mop": [
+   [
+    "action",
+    {
+     "did": "call-2-5",
+     "siid": 2,
+     "aiid": 5,
+     "in": []
+    }
+   ]
+  ],
+  "send start_sweep_mop": [
+   [
+    "action",
+    {
+     "did": "call-2-6",
+     "siid": 2,
+     "aiid": 6,
+     "in": []
+    }
+   ]
+  ],
+  "send continue_sweep": [
+   [
+    "action",
+    {
+     "did": "call-2-8",
+     "siid": 2,
+     "aiid": 8,
+     "in": []
+    }
+   ]
+  ],
+  "zones": [
+   [
+    "action",
+    {
+     "did": "call-2-37",
+     "siid": 2,
+     "aiid": 37,
+     "in": [
+      {
+       "piid": 12,
+       "value": "[{\"blocks_region\":[260,750,260,250,890,250,890,750],\"blocks_attr\":0},{\"blocks_region\":[260,1750,260,1250,890,1250,890,1750],\"blocks_attr\":0}]"
+      }
+     ]
+    }
+   ]
+  ],
+  "zones twice": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-8",
+      "siid": 2,
+      "piid": 8,
+      "value": 2
+     }
+    ]
+   ],
+   [
+    "action",
+    {
+     "did": "call-2-37",
+     "siid": 2,
+     "aiid": 37,
+     "in": [
+      {
+       "piid": 12,
+       "value": "[{\"blocks_region\":[260,750,260,250,890,250,890,750],\"blocks_attr\":0},{\"blocks_region\":[260,1750,260,1250,890,1250,890,1750],\"blocks_attr\":0}]"
+      }
+     ]
+    }
+   ]
+  ],
+  "remote enter": [
+   [
+    "action",
+    {
+     "did": "call-2-28",
+     "siid": 2,
+     "aiid": 28,
+     "in": []
+    }
+   ]
+  ],
+  "remote press_up": [
+   [
+    "action",
+    {
+     "did": "call-2-26",
+     "siid": 2,
+     "aiid": 26,
+     "in": [
+      {
+       "piid": 39,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  ],
+  "remote lift_up": [
+   [
+    "action",
+    {
+     "did": "call-2-26",
+     "siid": 2,
+     "aiid": 26,
+     "in": [
+      {
+       "piid": 39,
+       "value": 2
+      }
+     ]
+    }
+   ]
+  ],
+  "remote press_left": [
+   [
+    "action",
+    {
+     "did": "call-2-26",
+     "siid": 2,
+     "aiid": 26,
+     "in": [
+      {
+       "piid": 39,
+       "value": 3
+      }
+     ]
+    }
+   ]
+  ],
+  "remote lift_left": [
+   [
+    "action",
+    {
+     "did": "call-2-26",
+     "siid": 2,
+     "aiid": 26,
+     "in": [
+      {
+       "piid": 39,
+       "value": 4
+      }
+     ]
+    }
+   ]
+  ],
+  "remote press_right": [
+   [
+    "action",
+    {
+     "did": "call-2-26",
+     "siid": 2,
+     "aiid": 26,
+     "in": [
+      {
+       "piid": 39,
+       "value": 5
+      }
+     ]
+    }
+   ]
+  ],
+  "remote lift_right": [
+   [
+    "action",
+    {
+     "did": "call-2-26",
+     "siid": 2,
+     "aiid": 26,
+     "in": [
+      {
+       "piid": 39,
+       "value": 6
+      }
+     ]
+    }
+   ]
+  ],
+  "remote exit": [
+   [
+    "action",
+    {
+     "did": "call-2-29",
+     "siid": 2,
+     "aiid": 29,
+     "in": []
+    }
+   ]
+  ],
+  "rooms": [
+   [
+    "3",
+    "Спальня"
+   ],
+   [
+    "4",
+    "Кабинет"
+   ],
+   [
+    "5",
+    "Кухня"
+   ],
+   [
+    "9",
+    "Прихожая"
+   ]
+  ],
+  "clean rooms": [
+   [
+    "action",
+    {
+     "did": "call-2-16",
+     "siid": 2,
+     "aiid": 16,
+     "in": [
+      {
+       "piid": 15,
+       "value": "9,3"
+      }
+     ]
+    }
+   ]
+  ],
+  "press button.s40c_reset_filter": [
+   [
+    "action",
+    {
+     "did": "call-14-1",
+     "siid": 14,
+     "aiid": 1,
+     "in": []
+    }
+   ]
+  ],
+  "press button.s40c_reset_main_brush": [
+   [
+    "action",
+    {
+     "did": "call-12-1",
+     "siid": 12,
+     "aiid": 1,
+     "in": []
+    }
+   ]
+  ],
+  "press button.s40c_reset_mop_pad": [
+   [
+    "action",
+    {
+     "did": "call-9-1",
+     "siid": 9,
+     "aiid": 1,
+     "in": []
+    }
+   ]
+  ],
+  "press button.s40c_reset_side_brush": [
+   [
+    "action",
+    {
+     "did": "call-13-1",
+     "siid": 13,
+     "aiid": 1,
+     "in": []
+    }
+   ]
+  ],
+  "set number.s40c_volume": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-4-2",
+      "siid": 4,
+      "piid": 2,
+      "value": 42
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_carpet_cleanup_preference adaptive": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-73",
+      "siid": 2,
+      "piid": 73,
+      "value": 0
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_carpet_cleanup_preference avoid": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-73",
+      "siid": 2,
+      "piid": 73,
+      "value": 1
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_carpet_cleanup_preference ignore": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-73",
+      "siid": 2,
+      "piid": 73,
+      "value": 2
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_carpet_cleanup_preference cross": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-73",
+      "siid": 2,
+      "piid": 73,
+      "value": 3
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_cleanup_mode sweep": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-4",
+      "siid": 2,
+      "piid": 4,
+      "value": 1
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_cleanup_mode mop": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-4",
+      "siid": 2,
+      "piid": 4,
+      "value": 2
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_cleanup_mode sweep_mop": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-4",
+      "siid": 2,
+      "piid": 4,
+      "value": 3
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_cleanup_mode sweep_before_mopping": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-4",
+      "siid": 2,
+      "piid": 4,
+      "value": 4
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_cleanup_path quick": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-74",
+      "siid": 2,
+      "piid": 74,
+      "value": 1
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_cleanup_path daily": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-74",
+      "siid": 2,
+      "piid": 74,
+      "value": 2
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_cleanup_path careful": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-74",
+      "siid": 2,
+      "piid": 74,
+      "value": 3
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_cleanup_times one_time": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-8",
+      "siid": 2,
+      "piid": 8,
+      "value": 1
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_cleanup_times two_times": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-8",
+      "siid": 2,
+      "piid": 8,
+      "value": 2
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_cleanup_times three_times": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-8",
+      "siid": 2,
+      "piid": 8,
+      "value": 3
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_mopping_water_output off": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-10",
+      "siid": 2,
+      "piid": 10,
+      "value": 0
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_mopping_water_output level_1": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-10",
+      "siid": 2,
+      "piid": 10,
+      "value": 1
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_mopping_water_output level_2": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-10",
+      "siid": 2,
+      "piid": 10,
+      "value": 2
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_mopping_water_output level_3": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-10",
+      "siid": 2,
+      "piid": 10,
+      "value": 3
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_obstacle_avoidance less_collisions": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-75",
+      "siid": 2,
+      "piid": 75,
+      "value": 0
+     }
+    ]
+   ]
+  ],
+  "select select.s40c_obstacle_avoidance high_coverage": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-75",
+      "siid": 2,
+      "piid": 75,
+      "value": 1
+     }
+    ]
+   ]
+  ],
+  "turn_on switch.s40c_carpet_boost": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-20",
+      "siid": 2,
+      "piid": 20,
+      "value": true
+     }
+    ]
+   ]
+  ],
+  "turn_off switch.s40c_carpet_boost": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-20",
+      "siid": 2,
+      "piid": 20,
+      "value": false
+     }
+    ]
+   ]
+  ],
+  "turn_on switch.s40c_child_lock": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-5-1",
+      "siid": 5,
+      "piid": 1,
+      "value": true
+     }
+    ]
+   ]
+  ],
+  "turn_off switch.s40c_child_lock": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-5-1",
+      "siid": 5,
+      "piid": 1,
+      "value": false
+     }
+    ]
+   ]
+  ],
+  "turn_on switch.s40c_cleanup_resumption": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-23",
+      "siid": 2,
+      "piid": 23,
+      "value": true
+     }
+    ]
+   ]
+  ],
+  "turn_off switch.s40c_cleanup_resumption": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-23",
+      "siid": 2,
+      "piid": 23,
+      "value": false
+     }
+    ]
+   ]
+  ],
+  "turn_on switch.s40c_do_not_disturb": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-11-1",
+      "siid": 11,
+      "piid": 1,
+      "value": true
+     }
+    ]
+   ]
+  ],
+  "turn_off switch.s40c_do_not_disturb": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-11-1",
+      "siid": 11,
+      "piid": 1,
+      "value": false
+     }
+    ]
+   ]
+  ]
+ }
+}

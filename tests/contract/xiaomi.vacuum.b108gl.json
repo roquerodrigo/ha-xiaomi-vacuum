@@ -1,0 +1,725 @@
+{
+ "device": {
+  "identifiers": [
+   [
+    "xiaomi_vacuum",
+    "01JXIAOMIVACUUMENTRY000001"
+   ]
+  ],
+  "connections": [
+   [
+    "mac",
+    "aa:bb:cc:dd:ee:01"
+   ]
+  ],
+  "name": "S20 Living Room",
+  "manufacturer": "Xiaomi",
+  "model": "xiaomi.vacuum.b108gl",
+  "sw_version": "1.0.0",
+  "hw_version": "rev1"
+ },
+ "entities": {
+  "binary_sensor.s20_living_room_charging": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_battery_charging",
+   "translation_key": null,
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "on",
+   "attributes": {
+    "device_class": "battery_charging",
+    "friendly_name": "S20 Living Room Charging"
+   }
+  },
+  "binary_sensor.s20_living_room_cleaning_in_progress": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_cleaning",
+   "translation_key": "cleaning",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "off",
+   "attributes": {
+    "device_class": "running",
+    "friendly_name": "S20 Living Room Cleaning in progress"
+   }
+  },
+  "binary_sensor.s20_living_room_mop_pad": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_mop_pad",
+   "translation_key": "mop_pad",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "on",
+   "attributes": {
+    "friendly_name": "S20 Living Room Mop pad"
+   }
+  },
+  "image.s20_living_room_map": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_map",
+   "translation_key": "map",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": null,
+   "attributes": {
+    "calibration_points": [
+     {
+      "map": {
+       "x": 12,
+       "y": 12
+      },
+      "vacuum": {
+       "x": -2750,
+       "y": 4200
+      }
+     },
+     {
+      "map": {
+       "x": 932,
+       "y": 12
+      },
+      "vacuum": {
+       "x": 3000,
+       "y": 4200
+      }
+     },
+     {
+      "map": {
+       "x": 12,
+       "y": 1940
+      },
+      "vacuum": {
+       "x": -2750,
+       "y": -7850
+      }
+     }
+    ],
+    "calibration": {
+     "origin_x": -2750.0,
+     "origin_y": -7800.0,
+     "resolution": 50.0,
+     "width": 115,
+     "height": 241,
+     "scale": 8.0,
+     "border": 12
+    },
+    "friendly_name": "S20 Living Room Map"
+   }
+  },
+  "select.s20_living_room_cleanup_mode": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_sweep_mop_type",
+   "translation_key": "sweep_mop_type",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "sweep",
+   "attributes": {
+    "options": [
+     "sweep",
+     "mop",
+     "sweep_mop",
+     "sweep_before_mopping"
+    ],
+    "friendly_name": "S20 Living Room Cleanup mode"
+   }
+  },
+  "select.s20_living_room_cleanup_times": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_clean_times",
+   "translation_key": "clean_times",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "one_time",
+   "attributes": {
+    "options": [
+     "one_time",
+     "two_times"
+    ],
+    "friendly_name": "S20 Living Room Cleanup times"
+   }
+  },
+  "select.s20_living_room_mopping_water_output": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_mop_water_level",
+   "translation_key": "mop_water_level",
+   "entity_category": "config",
+   "supported_features": 0,
+   "state": "level_1",
+   "attributes": {
+    "options": [
+     "off",
+     "level_1",
+     "level_2",
+     "level_3"
+    ],
+    "friendly_name": "S20 Living Room Mopping water output"
+   }
+  },
+  "sensor.s20_living_room_battery": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_battery",
+   "translation_key": null,
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "99",
+   "attributes": {
+    "charging": true,
+    "charging_state": "charging",
+    "unit_of_measurement": "%",
+    "device_class": "battery",
+    "friendly_name": "S20 Living Room Battery"
+   }
+  },
+  "sensor.s20_living_room_error": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_error",
+   "translation_key": "error",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "OK",
+   "attributes": {
+    "fault_code": 0,
+    "friendly_name": "S20 Living Room Error"
+   }
+  },
+  "sensor.s20_living_room_error_code": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_error_code",
+   "translation_key": "error_code",
+   "entity_category": "diagnostic",
+   "supported_features": 0,
+   "state": "0",
+   "attributes": {
+    "raw_fault_codes": [],
+    "active_fault_codes": [],
+    "ignored_fault_codes": [],
+    "fault_text": null,
+    "friendly_name": "S20 Living Room Error code"
+   }
+  },
+  "sensor.s20_living_room_filter_life": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_filter_life",
+   "translation_key": "filter_life",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "70",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "friendly_name": "S20 Living Room Filter life"
+   }
+  },
+  "sensor.s20_living_room_main_brush_life": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_main_brush_life",
+   "translation_key": "main_brush_life",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "71",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "friendly_name": "S20 Living Room Main brush life"
+   }
+  },
+  "sensor.s20_living_room_mop_pad_life": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_mop_life",
+   "translation_key": "mop_life",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "85",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "friendly_name": "S20 Living Room Mop pad life"
+   }
+  },
+  "sensor.s20_living_room_side_brush_life": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_side_brush_life",
+   "translation_key": "side_brush_life",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "90",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "friendly_name": "S20 Living Room Side brush life"
+   }
+  },
+  "sensor.s20_living_room_status": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_status",
+   "translation_key": "status",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "charging",
+   "attributes": {
+    "options": [
+     "idle",
+     "charging",
+     "break_charging",
+     "sweeping",
+     "paused",
+     "go_charging",
+     "remote",
+     "charged",
+     "building_map",
+     "updating"
+    ],
+    "device_class": "enum",
+    "friendly_name": "S20 Living Room Status"
+   }
+  },
+  "vacuum.s20_living_room": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001",
+   "translation_key": "xiaomi_vacuum",
+   "entity_category": null,
+   "supported_features": 29500,
+   "state": "docked",
+   "attributes": {
+    "fan_speed_list": [
+     "silent",
+     "basic",
+     "strong",
+     "full_speed"
+    ],
+    "fan_speed": "basic",
+    "xiaomi_vacuum": {
+     "status_code": 2,
+     "status": "charging",
+     "fault_code": 0,
+     "cleaning_area": 200,
+     "cleaning_time": 120,
+     "last_clean_time": null,
+     "mop_water_level": 1,
+     "charging_state": "charging",
+     "room_information_raw": "{\"version\": 2, \"room_attrs\": [[\"id\", \"room_name\", \"fan_level\", \"water_level\", \"clean_mode\", \"clean_times\", \"mop_mode\", \"on\"], [3, \"Living room\", 4, 3, 1, 1, 0, false], [4, \"Kitchen\", 4, 3, 3, 1, 0, false], [5, \"Hall\", 4, 3, 3, 1, 0, true]]}"
+    },
+    "friendly_name": "S20 Living Room",
+    "supported_features": 29500
+   }
+  }
+ },
+ "poll": [
+  [
+   [
+    "status",
+    2,
+    1
+   ],
+   [
+    "fault",
+    2,
+    2
+   ],
+   [
+    "sweep_mop_type",
+    2,
+    3
+   ],
+   [
+    "cleaning_area",
+    2,
+    5
+   ],
+   [
+    "cleaning_time",
+    2,
+    6
+   ],
+   [
+    "clean_times",
+    2,
+    7
+   ],
+   [
+    "fan_speed",
+    2,
+    8
+   ],
+   [
+    "mop_water_level",
+    2,
+    9
+   ],
+   [
+    "mop_status",
+    6,
+    1
+   ],
+   [
+    "map_obj_name",
+    7,
+    1
+   ],
+   [
+    "battery_level",
+    3,
+    1
+   ],
+   [
+    "charging_state",
+    3,
+    2
+   ],
+   [
+    "mop_life",
+    11,
+    2
+   ],
+   [
+    "main_brush_life",
+    8,
+    2
+   ],
+   [
+    "side_brush_life",
+    9,
+    2
+   ]
+  ],
+  [
+   [
+    "filter_life",
+    10,
+    2
+   ]
+  ],
+  [
+   [
+    "room_information",
+    6,
+    10
+   ]
+  ]
+ ],
+ "commands": {
+  "start": [
+   [
+    "action",
+    {
+     "did": "call-2-1",
+     "siid": 2,
+     "aiid": 1,
+     "in": []
+    }
+   ]
+  ],
+  "pause": [
+   [
+    "action",
+    {
+     "did": "call-2-6",
+     "siid": 2,
+     "aiid": 6,
+     "in": []
+    }
+   ]
+  ],
+  "return_to_base": [
+   [
+    "action",
+    {
+     "did": "call-3-1",
+     "siid": 3,
+     "aiid": 1,
+     "in": []
+    }
+   ]
+  ],
+  "locate": [
+   [
+    "action",
+    {
+     "did": "call-6-6",
+     "siid": 6,
+     "aiid": 6,
+     "in": []
+    }
+   ]
+  ],
+  "stop": [
+   [
+    "action",
+    {
+     "did": "call-2-2",
+     "siid": 2,
+     "aiid": 2,
+     "in": []
+    }
+   ]
+  ],
+  "return again": [
+   [
+    "action",
+    {
+     "did": "call-3-1",
+     "siid": 3,
+     "aiid": 1,
+     "in": []
+    }
+   ]
+  ],
+  "resume": [
+   [
+    "action",
+    {
+     "did": "call-6-1",
+     "siid": 6,
+     "aiid": 1,
+     "in": []
+    }
+   ]
+  ],
+  "fan speed silent": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-8",
+      "siid": 2,
+      "piid": 8,
+      "value": 1
+     }
+    ]
+   ]
+  ],
+  "fan speed basic": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-8",
+      "siid": 2,
+      "piid": 8,
+      "value": 2
+     }
+    ]
+   ]
+  ],
+  "fan speed strong": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-8",
+      "siid": 2,
+      "piid": 8,
+      "value": 3
+     }
+    ]
+   ]
+  ],
+  "fan speed full_speed": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-8",
+      "siid": 2,
+      "piid": 8,
+      "value": 4
+     }
+    ]
+   ]
+  ],
+  "send start_only_sweep": [
+   [
+    "action",
+    {
+     "did": "call-2-3",
+     "siid": 2,
+     "aiid": 3,
+     "in": []
+    }
+   ]
+  ],
+  "send start_mop": [
+   [
+    "action",
+    {
+     "did": "call-2-4",
+     "siid": 2,
+     "aiid": 4,
+     "in": []
+    }
+   ]
+  ],
+  "send start_sweep_mop": [
+   [
+    "action",
+    {
+     "did": "call-2-5",
+     "siid": 2,
+     "aiid": 5,
+     "in": []
+    }
+   ]
+  ],
+  "send continue_sweep": [
+   [
+    "action",
+    {
+     "did": "call-6-1",
+     "siid": 6,
+     "aiid": 1,
+     "in": []
+    }
+   ]
+  ],
+  "rooms": [
+   [
+    "3",
+    "Living room"
+   ],
+   [
+    "4",
+    "Kitchen"
+   ],
+   [
+    "5",
+    "Hall"
+   ]
+  ],
+  "clean rooms": [
+   [
+    "cloud action",
+    {
+     "did": "did-b108gl",
+     "siid": 2,
+     "aiid": 10,
+     "in": [
+      "{\"room_attrs\": [{\"id\": 5, \"room_name\": \"Hall\", \"fan_level\": 4, \"water_level\": 3, \"clean_mode\": 3, \"clean_times\": 1, \"mop_mode\": 0, \"on\": true}, {\"id\": 3, \"room_name\": \"Living room\", \"fan_level\": 4, \"water_level\": 3, \"clean_mode\": 1, \"clean_times\": 1, \"mop_mode\": 0, \"on\": true}, {\"id\": 4, \"room_name\": \"Kitchen\", \"fan_level\": 4, \"water_level\": 3, \"clean_mode\": 3, \"clean_times\": 1, \"mop_mode\": 0, \"on\": false}]}"
+     ]
+    }
+   ],
+   [
+    "cloud action",
+    {
+     "did": "did-b108gl",
+     "siid": 6,
+     "aiid": 7,
+     "in": []
+    }
+   ]
+  ],
+  "select select.s20_living_room_cleanup_mode sweep": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-3",
+      "siid": 2,
+      "piid": 3,
+      "value": 1
+     }
+    ]
+   ]
+  ],
+  "select select.s20_living_room_cleanup_mode mop": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-3",
+      "siid": 2,
+      "piid": 3,
+      "value": 2
+     }
+    ]
+   ]
+  ],
+  "select select.s20_living_room_cleanup_mode sweep_mop": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-3",
+      "siid": 2,
+      "piid": 3,
+      "value": 3
+     }
+    ]
+   ]
+  ],
+  "select select.s20_living_room_cleanup_mode sweep_before_mopping": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-3",
+      "siid": 2,
+      "piid": 3,
+      "value": 4
+     }
+    ]
+   ]
+  ],
+  "select select.s20_living_room_cleanup_times one_time": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-7",
+      "siid": 2,
+      "piid": 7,
+      "value": 1
+     }
+    ]
+   ]
+  ],
+  "select select.s20_living_room_cleanup_times two_times": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-7",
+      "siid": 2,
+      "piid": 7,
+      "value": 2
+     }
+    ]
+   ]
+  ],
+  "select select.s20_living_room_mopping_water_output off": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-9",
+      "siid": 2,
+      "piid": 9,
+      "value": 0
+     }
+    ]
+   ]
+  ],
+  "select select.s20_living_room_mopping_water_output level_1": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-9",
+      "siid": 2,
+      "piid": 9,
+      "value": 1
+     }
+    ]
+   ]
+  ],
+  "select select.s20_living_room_mopping_water_output level_2": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-9",
+      "siid": 2,
+      "piid": 9,
+      "value": 2
+     }
+    ]
+   ]
+  ],
+  "select select.s20_living_room_mopping_water_output level_3": [
+   [
+    "set_properties",
+    [
+     {
+      "did": "set-2-9",
+      "siid": 2,
+      "piid": 9,
+      "value": 3
+     }
+    ]
+   ]
+  ]
+ }
+}
