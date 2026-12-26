@@ -12,6 +12,7 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
 )
 from homeassistant.core import callback
+from homeassistant.helpers.device_registry import format_mac
 
 from .account import (
     async_store_cloud_session,
@@ -41,6 +42,7 @@ from .flows import (
     build_reconfigure_schema,
     build_region_schema,
 )
+from .identity import stored_device_info
 from .spec import SUPPORTED_MODELS, get_spec
 
 if TYPE_CHECKING:
@@ -48,6 +50,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
     from homeassistant.helpers.typing import ConfigType
 
     from .models import (
@@ -92,6 +95,23 @@ class XiaomiVacuumFlowHandler(ConfigFlow, domain=DOMAIN):
             )
         self._region = user_input[CONF_CLOUD_COUNTRY]
         return await self.async_step_qr()
+
+    async def async_step_dhcp(
+        self, discovery_info: DhcpServiceInfo
+    ) -> ConfigFlowResult:
+        """
+        Follow a vacuum that is already set up to the address it has now.
+
+        Home Assistant only tells about the vacuums of its device registry, so there
+        is none to add. The MAC address tells whose entry it is.
+        """
+        mac = format_mac(discovery_info.macaddress)
+        for entry in self._async_current_entries():
+            info = stored_device_info(cast("XiaomiVacuumConfigData", entry.data))
+            if mac == format_mac((info and info.mac_address) or entry.unique_id or ""):
+                await self.async_set_unique_id(entry.unique_id)
+                self._abort_if_unique_id_configured({CONF_HOST: discovery_info.ip})
+        return self.async_abort(reason="already_configured")
 
     async def async_step_reconfigure(
         self, user_input: ConfigType | None = None
