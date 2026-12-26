@@ -36,8 +36,6 @@ How it differs from the MIoT models:
   them into m² and minutes
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from .device_protocol import MiioProtocol

@@ -1,7 +1,5 @@
 """Room cleaning by marking the rooms, then starting a custom sweep."""
 
-from __future__ import annotations
-
 import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -11,12 +9,12 @@ from .room_cleaning import RoomCleaning
 from .room_cleaning_error import RoomCleaningError
 
 if TYPE_CHECKING:
-    from ...data import JsonObject
+    from ...models import JsonObject
     from ..addresses import MiotActionAddress
     from .room_cleaning_device import RoomCleaningDevice
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class ConfigThenCustomSweep(RoomCleaning):
     """
     Mark the rooms' ``on`` flags, then fire ``start-custom-sweep``.

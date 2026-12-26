@@ -1,39 +1,9 @@
 """Dock working-status sensor for xiaomi_vacuum."""
 
-from __future__ import annotations
-
-import json
-from typing import TypedDict
-
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.const import EntityCategory
 
-from ..entity import XiaomiVacuumEntity
-
-
-class _StationStatus(TypedDict):
-    """The integer fields of the dock's working-status payload."""
-
-    mode: int | None
-    runtime: int | None
-    total_time: int | None
-
-
-def _decode(raw: str | None) -> _StationStatus | None:
-    """Decode ``{"mode": ..., "runtime": ..., "total_time": ...}``, or None."""
-    if not raw:
-        return None
-    try:
-        payload = json.loads(raw)
-    except ValueError, TypeError:
-        return None
-    if not isinstance(payload, dict):
-        return None
-    mode, runtime, total_time = (
-        value if type(value := payload.get(key)) is int else None
-        for key in ("mode", "runtime", "total_time")
-    )
-    return _StationStatus(mode=mode, runtime=runtime, total_time=total_time)
+from ..entities import XiaomiVacuumEntity
 
 
 class XiaomiVacuumStationStatusSensor(XiaomiVacuumEntity, SensorEntity):
@@ -46,6 +16,7 @@ class XiaomiVacuumStationStatusSensor(XiaomiVacuumEntity, SensorEntity):
     """
 
     _attr_translation_key = "station_status"
+    _attr_icon = "mdi:home-import-outline"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     @property
@@ -56,14 +27,14 @@ class XiaomiVacuumStationStatusSensor(XiaomiVacuumEntity, SensorEntity):
     @property
     def native_value(self) -> int | None:
         """Return the dock's working mode code."""
-        status = _decode(self.coordinator.data.get("station_status"))
-        return status["mode"] if status else None
+        status = self.coordinator.data.station_status
+        return status.mode if status else None
 
     @property
     def extra_state_attributes(self) -> dict[str, int | None]:
         """Expose the other counters of the payload."""
-        status = _decode(self.coordinator.data.get("station_status"))
+        status = self.coordinator.data.station_status
         return {
-            "runtime": status["runtime"] if status else None,
-            "total_time": status["total_time"] if status else None,
+            "runtime": status.runtime if status else None,
+            "total_time": status.total_time if status else None,
         }

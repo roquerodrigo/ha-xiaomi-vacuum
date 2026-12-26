@@ -1,12 +1,10 @@
 """Shared base for sensors that show one integer MIoT property as is."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, ClassVar
 
 from homeassistant.components.sensor import SensorEntity
 
-from ..entity import XiaomiVacuumEntity
+from ..entities import XiaomiVacuumEntity
 
 if TYPE_CHECKING:
     from ..spec import Property
@@ -25,5 +23,4 @@ class _XiaomiVacuumPropertySensor(XiaomiVacuumEntity, SensorEntity):
     @property
     def native_value(self) -> int | None:
         """Return the property value, or None when unknown."""
-        value = self.coordinator.data.get(self._property_name)
-        return value if isinstance(value, int) and not isinstance(value, bool) else None
+        return self._read(self._property_name)

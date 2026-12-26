@@ -29,26 +29,16 @@ from pytest_homeassistant.common import (
 )
 
 from custom_components.xiaomi_vacuum.const import DOMAIN
+from tests.conftest import MODEL_FIXTURES
 
-from .conftest import MODEL_FIXTURES
+from .installation import ENTRY_ID, MAP_KEY, installed_entry
 from .vacuum_device import FakeVacuum, connected
-from .xiaomi_cloud import (
-    CLIENT_ID,
-    PASS_TOKEN,
-    SERVICE_TOKEN,
-    SSECURITY,
-    USER_ID,
-    FakeXiaomiCloud,
-    fault_message,
-    online,
-)
+from .xiaomi_cloud import FakeXiaomiCloud, fault_message, online
 
 CONTRACT_DIR = Path(__file__).parent / "contract"
 ICONS = json.loads(
     (Path(__file__).parent / "contract" / "icons.json").read_text(encoding="utf-8")
 )
-ENTRY_ID = "01JXIAOMIVACUUMENTRY000001"
-MAP_KEY = f"xiaomi_vacuum.map_{ENTRY_ID}"
 CACHED_MAP = {
     "png_b64": base64.b64encode(b"\x89PNG cached").decode(),
     "calibration": {
@@ -82,44 +72,6 @@ REMOTE_COMMANDS = (
     *("enter", "press_up", "lift_up", "press_left", "lift_left"),
     *("press_right", "lift_right", "exit"),
 )
-
-
-def installed_entry(vacuum: FakeVacuum, **data: Any) -> MockConfigEntry:
-    """An entry as a finished setup of the previous releases left it."""
-    device_id = f"did-{vacuum.model.rsplit('.', 1)[-1]}"
-    return MockConfigEntry(
-        domain=DOMAIN,
-        entry_id=ENTRY_ID,
-        version=1,
-        title=vacuum.name,
-        unique_id=vacuum.mac,
-        data={
-            "host": vacuum.host,
-            "token": "0" * 32,
-            "name": vacuum.name,
-            "cloud_country": "de",
-            "cloud_ssecurity": SSECURITY,
-            "cloud_service_token": SERVICE_TOKEN,
-            "cloud_user_id": USER_ID,
-            "cloud_pass_token": PASS_TOKEN,
-            "cloud_device_id": CLIENT_ID,
-            "device_info": {
-                "model": vacuum.model,
-                "mac_address": vacuum.mac,
-                "firmware_version": vacuum.firmware,
-                "hardware_version": "rev1",
-            },
-            "cloud_device": {
-                "device_id": device_id,
-                "name": vacuum.name,
-                "model": vacuum.model,
-                "country": "de",
-                "local_ip": vacuum.host,
-                "mac": vacuum.mac,
-            },
-            **data,
-        },
-    )
 
 
 @pytest.fixture

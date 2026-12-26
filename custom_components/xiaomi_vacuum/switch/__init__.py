@@ -1,7 +1,5 @@
 """Switch platform for xiaomi_vacuum."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from ..spec import EntityKey
@@ -15,10 +13,10 @@ from .resume_after_charge import XiaomiVacuumResumeAfterChargeSwitch
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.entity_platform import AddEntitiesCallback
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-    from ..data import XiaomiVacuumConfigEntry
-    from ..entity import XiaomiVacuumEntity
+    from ..entities import XiaomiVacuumEntity
+    from ..models import XiaomiVacuumConfigEntry
 
 __all__ = [
     "XiaomiVacuumAutoDustCollectionSwitch",
@@ -40,11 +38,13 @@ _SWITCH_CLASSES: dict[EntityKey, type[XiaomiVacuumEntity]] = {
     EntityKey.AUTO_MOP_DRYING_SWITCH: XiaomiVacuumAutoMopDryingSwitch,
 }
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
-    hass: HomeAssistant,  # noqa: ARG001
+    hass: HomeAssistant,  # noqa: ARG001 -- part of the signature Home Assistant calls
     entry: XiaomiVacuumConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the switch entities this model advertises (spec-gated)."""
     coordinator = entry.runtime_data.coordinator

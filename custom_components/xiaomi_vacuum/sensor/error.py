@@ -1,10 +1,8 @@
 """Device fault sensor for xiaomi_vacuum."""
 
-from __future__ import annotations
-
 from homeassistant.components.sensor import SensorEntity
 
-from ..entity import XiaomiVacuumEntity
+from ..entities import XiaomiVacuumEntity
 
 
 class XiaomiVacuumErrorSensor(XiaomiVacuumEntity, SensorEntity):
@@ -20,6 +18,7 @@ class XiaomiVacuumErrorSensor(XiaomiVacuumEntity, SensorEntity):
     """
 
     _attr_translation_key = "error"
+    _attr_icon = "mdi:alert-circle"
 
     @property
     def unique_id(self) -> str:
@@ -30,15 +29,13 @@ class XiaomiVacuumErrorSensor(XiaomiVacuumEntity, SensorEntity):
     def native_value(self) -> str | None:
         """Return localized fault text, ``OK`` when healthy, or ``Error <code>``."""
         data = self.coordinator.data
-        fault = data.get("fault")
-        if fault is None:
+        if data.fault is None:
             return None
-        if int(fault) == 0:
+        if data.fault == 0:
             return "OK"
-        return data.get("fault_text") or f"Error {int(fault)}"
+        return data.fault_text or f"Error {data.fault}"
 
     @property
     def extra_state_attributes(self) -> dict[str, int | None]:
         """Keep the raw numeric fault code available."""
-        fault = self.coordinator.data.get("fault")
-        return {"fault_code": int(fault) if fault is not None else None}
+        return {"fault_code": self.coordinator.data.fault}

@@ -1,14 +1,12 @@
 """Battery-charging binary sensor for xiaomi_vacuum."""
 
-from __future__ import annotations
-
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
 )
 from homeassistant.const import EntityCategory
 
-from ..entity import XiaomiVacuumEntity
+from ..entities import XiaomiVacuumEntity
 
 
 class XiaomiVacuumBatteryChargingBinarySensor(XiaomiVacuumEntity, BinarySensorEntity):
@@ -25,8 +23,8 @@ class XiaomiVacuumBatteryChargingBinarySensor(XiaomiVacuumEntity, BinarySensorEn
     @property
     def is_on(self) -> bool | None:
         """Return True while charging, None when the state is unknown."""
-        charging_state = self.coordinator.data.get("charging_state")
+        charging_state = self.coordinator.data.charging_state
         if charging_state is None:
             return None
-        slugs = self.coordinator.spec.charging_state_slugs
+        slugs = self.spec.charging_state_slugs
         return slugs.get(charging_state) == "charging"

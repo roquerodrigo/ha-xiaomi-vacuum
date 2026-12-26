@@ -411,6 +411,12 @@
         },
         "fault_history_unsupported": {
             "message": "Akatsen historia ez da onartzen {model} modeloan."
+        },
+        "update_failed": {
+            "message": "Ezin izan da xurgagailua irakurri: {error}"
+        },
+        "map_update_failed": {
+            "message": "Ezin izan da mapa Xiaomi hodeitik eguneratu: {error}"
         }
     },
     "services": {

@@ -1,7 +1,5 @@
 """Action addresses for one vacuum model."""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -9,7 +7,7 @@ if TYPE_CHECKING:
     from .addresses import ActionBinding, MiotActionInputAddress
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class ModelActions:
     """
     How each action reaches the device.

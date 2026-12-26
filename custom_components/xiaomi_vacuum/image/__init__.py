@@ -1,42 +1,37 @@
 """Image platform serving the rendered vacuum map (cloud-backed)."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from ..spec import EntityKey
-from .map import XiaomiVacuumMap
+from .map_image import XiaomiVacuumMapImage
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.entity_platform import AddEntitiesCallback
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-    from ..data import XiaomiVacuumConfigEntry
+    from ..models import XiaomiVacuumConfigEntry
 
-__all__ = ["XiaomiVacuumMap"]
+__all__ = ["XiaomiVacuumMapImage"]
 
-_IMAGE_CLASSES: dict[EntityKey, type[XiaomiVacuumMap]] = {
-    EntityKey.MAP_IMAGE: XiaomiVacuumMap,
+PARALLEL_UPDATES = 0
+
+_IMAGE_CLASSES: dict[EntityKey, type[XiaomiVacuumMapImage]] = {
+    EntityKey.MAP_IMAGE: XiaomiVacuumMapImage,
 }
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: XiaomiVacuumConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the map image entity (only when configured & advertised by spec)."""
-    map_coord = entry.runtime_data.map_coordinator
-    if map_coord is None:
+    """Set up the map image, of a model with a map in a Xiaomi account."""
+    map_coordinator = entry.runtime_data.map_coordinator
+    if map_coordinator is None:
         return
     coordinator = entry.runtime_data.coordinator
-    entities = [
-        cls(
-            hass,
-            state_coordinator=coordinator,
-            map_coordinator=map_coord,
-        )
+    async_add_entities(
+        cls(hass, coordinator, map_coordinator)
         for key, cls in _IMAGE_CLASSES.items()
         if key in coordinator.spec.entities
-    ]
-    async_add_entities(entities)
+    )

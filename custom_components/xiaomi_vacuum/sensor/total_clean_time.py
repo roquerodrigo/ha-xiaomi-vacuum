@@ -1,7 +1,5 @@
 """Lifetime cleaning-time sensor."""
 
-from __future__ import annotations
-
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import EntityCategory, UnitOfTime
 
@@ -13,6 +11,7 @@ class XiaomiVacuumTotalCleanTimeSensor(_XiaomiVacuumPropertySensor):
     """Time spent cleaning over the vacuum's life, updated when it docks."""
 
     _attr_translation_key = "total_clean_time"
+    _attr_icon = "mdi:timer-outline"
     _attr_device_class = SensorDeviceClass.DURATION
     _attr_native_unit_of_measurement = UnitOfTime.MINUTES
     _attr_suggested_unit_of_measurement = UnitOfTime.HOURS

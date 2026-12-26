@@ -1,7 +1,5 @@
 """Symbolic names for the MIoT properties the integration reads."""
 
-from __future__ import annotations
-
 from enum import StrEnum
 
 

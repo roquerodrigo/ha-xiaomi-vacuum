@@ -1,15 +1,13 @@
 """Shared base for buttons that fire one parameterless spec action."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, ClassVar
 
 from homeassistant.components.button import ButtonEntity
 
-from ..entity import XiaomiVacuumEntity
+from ..entities import XiaomiVacuumEntity
 
 if TYPE_CHECKING:
-    from ..spec.addresses import ActionBinding
+    from ..spec import ActionBinding
 
 
 class _XiaomiVacuumActionButton(XiaomiVacuumEntity, ButtonEntity):
@@ -29,9 +27,7 @@ class _XiaomiVacuumActionButton(XiaomiVacuumEntity, ButtonEntity):
 
     @property
     def _action(self) -> ActionBinding:
-        action: ActionBinding | None = getattr(
-            self.coordinator.spec.actions, self._action_name
-        )
+        action: ActionBinding | None = getattr(self.spec.actions, self._action_name)
         if action is None:
             msg = f"Model has no {self._action_name} action"
             raise RuntimeError(msg)
@@ -39,6 +35,5 @@ class _XiaomiVacuumActionButton(XiaomiVacuumEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         """Fire the action, then refresh to pick up the new state."""
-        client = self.coordinator.config_entry.runtime_data.client
-        await client.async_run_action(self._action)
+        await self._api.async_run_action(self._action)
         self._schedule_refresh()

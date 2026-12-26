@@ -1,7 +1,5 @@
 """Local device client for xiaomi_vacuum."""
 
-from __future__ import annotations
-
 import json
 from typing import TYPE_CHECKING, cast
 
@@ -14,35 +12,32 @@ from xiaomi_vacuum_sdk import (
     PropertyValue,
 )
 
-from ..cloud.errors import (
+from ..cloud import (
     XiaomiCloudAuthError,
     XiaomiCloudConnectionError,
     XiaomiCloudError,
 )
 from ..const import LOGGER
-from ..spec import DeviceProtocolError, Property, is_miio_field
-from ..spec.room_cleaning import RoomCleaningError
-from .custom_cleaning import CustomCleaning
-from .errors import (
+from ..spec import DeviceProtocolError, Property, RoomCleaningError, is_miio_field
+from .exceptions import (
     XiaomiVacuumApiClientCommunicationError,
     XiaomiVacuumApiClientError,
 )
+from .parsers import parse_custom_cleanings, parse_device_info, parse_state
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Sequence
 
     from ..cloud import XiaomiCloud
-    from ..data import (
-        DeviceInfoLike,
+    from ..models import (
+        CleaningZone,
+        CustomCleaning,
+        JsonObject,
         JsonValue,
         VacuumState,
+        XiaomiVacuumDeviceInfo,
     )
-    from ..spec import ModelSpec
-    from ..spec.addresses import (
-        ActionBinding,
-        MiotActionAddress,
-    )
-    from .cleaning_zone import CleaningZone
+    from ..spec import ActionBinding, MiotActionAddress, ModelSpec
 
 # Xiaomi vacuums routinely take >5 s to ack action commands (start / pause /
 # room-sweep) — the device is busy spinning up and misses the default read
@@ -50,6 +45,15 @@ if TYPE_CHECKING:
 # ground that avoids most spurious failures without making a genuinely-offline
 # device feel unresponsive.
 _DEVICE_TIMEOUT_SECONDS = 10.0
+
+# They name the rooms of a house or the account, and logs end in public issues.
+_PRIVATE_PROPERTIES = frozenset(
+    {
+        Property.MAP_OBJ_NAME,
+        Property.ROOM_INFORMATION,
+        Property.USER_DEFINE_SWEEP_CONFIG,
+    }
+)
 
 
 class XiaomiVacuumApiClient:
@@ -61,19 +65,18 @@ class XiaomiVacuumApiClient:
     policy around them.
     """
 
-    def __init__(self, host: str, token: str, spec: ModelSpec) -> None:
-        """Initialize with the model's spec (property + action mapping)."""
+    def __init__(
+        self, host: str, token: str, spec: ModelSpec, cloud: XiaomiCloud | None = None
+    ) -> None:
+        """
+        Initialize the client of a vacuum, without connecting.
+
+        With a Xiaomi account, the flows that local UDP mishandles (the room
+        cleaning of the S20+) go through it, as in the Mi Home app.
+        """
         self._spec = spec
         self._protocol = spec.protocol
         self._client = MiotClient(host, token, timeout=_DEVICE_TIMEOUT_SECONDS)
-        # Cloud client, set by the integration after the cloud session resolves.
-        # When present, multi-step flows that local UDP mishandles (e.g. the S20+
-        # room-clean) are routed through the cloud for reliability — matching
-        # what the Mi Home app does.
-        self._cloud: XiaomiCloud | None = None
-
-    def set_cloud(self, cloud: XiaomiCloud | None) -> None:
-        """Attach (or detach) the Xiaomi cloud client for cloud-routed actions."""
         self._cloud = cloud
 
     async def _run[T](self, operation: Awaitable[T]) -> T:
@@ -90,41 +93,31 @@ class XiaomiVacuumApiClient:
             raise XiaomiVacuumApiClientError(msg) from exception
 
     async def _run_action(self, operation: Awaitable[JsonValue]) -> None:
-        """
-        Run an MIoT action, tolerating the flaky ``-9999 user ack timeout``.
+        """Run an action, normalizing its errors and tolerating a late ack."""
+        await self._run(_ignore_late_ack(operation))
 
-        Xiaomi vacuums often accept a command (start / pause / room-sweep) and
-        then never send the ack because the robot is already busy moving. The
-        command usually *did* reach the device, so we treat an ack-timeout as
-        accepted instead of bubbling a communication error up to Home Assistant:
-        the optimistic UI patch + the scheduled ~5 s refresh will reconcile the
-        real state. Any other device error still raises.
-        """
-        try:
-            await operation
-        except MiotAckTimeoutError:
-            LOGGER.warning(
-                "Device did not ack the action in time (-9999); assuming it "
-                "was accepted. State will be confirmed on the next refresh."
-            )
-        except MiotError as exception:
-            msg = f"Device error: {exception}"
-            raise XiaomiVacuumApiClientCommunicationError(msg) from exception
-        except Exception as exception:  # pylint: disable=broad-except
-            msg = f"Unexpected error: {exception}"
-            raise XiaomiVacuumApiClientError(msg) from exception
-
-    async def async_get_info(self) -> DeviceInfoLike:
-        """Handshake — returns the device identity (model, mac, fw)."""
-        return await self._run(self._client.info())
+    async def async_get_info(self) -> XiaomiVacuumDeviceInfo:
+        """Read the identity of the vacuum: model, MAC address and firmware."""
+        return await self._run(self._read_info())
 
     async def async_get_state(self) -> VacuumState:
-        """Read all mapped properties, keyed by the spec's property names."""
-        values = await self._run(
-            self._protocol.async_read_state(self._client, self._spec)
+        """Read every property of the model that is polled."""
+        return await self._run(self._read_state())
+
+    async def _read_info(self) -> XiaomiVacuumDeviceInfo:
+        return parse_device_info(await self._client.info())
+
+    async def _read_state(self) -> VacuumState:
+        values = await self._protocol.async_read_state(self._client, self._spec)
+        LOGGER.debug(
+            "Polled values: %s",
+            {
+                name: value
+                for name, value in values.items()
+                if name not in _PRIVATE_PROPERTIES
+            },
         )
-        LOGGER.debug("Parsed state: %s", values)
-        return cast("VacuumState", values)
+        return parse_state(values, self._spec)
 
     async def _run_spec_action(self, action: ActionBinding) -> None:
         """Run each device call of a spec action, tolerating late acks."""
@@ -170,14 +163,6 @@ class XiaomiVacuumApiClient:
             msg = f"Unknown fan speed: {fan_speed}"
             raise XiaomiVacuumApiClientError(msg)
         await self.async_set_property(Property.FAN_SPEED, value=speeds[fan_speed])
-
-    async def async_set_sweep_mop_type(self, mode: str) -> None:
-        """Set sweep/mop mode (sweep / mop / sweep_mop / sweep_before_mopping)."""
-        types = self._spec.sweep_mop_types
-        if mode not in types:
-            msg = f"Unknown sweep_mop_type: {mode}"
-            raise XiaomiVacuumApiClientError(msg)
-        await self.async_set_property(Property.SWEEP_MOP_TYPE, value=types[mode])
 
     async def async_set_property(self, name: Property, *, value: bool | int) -> None:
         """Set a property by mapping name, encoded as its binding says."""
@@ -230,9 +215,11 @@ class XiaomiVacuumApiClient:
             raise XiaomiVacuumApiClientError(msg)
         if repeats is not None:
             await self.async_set_property(Property.CLEAN_TIMES, value=repeats)
-        blocks = json.dumps([zone.to_block() for zone in zones], separators=(",", ":"))
+        blocks = json.dumps(
+            [_zone_block(zone) for zone in zones], separators=(",", ":")
+        )
         payload: list[JsonValue] = [{"piid": action["in_piid"], "value": blocks}]
-        LOGGER.debug("Calling start-zone-sweep with payload: %s", payload)
+        LOGGER.debug("Calling start-zone-sweep with %s zone(s)", len(zones))
         await self._run_action(self._client.call_action(_address(action), payload))
 
     async def async_send_remote_button(self, button: int) -> None:
@@ -252,7 +239,7 @@ class XiaomiVacuumApiClient:
             raise XiaomiVacuumApiClientError(msg)
         address = PropertyAddress(siid=binding["siid"], piid=binding["piid"])
         values = await self._run(self._client.get_properties({"config": address}))
-        return CustomCleaning.list_from_config(values.get("config"))
+        return parse_custom_cleanings(values.get("config"))
 
     async def async_start_custom_cleaning(self, cleaning: CustomCleaning) -> None:
         """Start a custom cleaning saved in the Mi Home app."""
@@ -263,7 +250,7 @@ class XiaomiVacuumApiClient:
         payload: list[JsonValue] = [
             {"piid": action["in_piid"], "value": cleaning.identifier}
         ]
-        LOGGER.debug("Calling start-user-define-sweep with payload: %s", payload)
+        LOGGER.debug("Calling start-user-define-sweep")
         await self._run_action(self._client.call_action(_address(action), payload))
 
     async def async_call_action_reliably(
@@ -278,57 +265,86 @@ class XiaomiVacuumApiClient:
         second step running uselessly. When no cloud session is configured we
         fall back to the local path (with its ack-timeout tolerance).
         """
-        siid, aiid = action["siid"], action["aiid"]
-        if self._cloud is not None:
-            try:
-                result = await self._cloud.async_call_action(siid, aiid, params)
-            except (XiaomiCloudAuthError, XiaomiCloudConnectionError) as exc:
-                # Neither an unreachable cloud nor a rejected session may fail
-                # the command — the device may still be reachable over the LAN,
-                # so fall back to the local transport just like the
-                # session-absent case. An expired session is re-prompted at the
-                # next entry setup; here it must not break room cleaning.
-                LOGGER.warning(
-                    "Cloud transport failed for action %s/%s; using local: %s",
-                    siid,
-                    aiid,
-                    exc,
+        if not await self._call_through_cloud(action, params):
+            await self._run_action(
+                self._client.call_action(
+                    _address(action), cast("list[JsonValue]", params)
                 )
-                result = None
-            except XiaomiCloudError as exc:
-                msg = f"Cloud action {siid}/{aiid} failed: {exc}"
-                raise XiaomiVacuumApiClientError(msg) from exc
-            # ``async_call_action`` returns ``None`` when the cloud client has no
-            # active session or no resolved device — i.e. the cloud transport is
-            # unavailable, not that the action succeeded. Treating that as success
-            # would let a room clean silently no-op while the optimistic UI has
-            # already reported it started. Fall through to the local path so the
-            # command still gets a chance to reach the device, mirroring the
-            # session-absent branch below.
-            if result is None:
-                LOGGER.debug(
-                    "Cloud transport unavailable for action %s/%s; using local",
-                    siid,
-                    aiid,
-                )
-            else:
-                LOGGER.debug("Cloud action %s/%s response: %s", siid, aiid, result)
-                if isinstance(result.get("code"), int):
-                    code = result["code"]
-                    if code != 0:
-                        msg = (
-                            f"Cloud action {siid}/{aiid} rejected by device: "
-                            f"code={code} message={result.get('message')!r}"
-                        )
-                        raise XiaomiVacuumApiClientError(msg)
-                return
-        await self._run_action(
-            self._client.call_action(
-                ActionAddress(siid=siid, aiid=aiid), cast("list[JsonValue]", params)
             )
+
+    async def _call_through_cloud(
+        self, action: MiotActionAddress, params: list[str]
+    ) -> bool:
+        """
+        Invoke an action through the Xiaomi account; False when it cannot be used.
+
+        Neither an unreachable cloud nor a rejected session fails the command,
+        because the vacuum may still answer over the LAN. An action the vacuum
+        refused does.
+        """
+        if self._cloud is None:
+            return False
+        siid, aiid = action["siid"], action["aiid"]
+        try:
+            result = await self._cloud.async_call_action(siid, aiid, params)
+        except (XiaomiCloudAuthError, XiaomiCloudConnectionError) as exception:
+            LOGGER.warning(
+                "Cloud transport failed for action %s/%s; using local: %s",
+                siid,
+                aiid,
+                exception,
+            )
+            return False
+        except XiaomiCloudError as exception:
+            msg = f"Cloud action {siid}/{aiid} failed: {exception}"
+            raise XiaomiVacuumApiClientError(msg) from exception
+        if result is None:
+            # Not a success: there is no session, or the account has not told yet
+            # which device this is.
+            LOGGER.debug("No cloud transport for action %s/%s; using local", siid, aiid)
+            return False
+        code = result.get("code")
+        LOGGER.debug("Cloud action %s/%s answered with code %s", siid, aiid, code)
+        if isinstance(code, int) and code != 0:
+            msg = (
+                f"Cloud action {siid}/{aiid} rejected by device: "
+                f"code={code} message={result.get('message')!r}"
+            )
+            raise XiaomiVacuumApiClientError(msg)
+        return True
+
+
+async def _ignore_late_ack(operation: Awaitable[JsonValue]) -> None:
+    """
+    Await an action, taking the flaky ``-9999 user ack timeout`` for a success.
+
+    Xiaomi vacuums often accept a command (start / pause / room-sweep) and then
+    never send the ack because the robot is already busy moving. The command
+    usually did reach the device, and the read that follows every command tells
+    the real state.
+    """
+    try:
+        await operation
+    except MiotAckTimeoutError:
+        LOGGER.warning(
+            "The vacuum did not confirm the action in time (-9999); assuming it "
+            "was accepted"
         )
 
 
 def _address(action: MiotActionAddress) -> ActionAddress:
     """Convert a spec action mapping entry to the SDK's address type."""
     return ActionAddress(siid=action["siid"], aiid=action["aiid"])
+
+
+def _zone_block(zone: CleaningZone) -> JsonObject:
+    """Return the ``start-zone-sweep`` block the Mi Home plugin sends."""
+    return {
+        "blocks_region": [
+            *(zone.left, zone.top),
+            *(zone.left, zone.bottom),
+            *(zone.right, zone.bottom),
+            *(zone.right, zone.top),
+        ],
+        "blocks_attr": 0,
+    }

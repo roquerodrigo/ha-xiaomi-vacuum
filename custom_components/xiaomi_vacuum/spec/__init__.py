@@ -16,8 +16,6 @@ enough that a single shared mapping is wrong. Adding a model means adding one
 module here and registering it in :mod:`.registry` — see ``ADDING_A_MODEL.md``.
 """
 
-from __future__ import annotations
-
 from .addresses import (
     ActionBinding,
     MiioCommand,
@@ -25,6 +23,7 @@ from .addresses import (
     MiioFieldBinding,
     MiotActionAddress,
     MiotActionInputAddress,
+    MiotEventAddress,
     MiotPropertyAddress,
     MiotPropertyBinding,
     MiotSegmentCleanAddress,
@@ -99,6 +98,7 @@ __all__ = [
     "MiioProtocol",
     "MiotActionAddress",
     "MiotActionInputAddress",
+    "MiotEventAddress",
     "MiotPropertyAddress",
     "MiotPropertyBinding",
     "MiotProtocol",

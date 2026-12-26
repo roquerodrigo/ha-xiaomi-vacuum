@@ -1,7 +1,5 @@
 """What a device status code reveals about the cleaning job."""
 
-from __future__ import annotations
-
 from enum import StrEnum
 
 

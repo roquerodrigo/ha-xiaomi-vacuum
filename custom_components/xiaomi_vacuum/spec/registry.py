@@ -1,7 +1,5 @@
 """Lookup from a device's model string to its :class:`ModelSpec`."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from ..const import LOGGER

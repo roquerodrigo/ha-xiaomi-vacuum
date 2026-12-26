@@ -1,7 +1,5 @@
 """Shared base for consumable hours-left sensors."""
 
-from __future__ import annotations
-
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import EntityCategory, UnitOfTime
 

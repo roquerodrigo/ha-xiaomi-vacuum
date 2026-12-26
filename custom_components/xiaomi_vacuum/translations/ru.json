@@ -133,42 +133,106 @@
                     "washing_paused": "Очистка швабры приостановлена"
                 }
             },
-            "error": {"name": "Неисправность"},
-            "error_code": {"name": "Код ошибки"},
-            "last_fault": {"name": "Последняя неисправность"},
-            "station_status": {"name": "Состояние станции"},
-            "mop_life": {"name": "Оставшийся ресурс швабры"},
-            "side_brush_life": {"name": "Оставшийся ресурс боковой щётки"},
-            "filter_life": {"name": "Оставшийся ресурс фильтра"},
-            "main_brush_life": {"name": "Оставшийся ресурс основной щётки"},
-            "main_brush_time_left": {"name": "Оставшийся срок службы основной щётки"},
-            "side_brush_time_left": {"name": "Оставшийся срок службы боковой щётки"},
-            "filter_time_left": {"name": "Оставшийся срок службы фильтра"},
-            "mop_time_left": {"name": "Оставшийся срок службы швабры"},
-            "sensor_dirty_time_left": {"name": "Время до очистки датчиков"},
-            "drying_time_left": {"name": "Остаток времени сушки"},
-            "total_clean_time": {"name": "Общее время уборки"},
-            "total_clean_count": {"name": "Всего уборок"},
-            "total_clean_area": {"name": "Общая площадь уборки"},
-            "current_map": {"name": "Текущая карта"}
+            "error": {
+                "name": "Неисправность"
+            },
+            "error_code": {
+                "name": "Код ошибки"
+            },
+            "last_fault": {
+                "name": "Последняя неисправность"
+            },
+            "station_status": {
+                "name": "Состояние станции"
+            },
+            "mop_life": {
+                "name": "Оставшийся ресурс швабры"
+            },
+            "side_brush_life": {
+                "name": "Оставшийся ресурс боковой щётки"
+            },
+            "filter_life": {
+                "name": "Оставшийся ресурс фильтра"
+            },
+            "main_brush_life": {
+                "name": "Оставшийся ресурс основной щётки"
+            },
+            "main_brush_time_left": {
+                "name": "Оставшийся срок службы основной щётки"
+            },
+            "side_brush_time_left": {
+                "name": "Оставшийся срок службы боковой щётки"
+            },
+            "filter_time_left": {
+                "name": "Оставшийся срок службы фильтра"
+            },
+            "mop_time_left": {
+                "name": "Оставшийся срок службы швабры"
+            },
+            "sensor_dirty_time_left": {
+                "name": "Время до очистки датчиков"
+            },
+            "drying_time_left": {
+                "name": "Остаток времени сушки"
+            },
+            "total_clean_time": {
+                "name": "Общее время уборки"
+            },
+            "total_clean_count": {
+                "name": "Всего уборок"
+            },
+            "total_clean_area": {
+                "name": "Общая площадь уборки"
+            },
+            "current_map": {
+                "name": "Текущая карта"
+            }
         },
         "button": {
-            "dust_arrest": {"name": "Собрать пыль"},
-            "start_mop_wash": {"name": "Очистить швабру"},
-            "stop_mop_wash": {"name": "Остановить очистку швабры"},
-            "start_dry": {"name": "Высушить швабру"},
-            "stop_dry": {"name": "Остановить сушку швабры"},
-            "reset_main_brush": {"name": "Сбросить ресурс основной щётки"},
-            "reset_side_brush": {"name": "Сбросить ресурс боковой щётки"},
-            "reset_filter": {"name": "Сбросить ресурс фильтра"},
-            "reset_mop": {"name": "Сбросить ресурс швабры"},
-            "reset_sensor_dirty": {"name": "Сбросить очистку датчиков"}
+            "dust_arrest": {
+                "name": "Собрать пыль"
+            },
+            "start_mop_wash": {
+                "name": "Очистить швабру"
+            },
+            "stop_mop_wash": {
+                "name": "Остановить очистку швабры"
+            },
+            "start_dry": {
+                "name": "Высушить швабру"
+            },
+            "stop_dry": {
+                "name": "Остановить сушку швабры"
+            },
+            "reset_main_brush": {
+                "name": "Сбросить ресурс основной щётки"
+            },
+            "reset_side_brush": {
+                "name": "Сбросить ресурс боковой щётки"
+            },
+            "reset_filter": {
+                "name": "Сбросить ресурс фильтра"
+            },
+            "reset_mop": {
+                "name": "Сбросить ресурс швабры"
+            },
+            "reset_sensor_dirty": {
+                "name": "Сбросить очистку датчиков"
+            }
         },
         "binary_sensor": {
-            "cleaning": {"name": "Идёт уборка"},
-            "mop_pad": {"name": "Насадка для влажной уборки"}
+            "cleaning": {
+                "name": "Идёт уборка"
+            },
+            "mop_pad": {
+                "name": "Насадка для влажной уборки"
+            }
         },
-        "image": {"map": {"name": "Карта"}},
+        "image": {
+            "map": {
+                "name": "Карта"
+            }
+        },
         "select": {
             "sweep_mop_type": {
                 "name": "Режим уборки",
@@ -274,17 +338,35 @@
             }
         },
         "switch": {
-            "child_lock": {"name": "Блокировка от детей"},
-            "carpet_boost": {"name": "Усиление мощности на коврах"},
-            "resume_after_charge": {"name": "Возобновление уборки"},
-            "do_not_disturb": {"name": "Не беспокоить"},
-            "mop_wash": {"name": "Автоочистка швабры"},
-            "auto_dust_collection": {"name": "Автоматический сбор пыли"},
-            "auto_mop_drying": {"name": "Автосушка швабры"}
+            "child_lock": {
+                "name": "Блокировка от детей"
+            },
+            "carpet_boost": {
+                "name": "Усиление мощности на коврах"
+            },
+            "resume_after_charge": {
+                "name": "Возобновление уборки"
+            },
+            "do_not_disturb": {
+                "name": "Не беспокоить"
+            },
+            "mop_wash": {
+                "name": "Автоочистка швабры"
+            },
+            "auto_dust_collection": {
+                "name": "Автоматический сбор пыли"
+            },
+            "auto_mop_drying": {
+                "name": "Автосушка швабры"
+            }
         },
         "number": {
-            "volume": {"name": "Громкость"},
-            "mop_wash_time_interval": {"name": "Время между очистками швабры"}
+            "volume": {
+                "name": "Громкость"
+            },
+            "mop_wash_time_interval": {
+                "name": "Время между очистками швабры"
+            }
         }
     },
     "exceptions": {
@@ -329,6 +411,12 @@
         },
         "fault_history_unsupported": {
             "message": "История ошибок не поддерживается моделью {model}."
+        },
+        "update_failed": {
+            "message": "Не удалось получить данные робота-пылесоса: {error}"
+        },
+        "map_update_failed": {
+            "message": "Не удалось обновить карту из облака Xiaomi: {error}"
         }
     },
     "services": {

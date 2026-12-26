@@ -9,8 +9,6 @@ during normal cycles. A status the device reports both mid-job and after it
 cleaning-job verdict.
 """
 
-from __future__ import annotations
-
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 

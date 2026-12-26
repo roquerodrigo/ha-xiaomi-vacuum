@@ -1,7 +1,5 @@
 """Everything the integration needs to know about one vacuum model."""
 
-from __future__ import annotations
-
 import json
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -22,8 +20,9 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from homeassistant.components.vacuum.const import VacuumActivity
+    from xiaomi_vacuum_sdk import PropertyValue
 
-    from ..data import JsonValue, VacuumState
+    from ..models import JsonValue
     from .addresses import ActionBinding, MiotEventAddress, PropertyBinding
     from .fault_reading import FaultReading
     from .model_actions import ModelActions
@@ -63,7 +62,7 @@ MAPPING_FIELDS: tuple[str, ...] = (
 )
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class ModelSpec:
     """Everything model-specific the integration needs at runtime."""
 
@@ -240,39 +239,38 @@ class ModelSpec:
             return FaultIdsReading()
         return PlainFaultReading()
 
-    def live_fault_code(self, data: VacuumState) -> int | None:
-        """Return the live fault code of a polled state, phantom faults dropped."""
-        return self.primary_fault_code(self.raw_fault_codes(data))
+    def raw_fault_codes(
+        self, values: Mapping[str, PropertyValue]
+    ) -> tuple[int, ...] | None:
+        """Decode every positive code the polled values report, before filtering."""
+        return self.fault_reading.raw_codes(values)
 
-    def raw_fault_codes(self, data: VacuumState) -> list[int] | None:
-        """Decode every positive code the polled state reports, before filtering."""
-        return self.fault_reading.raw_codes(data)
-
-    def primary_fault_code(self, codes: list[int] | None) -> int | None:
+    def primary_fault_code(self, codes: tuple[int, ...] | None) -> int | None:
         """Return the code the entities report among the decoded ``codes``."""
         return self.fault_reading.primary_code(
             codes, self.ignored_fault_codes, self.notice_fault_codes
         )
 
-    def active_fault_codes(self, codes: list[int] | None) -> list[int] | None:
+    def active_fault_codes(self, codes: tuple[int, ...] | None) -> list[int] | None:
         """Return the decoded ``codes`` this model does not ignore."""
         if codes is None:
             return None
         return [code for code in codes if code not in self.ignored_fault_codes]
 
-    def reported_ignored_fault_codes(self, codes: list[int] | None) -> list[int] | None:
+    def reported_ignored_fault_codes(
+        self, codes: tuple[int, ...] | None
+    ) -> list[int] | None:
         """Return the decoded ``codes`` this model ignores."""
         if codes is None:
             return None
         return [code for code in codes if code in self.ignored_fault_codes]
 
-    def current_map_id(self, data: VacuumState) -> int | None:
+    def current_map_id(self, room_information: str | None) -> int | None:
         """Return the id of the map the robot is on, from the room information."""
-        raw = data.get("room_information")
-        if self.room_information_map_key is None or not raw:
+        if self.room_information_map_key is None or not room_information:
             return None
         try:
-            payload: JsonValue = json.loads(raw)
+            payload: JsonValue = json.loads(room_information)
         except ValueError:
             return None
         if not isinstance(payload, dict):
@@ -326,18 +324,3 @@ class ModelSpec:
     def fan_speed_names(self) -> dict[int, str]:
         """Reverse of :attr:`fan_speeds` (value→slug)."""
         return {v: k for k, v in self.fan_speeds.items()}
-
-    @property
-    def sweep_mop_type_names(self) -> dict[int, str]:
-        """Reverse of :attr:`sweep_mop_types` (value→slug)."""
-        return {v: k for k, v in self.sweep_mop_types.items()}
-
-    @property
-    def clean_times_names(self) -> dict[int, str]:
-        """Reverse of :attr:`clean_times` (value→slug)."""
-        return {v: k for k, v in self.clean_times.items()}
-
-    @property
-    def mop_water_level_names(self) -> dict[int, str]:
-        """Reverse of :attr:`mop_water_levels` (value→slug)."""
-        return {v: k for k, v in self.mop_water_levels.items()}

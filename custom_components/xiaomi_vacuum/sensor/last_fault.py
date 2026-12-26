@@ -1,7 +1,5 @@
 """Last-fault sensor for xiaomi_vacuum, kept after the fault clears."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from homeassistant.components.sensor import SensorEntity
@@ -9,10 +7,11 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import callback
 from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 
-from ..entity import XiaomiVacuumEntity
+from ..entities import XiaomiVacuumEntity
 
 if TYPE_CHECKING:
-    from ..data import VacuumState
+    from ..coordinators import XiaomiVacuumStateCoordinator
+    from ..models import VacuumState
 
 
 class XiaomiVacuumLastFaultSensor(XiaomiVacuumEntity, SensorEntity, RestoreEntity):
@@ -26,15 +25,19 @@ class XiaomiVacuumLastFaultSensor(XiaomiVacuumEntity, SensorEntity, RestoreEntit
     """
 
     _attr_translation_key = "last_fault"
+    _attr_icon = "mdi:alert-circle-outline"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    _kept_code: int = 0
-    _kept_text: str | None = None
+    def __init__(self, coordinator: XiaomiVacuumStateCoordinator) -> None:
+        """Start without a fault."""
+        super().__init__(coordinator)
+        self._kept_code = 0
+        self._kept_text: str | None = None
 
     @property
     def unique_id(self) -> str:
-        """Return a stable unique id derived from the translation key."""
-        return f"{self.coordinator.config_entry.entry_id}_{self._attr_translation_key}"
+        """Return a stable unique id for this entity."""
+        return f"{self.coordinator.config_entry.entry_id}_last_fault"
 
     async def async_added_to_hass(self) -> None:
         """Restore the kept fault, then take a newer one from the first poll."""
@@ -60,9 +63,9 @@ class XiaomiVacuumLastFaultSensor(XiaomiVacuumEntity, SensorEntity, RestoreEntit
         """Keep the live fault and its text, unless the robot reports none."""
         # None until the first successful poll, when set up with the robot offline.
         data: VacuumState | None = self.coordinator.data
-        if data is None or not (code := data.get("fault")):
+        if data is None or not (code := data.fault):
             return
-        text = data.get("fault_text")
+        text = data.fault_text
         if text is not None or code != self._kept_code:
             self._kept_text = text
         self._kept_code = code

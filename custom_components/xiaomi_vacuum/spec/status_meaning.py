@@ -1,7 +1,5 @@
 """What one status means to Home Assistant."""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -11,7 +9,7 @@ if TYPE_CHECKING:
     from .cleaning_job_signal import CleaningJobSignal
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class StatusMeaning:
     """
     The HA activity, idle flag and cleaning-job signal of one status.

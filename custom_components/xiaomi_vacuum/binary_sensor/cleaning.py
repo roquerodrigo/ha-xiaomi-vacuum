@@ -1,7 +1,5 @@
 """Cleaning-in-progress binary sensor for xiaomi_vacuum."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from homeassistant.components.binary_sensor import (
@@ -9,13 +7,15 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
 )
 from homeassistant.const import STATE_OFF, STATE_ON, EntityCategory
+from homeassistant.core import callback
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from ..entity import XiaomiVacuumEntity
+from ..entities import XiaomiVacuumEntity
 from ..spec import CleaningJobSignal
 
 if TYPE_CHECKING:
-    from ..data import VacuumState
+    from ..coordinators import XiaomiVacuumStateCoordinator
+    from ..models import VacuumState
 
 
 class XiaomiVacuumCleaningBinarySensor(
@@ -35,7 +35,11 @@ class XiaomiVacuumCleaningBinarySensor(
     _attr_device_class = BinarySensorDeviceClass.RUNNING
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_translation_key = "cleaning"
-    _cleaning_in_progress: bool | None = None
+
+    def __init__(self, coordinator: XiaomiVacuumStateCoordinator) -> None:
+        """Start without a verdict."""
+        super().__init__(coordinator)
+        self._cleaning_in_progress: bool | None = None
 
     @property
     def unique_id(self) -> str:
@@ -55,6 +59,7 @@ class XiaomiVacuumCleaningBinarySensor(
             self._cleaning_in_progress = last_state.state == STATE_ON
         self._follow_status()
 
+    @callback
     def _handle_coordinator_update(self) -> None:
         """Update the verdict from the freshly polled status."""
         self._follow_status()
@@ -66,10 +71,7 @@ class XiaomiVacuumCleaningBinarySensor(
         data: VacuumState | None = self.coordinator.data
         if data is None:
             return
-        status = data.get("status")
-        signal = self.coordinator.spec.cleaning_job_signal(
-            int(status) if status is not None else None, data.get("task_status")
-        )
+        signal = self.spec.cleaning_job_signal(data.status, data.task_status)
         if signal is CleaningJobSignal.IN_PROGRESS:
             self._cleaning_in_progress = True
         elif signal is CleaningJobSignal.FINISHED:

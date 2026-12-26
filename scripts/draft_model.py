@@ -16,8 +16,6 @@ no ``StatusSlug``, the room-cleaning flow, and anything only the Mi Home app or 
 real device can confirm (see ADDING_A_MODEL.md).
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import re

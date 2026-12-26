@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from xiaomi_vacuum_sdk.miot.transport import MiotTransport
 
-from .conftest import MODEL_FIXTURES
+from tests.conftest import MODEL_FIXTURES
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -25,6 +25,7 @@ class FakeVacuum:
         self.mac: str = fixture["mac"]
         self.host: str = fixture["host"]
         self.name: str = fixture["name"]
+        self.device_id = f"did-{model.rsplit('.', 1)[-1]}"
         self.firmware = "1.0.0"
         self.state: dict[str, Any] = {
             **fixture["state"],

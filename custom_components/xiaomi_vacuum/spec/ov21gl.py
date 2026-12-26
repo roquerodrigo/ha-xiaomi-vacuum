@@ -19,8 +19,6 @@ keeps the dock settings and actions. The differences:
   publishes them at the X20 Max's addresses, not yet confirmed on a 5 Pro
 """
 
-from __future__ import annotations
-
 from dataclasses import replace
 
 from .d109gl import D109GL

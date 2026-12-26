@@ -1,7 +1,5 @@
 """Stable keys identifying every entity the integration can create."""
 
-from __future__ import annotations
-
 from enum import StrEnum
 
 

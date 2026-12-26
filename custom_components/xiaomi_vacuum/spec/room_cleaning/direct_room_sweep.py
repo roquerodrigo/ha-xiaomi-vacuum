@@ -1,7 +1,5 @@
 """Room cleaning through one action that takes the room ids."""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -9,12 +7,12 @@ from ...const import LOGGER
 from .room_cleaning import RoomCleaning
 
 if TYPE_CHECKING:
-    from ...data import JsonValue
+    from ...models import JsonValue
     from ..addresses import MiotActionAddress, MiotActionInputAddress
     from .room_cleaning_device import RoomCleaningDevice
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class DirectRoomSweep(RoomCleaning):
     """``start-vacuum-room-sweep`` with the room ids as a comma-separated string."""
 

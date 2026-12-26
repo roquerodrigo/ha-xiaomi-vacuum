@@ -36,8 +36,6 @@ the S40 Pro too, unless it is removed here:
   ``_NOTICE_FAULTS`` keeps on the error sensors without forcing ERROR
 """
 
-from __future__ import annotations
-
 from dataclasses import replace
 
 from .d109gl import D109GL

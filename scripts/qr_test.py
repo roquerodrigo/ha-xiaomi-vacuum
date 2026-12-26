@@ -1,75 +1,73 @@
 #!/usr/bin/env python3
-# ruff: noqa: T201, S108, D103
+# ruff: noqa: T201
 """
-Standalone QR-login tester for the Xiaomi cloud connector.
+Standalone tester of the QR sign-in of the Xiaomi cloud client.
 
-Run: ./scripts/qr_test.py [country]
-  country: cn de i2 ru sg us tw  (default: us)
+Run: uv run scripts/qr_test.py [region]
+  region: cn de i2 ru sg us tw  (default: us)
 
-Saves the QR PNG to /tmp/xiaomi_qr.png, opens it (macOS), then waits up to
-5 minutes for you to scan it from the Mi Home app. Prints the resulting
-session tokens so you can paste them into HA if needed.
+Saves the QR code to a temporary file, opens it (macOS) and waits for you to
+scan it with the regular camera of your phone, or any QR scanner app. The Mi
+Home app does not recognize this code. Then lists the devices of the region, to
+tell that the session works. The tokens are secrets and are never printed.
 """
 
-from __future__ import annotations
-
+import asyncio
+import logging
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-import logging  # noqa: E402
-
-logging.basicConfig(
-    level=logging.DEBUG,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-)
+from homeassistant.core import HomeAssistant  # noqa: E402
 
 from custom_components.xiaomi_vacuum.cloud import (  # noqa: E402
-    _XiaomiCloudConnector,
+    XiaomiCloud,
+    XiaomiCloudError,
 )
 
 
-def main() -> int:
-    country = sys.argv[1] if len(sys.argv) > 1 else "us"
-    print(f"== Xiaomi QR login test (country={country}) ==")
+async def sign_in(country: str) -> int:
+    """Run the sign-in and return the exit code of the script."""
+    print(f"== Xiaomi QR login test (region={country}) ==")
+    # Only for the HTTP client and the executor: nothing is set up in it.
+    hass = HomeAssistant(tempfile.gettempdir())
+    cloud = XiaomiCloud(hass, country)
+    try:
+        print("[1/3] Requesting a QR code…")
+        image, url, wait_seconds = await cloud.async_qr_start()
+        await hass.async_add_executor_job(_show, image)
 
-    connector = _XiaomiCloudConnector()
+        print(f"[2/3] Scan it with the camera of your phone (up to {wait_seconds} s)…")
+        await cloud.async_qr_login(url, wait_seconds)
 
-    print("[1/3] Requesting fresh QR + long-polling URL…")
-    qr, lp_url, server_timeout = connector.start_qr_login()
-    print(f"      lp_url:        {lp_url}")
-    print(f"      server timeout: {server_timeout}s")
-    print(f"      qr png bytes:  {len(qr)}")
-
-    qr_path = Path("/tmp/xiaomi_qr.png")
-    qr_path.write_bytes(qr)
-    print(f"      QR saved to:   {qr_path}")
-    if sys.platform == "darwin":
-        subprocess.run(["open", str(qr_path)], check=False)  # noqa: S603, S607
-
-    print(f"[2/3] Long-polling (single connection, up to {server_timeout}s)…")
-    print("      ➜ open Mi Home app, top-right QR scanner, scan now.")
-    ok = connector.poll_qr_login(lp_url, timeout=server_timeout)
-    if not ok:
-        print("[FAIL] Login did not complete (timeout / not scanned / wrong region).")
+        print("[3/3] Signed in. Listing the devices…")
+        devices = await cloud.async_list_devices()
+    except XiaomiCloudError as exception:
+        print(f"[FAIL] {exception}")
         return 1
-
-    print("[3/3] Success! Session tokens:")
-    print(f"      ssecurity:     {connector.ssecurity}")
-    print(f"      service_token: {connector.service_token[:24]}…")
-    print(f"      user_id:       {connector.user_id}")
-
-    print("\nOptionally: device list lookup")
-    devices = list(connector.iter_devices(country))
-    print(f"  found {len(devices)} device(s) in country={country}:")
-    for d in devices:
-        print(f"   - {d.name!r} model={d.model} did={d.device_id} token={d.token[:6]}…")
-
+    finally:
+        await hass.async_stop(force=True)
+    print(f"  {len(devices)} device(s) in {country}:")
+    for device in devices:
+        print(f"   - {device.name!r} model={device.model}")
     return 0
 
 
+def _show(image: bytes) -> None:
+    path = Path(tempfile.gettempdir()) / "xiaomi_qr.png"
+    path.write_bytes(image)
+    print(f"      QR code saved to {path}")
+    if sys.platform == "darwin":
+        subprocess.run(["open", str(path)], check=False)  # noqa: S603, S607
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    logging.basicConfig(
+        level=logging.DEBUG,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
+    raise SystemExit(asyncio.run(sign_in(sys.argv[1] if len(sys.argv) > 1 else "us")))

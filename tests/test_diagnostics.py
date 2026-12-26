@@ -1,7 +1,5 @@
 """Tests for the config entry diagnostics."""
 
-from __future__ import annotations
-
 from homeassistant.components.diagnostics import REDACTED
 
 from custom_components.xiaomi_vacuum.diagnostics import (

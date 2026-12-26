@@ -1,6 +1,4 @@
-"""Async-friendly Xiaomi cloud client (executor-backed)."""
-
-from __future__ import annotations
+"""Asynchronous client of the Xiaomi cloud."""
 
 import asyncio
 import json
@@ -12,8 +10,8 @@ import requests
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from ..const import LOGGER
-from .connector import _HTTP_OK, _XiaomiCloudConnector
-from .errors import (
+from .connector import XiaomiCloudConnector
+from .exceptions import (
     XiaomiCloudAuthError,
     XiaomiCloudConnectionError,
     XiaomiCloudError,
@@ -25,67 +23,47 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
 
-    from ..data import CloudSessionTokens, JsonValue
-    from ..spec.addresses import MiotEventAddress
-    from .device_info import XiaomiDeviceInfo
+    from ..models import CloudSessionTokens, FaultEvent, JsonObject, XiaomiCloudDevice
+    from ..spec import MiotEventAddress
+
+_HTTP_OK = 200
 
 
 class XiaomiCloud:
-    """Async-friendly wrapper around _XiaomiCloudConnector (executor-backed)."""
+    """
+    The Xiaomi account of a vacuum, whose requests run in the executor.
 
-    def __init__(self, hass: HomeAssistant, country: str) -> None:
-        """Initialize the cloud client (no network calls until login)."""
+    ``on_session_refreshed`` receives the new tokens when the session was renewed
+    without anybody signing in, for the caller to store them.
+    """
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        country: str,
+        tokens: CloudSessionTokens | None = None,
+        on_session_refreshed: Callable[[CloudSessionTokens], None] | None = None,
+    ) -> None:
+        """Start with a stored session, or with none; nothing is requested yet."""
         self._hass = hass
         self._country = country
-        self._connector = _XiaomiCloudConnector()
-        self._device: XiaomiDeviceInfo | None = None
-        self._logged_in = False
+        self._connector = XiaomiCloudConnector(tokens)
+        self._on_session_refreshed = on_session_refreshed
+        self._device: XiaomiCloudDevice | None = None
         self._fault_texts: dict[int, str] = {}
         self._fault_codes_seen: set[int] = set()
         self._refresh_lock = asyncio.Lock()
         self._refresh_rejected = False
-        # Called with the new tokens after a silent session refresh so the
-        # integration can persist them.
-        self.on_session_refreshed: Callable[[CloudSessionTokens], None] | None = None
-
-    @classmethod
-    def from_session(  # noqa: PLR0913
-        cls,
-        hass: HomeAssistant,
-        country: str,
-        ssecurity: str,
-        service_token: str,
-        user_id: str,
-        *,
-        pass_token: str | None = None,
-        device_id: str | None = None,
-    ) -> XiaomiCloud:
-        """Build a logged-in client from previously saved session tokens."""
-        instance = cls(hass, country)
-        instance._connector.restore_session(
-            ssecurity=ssecurity,
-            user_id=user_id,
-            service_token=service_token,
-            pass_token=pass_token,
-            device_id=device_id,
-        )
-        instance._logged_in = True
-        return instance
 
     @property
-    def device(self) -> XiaomiDeviceInfo | None:
-        """The cloud-resolved device, or None before async_resolve_device."""
+    def device(self) -> XiaomiCloudDevice | None:
+        """The vacuum in the account, or ``None`` until it is known."""
         return self._device
 
-    def session_tokens(self) -> CloudSessionTokens:
-        """Expose the active session tokens for persistence in the config entry."""
-        return {
-            "ssecurity": self._connector.ssecurity,
-            "service_token": self._connector.service_token,
-            "user_id": self._connector.user_id,
-            "pass_token": self._connector.pass_token,
-            "device_id": self._connector.device_id,
-        }
+    @property
+    def tokens(self) -> CloudSessionTokens | None:
+        """The session in use, or ``None`` before a sign-in."""
+        return self._connector.tokens
 
     async def async_qr_start(self) -> tuple[bytes, str, int]:
         """Start the QR login flow; returns (png_bytes, long_polling_url, timeout_s)."""
@@ -101,17 +79,6 @@ class XiaomiCloud:
         cleanly on HA shutdown — a sync request in an executor thread blocks
         the interpreter's exit until the 5-minute timeout fires.
         """
-        ok = await self._async_poll_qr_login(long_polling_url, wait_seconds)
-        if not ok:
-            msg = "QR code not scanned in time (or login failed)"
-            raise XiaomiCloudAuthError(msg)
-        self._logged_in = True
-
-    async def _async_poll_qr_login(
-        self,
-        long_polling_url: str,
-        timeout: int,  # noqa: ASYNC109
-    ) -> bool:
         # A dedicated session (own cookie jar) keeps the Xiaomi account cookies
         # set during login out of Home Assistant's shared client session, where
         # any integration hitting a Xiaomi domain would silently replay them.
@@ -119,110 +86,69 @@ class XiaomiCloud:
         # Home Assistant forbids close() on the sessions it creates.
         session = async_create_clientsession(self._hass, auto_cleanup=False)
         try:
-            return await self._async_poll_qr_login_in_session(
-                session, long_polling_url, timeout
+            is_signed_in = await self._async_wait_for_scan(
+                session, long_polling_url, wait_seconds
             )
         finally:
             session.detach()
+        if not is_signed_in:
+            msg = "QR code not scanned in time (or login failed)"
+            raise XiaomiCloudAuthError(msg)
 
-    async def _async_poll_qr_login_in_session(  # noqa: PLR0911
-        self,
-        session: aiohttp.ClientSession,
-        long_polling_url: str,
-        timeout: int,  # noqa: ASYNC109
+    async def _async_wait_for_scan(
+        self, session: aiohttp.ClientSession, long_polling_url: str, wait_seconds: int
     ) -> bool:
-        read_timeout = aiohttp.ClientTimeout(total=max(timeout + 15, 30))
-        try:
-            async with session.get(
-                long_polling_url, timeout=read_timeout, allow_redirects=False
-            ) as resp:
-                if resp.status != _HTTP_OK:
-                    LOGGER.debug("QR long-poll status %s", resp.status)
-                    return False
-                text = await resp.text()
-        except (TimeoutError, aiohttp.ClientError) as exc:
-            LOGGER.debug("QR long-poll failed: %s", exc)
+        """Make the single long-poll of a sign-in and adopt the session it brings."""
+        text = await _async_get_text(session, long_polling_url, max(wait_seconds, 15))
+        if text is None:
             return False
-
         try:
             body = json.loads(text.replace("&&&START&&&", ""))
         except ValueError:
             LOGGER.debug("QR long-poll returned a non-JSON body")
             return False
-        if not isinstance(body, dict) or "ssecurity" not in body:
+        if not isinstance(body, dict) or not all(
+            body.get(key) for key in ("ssecurity", "userId", "location")
+        ):
             LOGGER.debug(
-                "QR long-poll returned without ssecurity; keys: %s",
+                "QR long-poll returned without a session; keys: %s",
                 response_key_names(body),
             )
             return False
-        user_id = body.get("userId")
-        if user_id is None:
-            LOGGER.debug(
-                "QR long-poll returned without userId; keys: %s",
-                response_key_names(body),
-            )
+        service_token = await _async_get_service_token(session, body["location"])
+        if service_token is None:
             return False
-        location = body.get("location")
-        if not location:
-            return False
-
-        try:
-            async with session.get(
-                location, timeout=aiohttp.ClientTimeout(total=10)
-            ) as resp:
-                if resp.status != _HTTP_OK:
-                    return False
-                token_cookie = resp.cookies.get("serviceToken")
-        except (TimeoutError, aiohttp.ClientError) as exc:
-            LOGGER.debug("Service-token fetch failed: %s", exc)
-            return False
-        if not token_cookie:
-            return False
-        self._connector.restore_session(
+        self._connector.adopt_login(
             ssecurity=body["ssecurity"],
-            user_id=str(user_id),
-            service_token=token_cookie.value,
+            service_token=service_token,
+            user_id=str(body["userId"]),
             pass_token=body.get("passToken"),
         )
         return True
 
-    async def async_resolve_device(self, token: str) -> XiaomiDeviceInfo:
-        """Find the vacuum in the cloud account and cache it on this client."""
+    async def async_resolve_device(self, token: str) -> XiaomiCloudDevice:
+        """Find the vacuum in the cloud account and keep it on this client."""
         device = await self._run(self._connector.find_device, token, self._country)
         if device is None:
             msg = "No device matching the configured token found in the cloud account"
             raise XiaomiCloudError(msg)
-        self._device = device
-        LOGGER.debug(
-            "Cloud-resolved device: model=%s did=%s",
-            device.model,
-            device.device_id,
-        )
+        self.adopt_device(device)
         return device
 
-    def restore_device(self, device: XiaomiDeviceInfo) -> None:
-        """Adopt a previously resolved device without querying the cloud."""
+    def adopt_device(self, device: XiaomiCloudDevice) -> None:
+        """Use a vacuum found on an earlier setup, without querying the cloud."""
         self._device = device
-        LOGGER.debug(
-            "Restored cloud device: model=%s did=%s",
-            device.model,
-            device.device_id,
-        )
+        LOGGER.debug("Vacuum of the Xiaomi account: model=%s", device.model)
 
-    async def async_list_devices(
-        self, model_prefix: str = ""
-    ) -> list[XiaomiDeviceInfo]:
-        """Enumerate every device in the account whose model starts with prefix."""
-        devices = await self._run(
+    async def async_list_devices(self) -> list[XiaomiCloudDevice]:
+        """Enumerate every device in the account."""
+        return await self._run(
             lambda: list(self._connector.iter_devices(self._country))
         )
-        if not model_prefix:
-            return devices
-        return [d for d in devices if d.model.startswith(model_prefix)]
 
     async def async_get_map_bytes(self, map_obj_name: str) -> bytes | None:
         """Resolve map_obj_name → URL → binary blob."""
-        if not self._logged_in or not self._device:
+        if self._device is None:
             return None
         url = await self._run(
             self._connector.get_map_url, self._device.country, map_obj_name
@@ -233,7 +159,7 @@ class XiaomiCloud:
 
     async def async_call_action(
         self, siid: int, aiid: int, params: list[str] | None = None
-    ) -> dict[str, JsonValue] | None:
+    ) -> JsonObject | None:
         """
         Invoke a MIoT action through the cloud (reliable TCP).
 
@@ -242,7 +168,7 @@ class XiaomiCloud:
         ``start-custom-sweep`` routinely time out locally with ``-9999``). The
         Mi Home app uses this same cloud path.
         """
-        if not self._logged_in or not self._device:
+        if self._device is None:
             return None
         return await self._run(
             self._connector.call_action,
@@ -255,13 +181,13 @@ class XiaomiCloud:
 
     async def async_fault_history(
         self, fault_event: MiotEventAddress, limit: int = 50
-    ) -> list[dict[str, str | int]]:
-        """Return redacted historical fault events; read-only and on demand."""
-        if not self._logged_in or self._device is None:
+    ) -> list[FaultEvent]:
+        """Return the latest faults of the account, without marking them as read."""
+        if self._device is None:
             msg = "No active device cloud connection"
             raise XiaomiCloudConnectionError(msg)
         return await self._run(
-            self._connector.get_device_fault_messages,
+            self._connector.get_fault_events,
             self._device.country,
             self._device.device_id,
             fault_event,
@@ -277,44 +203,47 @@ class XiaomiCloud:
         message is not re-queried within the session. A rejected session
         (XiaomiCloudAuthError) propagates so the caller can prompt reauth.
         """
-        if not self._logged_in or not self._device or not code:
+        if self._device is None or not code:
             return None
         # Query the feed once per code so an unmatched fault doesn't re-hit
         # the cloud on every poll.
         if code not in self._fault_codes_seen:
             try:
                 texts = await self._run(
-                    self._connector.get_device_fault_texts,
+                    self._connector.get_fault_texts,
                     self._device.country,
                     self._device.device_id,
                 )
             except XiaomiCloudAuthError:
                 raise
-            except XiaomiCloudError as exc:
-                LOGGER.debug("Failed to fetch fault texts: %s", exc)
+            except XiaomiCloudError as exception:
+                LOGGER.debug("Failed to fetch fault texts: %s", exception)
                 return None
             self._fault_texts.update(texts)
-            self._fault_codes_seen.add(int(code))
-        return self._fault_texts.get(int(code))
+            self._fault_codes_seen.add(code)
+        return self._fault_texts.get(code)
 
     async def _run[T, **P](
         self, func: Callable[P, T], *args: P.args, **kwargs: P.kwargs
     ) -> T:
         """Run a connector call; on a rejected session, refresh it once and retry."""
-        stale_token = self._connector.service_token
+        stale_tokens = self._connector.tokens
         try:
             return await self._run_once(func, *args, **kwargs)
         except XiaomiCloudAuthError:
-            if not await self._async_refresh_session(stale_token):
+            if not await self._async_refresh_session(stale_tokens):
                 raise
         return await self._run_once(func, *args, **kwargs)
 
-    async def _async_refresh_session(self, stale_token: str | None) -> bool:
+    async def _async_refresh_session(
+        self, stale_tokens: CloudSessionTokens | None
+    ) -> bool:
         """Renew an expired session with the stored passToken; True when renewed."""
         async with self._refresh_lock:
-            if self._connector.service_token != stale_token:
+            tokens = self._connector.tokens
+            if tokens != stale_tokens:
                 return True  # a concurrent call already refreshed it
-            if self._refresh_rejected or not self._connector.pass_token:
+            if self._refresh_rejected or tokens is None or not tokens.pass_token:
                 return False
             if not await self._run_once(self._connector.refresh_session):
                 # Do not ask the account server again on every poll.
@@ -323,9 +252,10 @@ class XiaomiCloud:
                     "Xiaomi no longer accepts the stored login; a QR reauth is needed"
                 )
                 return False
-        LOGGER.info("Xiaomi cloud session expired; refreshed it without reauth")
-        if self.on_session_refreshed is not None:
-            self.on_session_refreshed(self.session_tokens())
+            LOGGER.info("Xiaomi cloud session expired; refreshed it without reauth")
+            tokens = self._connector.tokens
+            if self._on_session_refreshed is not None and tokens is not None:
+                self._on_session_refreshed(tokens)
         return True
 
     async def _run_once[T, **P](
@@ -344,3 +274,39 @@ class XiaomiCloud:
             # base64/JSON ValueErrors — infrastructure trouble, not a bug.
             msg = f"Malformed response from the Xiaomi cloud: {exception}"
             raise XiaomiCloudConnectionError(msg) from exception
+
+
+async def _async_get_text(
+    session: aiohttp.ClientSession, url: str, wait_seconds: int
+) -> str | None:
+    """Hold the long-poll until the code is scanned; ``None`` when it was not."""
+    try:
+        async with session.get(
+            url,
+            timeout=aiohttp.ClientTimeout(total=wait_seconds + 15),
+            allow_redirects=False,
+        ) as response:
+            if response.status != _HTTP_OK:
+                LOGGER.debug("QR long-poll status %s", response.status)
+                return None
+            return await response.text()
+    except (TimeoutError, aiohttp.ClientError) as exception:
+        LOGGER.debug("QR long-poll failed: %s", exception)
+        return None
+
+
+async def _async_get_service_token(
+    session: aiohttp.ClientSession, location: str
+) -> str | None:
+    """Trade the redirect of a sign-in for the token of the service."""
+    try:
+        async with session.get(
+            location, timeout=aiohttp.ClientTimeout(total=10)
+        ) as response:
+            if response.status != _HTTP_OK:
+                return None
+            cookie = response.cookies.get("serviceToken")
+    except (TimeoutError, aiohttp.ClientError) as exception:
+        LOGGER.debug("Service-token fetch failed: %s", exception)
+        return None
+    return cookie.value if cookie else None
