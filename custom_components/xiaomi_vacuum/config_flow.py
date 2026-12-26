@@ -1,5 +1,6 @@
 """Config flow for xiaomi_vacuum: the vacuum is found in the Xiaomi account."""
 
+import asyncio
 import base64
 from typing import TYPE_CHECKING, cast
 
@@ -39,10 +40,9 @@ from .flows import (
     build_region_schema,
 )
 from .identity import stored_device_info
-from .spec import SUPPORTED_MODELS, get_spec
+from .spec import DEFAULT_MODEL, SUPPORTED_MODELS, get_spec
 
 if TYPE_CHECKING:
-    import asyncio
     from collections.abc import Mapping
 
     from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
@@ -53,6 +53,11 @@ if TYPE_CHECKING:
         XiaomiVacuumConfigData,
         XiaomiVacuumConfigEntry,
     )
+
+
+# The vacuum gets its address a moment after it is announced, and the library greets it
+# again after ten seconds.
+_NEW_ADDRESS_PATIENCE_SECONDS = 15
 
 
 class XiaomiVacuumFlowHandler(ConfigFlow, domain=DOMAIN):
@@ -98,14 +103,20 @@ class XiaomiVacuumFlowHandler(ConfigFlow, domain=DOMAIN):
         Follow a vacuum that is already set up to the address it has now.
 
         Home Assistant only tells about the vacuums of its device registry, so there
-        is none to add. The MAC address tells whose entry it is.
+        is none to add. The MAC address tells whose entry it is, and the vacuum has to
+        answer at the new address before the entry leaves the one it has.
         """
         mac = format_mac(discovery_info.macaddress)
+        address = discovery_info.ip
         for entry in self._async_current_entries():
             info = stored_device_info(cast("XiaomiVacuumConfigData", entry.data))
             if mac == format_mac((info and info.mac_address) or entry.unique_id or ""):
                 await self.async_set_unique_id(entry.unique_id)
-                self._abort_if_unique_id_configured({CONF_HOST: discovery_info.ip})
+                if address != entry.data[CONF_HOST] and not await _async_answers(
+                    entry, address
+                ):
+                    return self.async_abort(reason="local_unreachable")
+                self._abort_if_unique_id_configured({CONF_HOST: address})
         return self.async_abort(reason="already_configured")
 
     async def async_step_reconfigure(
@@ -364,3 +375,22 @@ class XiaomiVacuumFlowHandler(ConfigFlow, domain=DOMAIN):
             data_schema=probatio.Schema({}),
             errors={"base": error},
         )
+
+
+async def _async_answers(entry: XiaomiVacuumConfigEntry, address: str) -> bool:
+    """Return whether the vacuum of an entry is at an address: only it has its token."""
+    client = XiaomiVacuumApiClient(
+        address, entry.data[CONF_TOKEN], get_spec(DEFAULT_MODEL)
+    )
+    try:
+        async with asyncio.timeout(_NEW_ADDRESS_PATIENCE_SECONDS):
+            await client.async_get_info()
+    except (TimeoutError, XiaomiVacuumApiClientError) as exception:
+        LOGGER.warning(
+            "The vacuum does not answer at its new address; keeping the old one: %s",
+            exception or "timeout",
+        )
+        return False
+    finally:
+        await client.async_close()
+    return True
