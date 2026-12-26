@@ -5,7 +5,7 @@ import errno
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import issue_registry as ir
-from xiaomi_vacuum_sdk import MiotConnectionError
+from xiaomi_vacuum_sdk import MiotConnectionError, MiotDeviceError
 
 from custom_components.xiaomi_vacuum.const import DOMAIN
 
@@ -188,3 +188,18 @@ async def test_a_setup_that_fails_leaves_no_connection_behind(
     await hass.config_entries.async_unload(entry.entry_id)
     assert not vacuum.open_endpoints
     assert not cloud.open_sessions
+
+
+async def test_a_vacuum_that_answers_with_an_error_is_not_offline(hass, start, vacuum):
+    """It is busy (-30001) or did not get what it was asked, but it is there."""
+    vacuum.failures[None] = MiotDeviceError("get_properties", -30001, "busy")
+    entry = await start(installed_entry(vacuum))
+    assert entry.state is ConfigEntryState.LOADED
+    assert hass.states.get("vacuum.x20_plus").state == "unavailable"
+    assert _issue(hass, "cannot_connect") is None
+
+
+async def test_the_first_setup_waits_for_a_vacuum_that_is_busy(start, vacuum):
+    vacuum.failures[None] = MiotDeviceError("miIO.info", -30001, "busy")
+    entry = await start(installed_entry(vacuum, without=("device_info",)))
+    assert entry.state is ConfigEntryState.SETUP_RETRY

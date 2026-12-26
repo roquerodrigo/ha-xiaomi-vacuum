@@ -4,7 +4,7 @@ import pytest
 import requests
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
-from xiaomi_vacuum_sdk import MiotConnectionError
+from xiaomi_vacuum_sdk import MiotConnectionError, MiotDeviceError
 
 from custom_components.xiaomi_vacuum.const import DOMAIN
 
@@ -171,6 +171,11 @@ async def test_a_vacuum_that_does_not_answer(hass, cloud, vacuum, failure):
     assert (await _add(hass))["reason"] == "local_unreachable"
     assert not vacuum.open_endpoints
     assert not cloud.open_sessions
+
+
+async def test_a_vacuum_that_answers_with_an_error(hass, cloud, vacuum):
+    vacuum.failures[None] = MiotDeviceError("miIO.info", -30001, "busy")
+    assert (await _add(hass))["reason"] == "local_probe_failed"
 
 
 async def test_a_vacuum_is_not_added_twice(hass, loaded_entry):

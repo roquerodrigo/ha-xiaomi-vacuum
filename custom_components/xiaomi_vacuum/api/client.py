@@ -7,6 +7,7 @@ from xiaomi_vacuum_sdk import (
     ActionAddress,
     MiotAckTimeoutError,
     MiotClient,
+    MiotDeviceError,
     MiotError,
     PropertyAddress,
     PropertyValue,
@@ -91,9 +92,12 @@ class XiaomiVacuumApiClient:
             return await operation
         except DeviceProtocolError as exception:
             raise XiaomiVacuumApiClientError(str(exception)) from exception
+        except MiotDeviceError as exception:
+            # It answered, so it is neither offline nor out of the network.
+            msg = f"The vacuum refused: {exception}"
+            raise XiaomiVacuumApiClientError(msg) from exception
         except MiotError as exception:
-            msg = f"Device error: {exception}"
-            raise XiaomiVacuumApiClientCommunicationError(msg) from exception
+            raise XiaomiVacuumApiClientCommunicationError(str(exception)) from exception
         except OSError as exception:
             # The library lets the errors of the socket through, such as the one
             # of a network that is not up yet while Home Assistant starts.

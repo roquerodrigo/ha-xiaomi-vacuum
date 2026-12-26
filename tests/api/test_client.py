@@ -51,7 +51,7 @@ async def test_async_get_info_returns_info(mock_miot_device):
 
 async def test_async_get_info_translates_miot_error(mock_miot_device):
     mock_miot_device.info.side_effect = MiotConnectionError("offline")
-    with pytest.raises(XiaomiVacuumApiClientCommunicationError, match="Device error"):
+    with pytest.raises(XiaomiVacuumApiClientCommunicationError, match="offline"):
         await _client(mock_miot_device).async_get_info()
 
 
@@ -162,13 +162,15 @@ async def test_action_swallows_user_ack_timeout(mock_miot_device):
     await _client(mock_miot_device).async_start()
 
 
-async def test_action_still_raises_non_ack_timeout_device_error(mock_miot_device):
-    """A genuine device error (not ack-timeout) still surfaces as a comm error."""
+async def test_an_error_the_vacuum_answered_with_is_not_a_lost_connection(
+    mock_miot_device,
+):
     mock_miot_device.call_action.side_effect = MiotDeviceError(
         "action", -7, "real failure"
     )
-    with pytest.raises(XiaomiVacuumApiClientCommunicationError):
+    with pytest.raises(XiaomiVacuumApiClientError, match="real failure") as raised:
         await _client(mock_miot_device).async_start()
+    assert not isinstance(raised.value, XiaomiVacuumApiClientCommunicationError)
 
 
 async def test_async_set_fan_speed_unknown_raises(mock_miot_device):

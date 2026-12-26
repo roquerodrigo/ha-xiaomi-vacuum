@@ -323,10 +323,10 @@ class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         try:
             info = await client.async_get_info()
         except XiaomiVacuumApiClientCommunicationError as exc:
-            LOGGER.error("Cannot reach %s: %s", device.local_ip, exc)
+            LOGGER.warning("Failed to reach the vacuum: %s", exc)
             return self.async_abort(reason="local_unreachable")
         except XiaomiVacuumApiClientError as exc:
-            LOGGER.exception("Local probe failed: %s", exc)
+            LOGGER.warning("Local probe failed: %s", exc)
             return self.async_abort(reason="local_probe_failed")
         finally:
             await client.async_close()
