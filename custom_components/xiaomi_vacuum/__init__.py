@@ -152,8 +152,17 @@ async def async_unload_entry(
     hass: HomeAssistant,
     entry: XiaomiVacuumConfigEntry,
 ) -> bool:
-    """Unload a config entry."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    """
+    Unload a config entry, waiting for a session that is being renewed.
+
+    Home Assistant waits for this without a limit, unlike for what
+    ``async_on_unload`` returns, so a reload starts with the session that is stored.
+    """
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+    if (cloud := entry.runtime_data.coordinator.cloud) is not None:
+        await cloud.async_close()
+    return True
 
 
 async def async_remove_entry(

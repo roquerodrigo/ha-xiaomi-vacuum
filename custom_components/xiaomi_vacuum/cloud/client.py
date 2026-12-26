@@ -9,7 +9,7 @@ import aiohttp
 import requests
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
-from ..const import LOGGER
+from ..const import DOMAIN, LOGGER
 from .connector import XiaomiCloudConnector
 from .exceptions import (
     XiaomiCloudAuthError,
@@ -56,7 +56,8 @@ class XiaomiCloud:
         self._on_session_refreshed = on_session_refreshed
         self._device: XiaomiCloudDevice | None = None
         self._fault_texts = FaultTexts()
-        self._renewal_lock = asyncio.Lock()
+        self._renewal: asyncio.Task[None] | None = None
+        self._is_closed = False
         self._is_login_refused = False
         self._failed_renewals = 0
         self._next_renewal_at = 0.0
@@ -79,7 +80,14 @@ class XiaomiCloud:
         self._next_renewal_at = 0.0
 
     async def async_close(self) -> None:
-        """Close the connections to the cloud."""
+        """
+        Close the connections to the cloud, once no renewal is in flight.
+
+        A client built before that would start with a login that is already spent.
+        """
+        self._is_closed = True
+        if self._renewal is not None and not self._renewal.done():
+            await asyncio.wait({self._renewal})
         await self._hass.async_add_executor_job(self._connector.close)
 
     async def async_qr_start(self) -> tuple[bytes, str, int]:
@@ -252,47 +260,59 @@ class XiaomiCloud:
                 raise
         await self._async_renew_session(stale_tokens)
         try:
-            return await self._run_once(func, *args, **kwargs)
+            result = await self._run_once(func, *args, **kwargs)
         except XiaomiCloudAuthError as exception:
             # The login has just been accepted, so another one would not help.
             self._pause_renewals()
             msg = f"The Xiaomi cloud refused a new session: {exception}"
             raise XiaomiCloudConnectionError(msg) from exception
+        self._failed_renewals = 0
+        return result
 
     async def _async_renew_session(self, stale_tokens: CloudSessionTokens) -> None:
         """
-        Renew an expired session with the stored ``passToken``.
+        Renew an expired session with the stored ``passToken``, once for everybody.
 
         A refusal is final until somebody signs in. After any other failure the
         next attempt waits, longer each time, since each one is a sign-in.
+
+        A caller that is cancelled leaves the renewal running: it spends the login,
+        and the one that replaces it has to be stored.
         """
-        async with self._renewal_lock:
+        if self._renewal is None or self._renewal.done():
             tokens = self._connector.tokens
             if tokens is None or tokens.service_token != stale_tokens.service_token:
-                return  # A concurrent call has already renewed it.
+                return  # Another call has already renewed it.
             if self._is_login_refused:
                 msg = "Xiaomi no longer accepts the stored login"
                 raise XiaomiCloudAuthError(msg)
-            if self._hass.loop.time() < self._next_renewal_at:
-                msg = "The Xiaomi session expired and its renewal waits after a failure"
+            if self._is_closed or self._hass.loop.time() < self._next_renewal_at:
+                msg = "The Xiaomi session expired and is not renewed now"
                 raise XiaomiCloudConnectionError(msg)
-            try:
-                await self._run_once(self._connector.refresh_session)
-            except XiaomiCloudAuthError as exception:
-                self._is_login_refused = True
-                LOGGER.warning("%s; a new sign-in is needed", exception)
-                raise
-            except XiaomiCloudConnectionError as exception:
-                self._pause_renewals()
-                LOGGER.warning("Failed to renew the Xiaomi session: %s", exception)
-                raise
-            finally:
-                # A renewal that failed halfway may have spent the pass token.
-                renewed = self._connector.tokens
-                if self._on_session_refreshed and renewed and renewed != tokens:
-                    self._on_session_refreshed(renewed)
-            self._failed_renewals = 0
-            LOGGER.info("Xiaomi cloud session expired; renewed it without a sign-in")
+            self._renewal = self._hass.async_create_task(
+                self._async_trade_login(tokens), f"{DOMAIN}_renew_session"
+            )
+            self._renewal.add_done_callback(_retrieve_error)
+        await asyncio.shield(self._renewal)
+
+    async def _async_trade_login(self, tokens: CloudSessionTokens) -> None:
+        """Get a new session and hand over what it brought, even if it failed."""
+        try:
+            await self._run_once(self._connector.refresh_session)
+        except XiaomiCloudAuthError as exception:
+            self._is_login_refused = True
+            LOGGER.warning("%s; a new sign-in is needed", exception)
+            raise
+        except XiaomiCloudConnectionError as exception:
+            self._pause_renewals()
+            LOGGER.warning("Failed to renew the Xiaomi session: %s", exception)
+            raise
+        finally:
+            # A renewal that failed halfway may have spent the pass token.
+            renewed = self._connector.tokens
+            if self._on_session_refreshed and renewed and renewed != tokens:
+                self._on_session_refreshed(renewed)
+        LOGGER.info("Xiaomi cloud session expired; renewed it without a sign-in")
 
     def _pause_renewals(self) -> None:
         pause = min(
@@ -316,6 +336,12 @@ class XiaomiCloud:
             # proxy, a truncated answer. Its text may quote what was received.
             msg = f"Malformed answer of the Xiaomi cloud: {type(exception).__name__}"
             raise XiaomiCloudConnectionError(msg) from None
+
+
+def _retrieve_error(renewal: asyncio.Task[None]) -> None:
+    """Read the error of a renewal, which nobody does when its callers left."""
+    if not renewal.cancelled():
+        renewal.exception()
 
 
 async def _async_get_text(
