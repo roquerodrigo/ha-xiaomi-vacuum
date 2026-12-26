@@ -1,4 +1,4 @@
-# Run with: pre-commit install (after uv sync)
+# Run with: pre-commit install (after scripts/setup)
 # Local hooks run through `uv run`, so they always use the exact tool versions
 # pinned in pyproject.toml — the same ones CI runs via .github/workflows/ci.yml.
 repos:
@@ -20,7 +20,7 @@ repos:
 
       - id: mypy
         name: mypy
-        entry: uv run mypy custom_components/xiaomi_vacuum
+        entry: uv run mypy
         language: system
         pass_filenames: false
         types: [python]

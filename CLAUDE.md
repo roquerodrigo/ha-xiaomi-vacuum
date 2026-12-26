@@ -34,13 +34,27 @@ here.
   SDK's `DreameMapDecoder`), and the S20+ room-clean actions, which
   `async_call_action_reliably` sends through the cloud when a session exists
   and falls back to local otherwise.
-- **Entity platforms**, each its own subpackage under
-  `custom_components/xiaomi_vacuum/`: `vacuum/`, `image/`, `sensor/`,
-  `binary_sensor/`, `select/`, `button/`, `switch/`, `number/`. Every concrete entity is its own
-  class in its own file (see `CODE_STYLE.md` — no generic
-  `EntityDescription`-with-`value_fn` pattern).
-- **`api/`** wraps the local MIoT client; **`cloud/`** wraps the Xiaomi cloud
-  (QR login, device discovery, map fetch, error-message resolution).
+- **Packages** are listed in `CODE_STYLE.md`. `models/` never imports `api/`,
+  `cloud/` or `coordinators/` at runtime, only under `TYPE_CHECKING`, which keeps the
+  packages free of import cycles.
+- **Nobody is waited for at the start.** The entities come from the last identity of
+  the vacuum, stored in the entry (`identity/`). Only an entry that has none, on its
+  first setup, needs the vacuum to answer. `coordinator.async_start` gives the first
+  poll five seconds and goes on without it: the library takes most of a minute to
+  give up. The first poll that works checks the identity; a vacuum of another model
+  loads the entry again.
+- **The account is connected in the background** (`account/connection.py`). A vacuum
+  found by an earlier setup is stored in the entry and used at once, and each start
+  checks it once. One that was never found is looked up until the cloud answers, with
+  a growing pause. An account that does not list it is an issue
+  (`vacuum_not_in_account`), never a reauth: signing in again would not change it.
+- **Commands** go through `_async_command` of the base entity: it sends, shows the
+  new value at once, and schedules one read 5 s after the last command. The vacuum
+  takes 1 to 2 s to show what it did. A failure becomes a translated error, and the
+  vacuum is read all the same, because the command may have arrived.
+- **Closing.** `XiaomiVacuumApiClient.async_close` runs on unload. The library opens
+  another socket to retry a request that was in flight, so the client closes again
+  when that request ends.
 - **`spec/`** — per-model MIoT spec registry: one `ModelSpec` module per model
   plus `registry.py` for the model-string lookup. A `ModelSpec` bundles its
   property mapping (each `MiotPropertyBinding` carries the address plus the
@@ -67,23 +81,51 @@ here.
   lines, and one `MODEL_FIXTURES` entry in the tests (see
   `ADDING_A_MODEL.md`). A sibling model is derived with `dataclasses.replace`
   (the S40 Pro from the X20 Max). The spec is selected from the device model
-  at setup and threaded through `runtime_data` / the coordinator. **Read the
+  at setup and threaded through the coordinator. **Read the
   model's module before touching any SIID/PIID/AIID** — layouts diverge from
   model to model, and each module's docstring says how it differs from its
   closest sibling.
-- **`config_flow.py`** — QR-login config flow plus reauth and a reconfigure
-  flow for changing the Xiaomi cloud region. An expired `serviceToken` is
-  first renewed silently by `cloud/` with the long-lived `passToken` the QR
-  login also issued (stored in the entry with its client `deviceId`, both
-  redacted in diagnostics); reauth (a fresh QR scan) only takes over when
-  Xiaomi declines that `passToken`, or the entry predates it.
-- **`repairs.py`** — per-entry repair issues, each cleared automatically once
-  the condition resolves: `cannot_connect` when the vacuum is unreachable
-  (setup tolerates this and still serves the map) and `unsupported_model` when
-  the handshake reports a model with no `ModelSpec`, which falls back to the
-  default spec so local control keeps working.
+- **`config_flow.py`** finds the vacuum in the account: region, QR code, vacuum.
+  - *Reauth* signs in again. An account other than the stored one is accepted only
+    when it lists the vacuum; the form says so otherwise.
+  - *Reconfigure* finds the vacuum again, for a new address, token or region, reusing
+    the stored session, or signs in with another account. A session it renews is
+    stored and handed to the running entry even when the flow fails, because the
+    renewal spent the login the entry had.
+  - *DHCP* (`registered_devices` in the manifest): Home Assistant watches the
+    addresses of the devices of its registry and tells this flow when one changes. The
+    MAC address says whose entry it is, and nothing is asked to the vacuum.
+- **`issues/`** — `cannot_connect` when the vacuum does not answer,
+  `unsupported_model` when it reports a model with no `ModelSpec`, which falls back to
+  the default spec so local control keeps working, and `vacuum_not_in_account`. Each
+  is withdrawn when its condition ends and when the entry is removed.
 - **`translations/`** — one JSON file per locale, `en.json` the source; all
   user-facing strings live here, never hardcoded in Python.
+
+## The session of the Xiaomi account
+
+A sign-in needs a person with a phone, so a session is never given up lightly.
+`tests/test_cloud_budget.py` counts the requests of each situation: **a change may use
+less of the cloud, never more**.
+
+- The `serviceToken` lasts some weeks. When Xiaomi refuses it, `cloud/client.py` trades
+  the long-lived `passToken` for a new session, under a lock, and calls again. Entries
+  from before the `passToken` was stored have none, and go straight to reauth.
+- **Only a login challenge is a refusal** (code `70016`, or a `notificationUrl`). It is
+  final until somebody signs in or the entry loads again. A server in trouble, half an answer or an unknown code
+  is a `XiaomiCloudConnectionError`: the next attempt waits 5 minutes, and twice as long
+  each time, up to 6 hours. Each attempt is a sign-in.
+- **The `passToken` rotates.** The new one is stored as soon as it arrives, even when the
+  rest of the renewal fails. The tokens live in `entry.data`, which is safe because the
+  entry has no update listener: storing them does not reload it.
+- A new session that is refused at once is not a lost login either.
+- An answer with an error code, or without a result, is never an account without
+  devices.
+- **The fault texts** come from the message feed. A message may arrive minutes after the
+  fault, so a code without one is looked for three times over ten minutes, also after the
+  fault cleared (for the last fault sensor), and then no more: some codes never have one.
+- **The map** has two endpoints, and which one works depends on the model. The last one
+  that did goes first.
 
 ## Generic vs model-specific
 
@@ -114,13 +156,13 @@ change **and** when reviewing a pull request.
    paths, add a subclass under `spec/room_cleaning/`, `spec/map_format/`,
    `spec/fault_reading/` or `spec/device_protocol/`, chosen by the spec.
 3. **Device payloads are decoded once**, by the strategy that owns them.
-   Consumers ask the spec (`live_fault_code`, `cleaning_job_signal`, ...);
+   Consumers ask the spec (`primary_fault_code`, `cleaning_job_signal`, ...);
    they never re-parse the `fault_ids` JSON or re-derive what a status
    means. If a consumer needs more (every active code, not just the first),
    extend the strategy.
 4. **A generic feature works on every model, or degrades gracefully** (no
    entity, a translated refusal), and its tests cover every
-   `MODEL_FIXTURES` entry. Shared touchpoints — `vacuum/cleaner.py`,
+   `MODEL_FIXTURES` entry. Shared touchpoints — `vacuum/vacuum.py`,
    `api/client.py`, the coordinators — serve all models: a change made there
    for one model must be expressed through the spec, and must leave every
    other code path untouched.
@@ -151,14 +193,14 @@ silently no-op on a model the author does not own?
   committed, `[tool.uv] package = false`).
 - Dependency groups in `pyproject.toml`: `dev` (HA test harness, pytest,
   `xiaomi-vacuum-sdk`) and `lint` (`ruff`, `mypy`).
-- Local dev setup is `uv sync --all-groups` (there is no setup script;
-  dependencies live in `pyproject.toml`). A bare `uv sync` installs only the
+- `scripts/setup` installs every group (the dev container runs it). A bare `uv sync` installs only the
   `dev` group — there is no `tool.uv.default-groups` — so `ruff`/`mypy` from
   `lint` would be missing.
+- `scripts/lint` — runs the four checks below without changing any file.
 - `scripts/develop` — runs a real local HA instance against this
   integration (`config/` dir, symlink-free via `PYTHONPATH`).
 - `scripts/qr_test.py` — standalone CLI to exercise the Xiaomi cloud QR-login
-  flow outside of HA, for debugging the cloud connector.
+  flow of the integration without setting it up. It never prints the tokens.
 - `scripts/draft_model.py` — prints a draft spec module for a new model from
   its published miot-spec, leaving what it cannot decide as `TODO` comments.
 
@@ -169,15 +211,20 @@ Run before committing — CI mirrors these (`ruff` → `pytest`, `validate`):
 ```bash
 uv run ruff format .
 uv run ruff check . --fix
-uv run mypy custom_components/xiaomi_vacuum
+uv run mypy
 uv run pytest
 ```
 
-- `tests/test_model_contract.py` runs invariants against every registered
+- `tests/test_compatibility.py` holds what existing installations have stored, and
+  `tests/contract/<model>.json` every entity, polled address and command payload of a
+  model. A feature may add to them; anything else needs a migration.
+- `tests/spec/test_model_contract.py` runs invariants against every registered
   model; each model has one `MODEL_FIXTURES` entry in `tests/conftest.py`.
-- `pytest` config lives in `pyproject.toml`: `pytest-homeassistant-custom-component`
-  harness, `asyncio_mode = "auto"`, coverage gate **`--cov-fail-under=90`**
-  over `custom_components/xiaomi_vacuum`.
+- `pytest` config lives in `pyproject.toml`: the harness Home Assistant publishes,
+  `asyncio_mode = "auto"`, coverage gate **`--cov-fail-under=90`** over
+  `custom_components/xiaomi_vacuum`.
+- **Never test against a real vacuum or the Xiaomi cloud without being asked to.**
+  `tests/vacuum_device.py` and `tests/xiaomi_cloud.py` stand for them.
 - `ruff` targets `py314`, `select = ["ALL"]` with a short ignore list; test
   files get relaxed rules (see `[tool.ruff.lint.per-file-ignores]`).
 - `mypy` is strict: no `Any`, no bare generics, `disallow_untyped_defs` —
@@ -220,21 +267,20 @@ silently un-requires its check in branch protection.
 
 ## Conventions worth knowing
 
-- **HA version floor is `2026.4.4`** — segment-to-area cleaning depends on
-  `VacuumEntityFeature.CLEAN_AREA` and the `Segment` dataclass introduced in
-  2026.3. Don't use vacuum APIs older than that without checking compat.
-  `hacs.json` pins the same floor.
+- **The repository always runs on the latest stable Home Assistant.** Check PyPI and
+  bump before any other change. The version is written in three places that must be
+  equal, and `tests/test_versions.py` fails when they are not: `homeassistant==` and
+  `pytest-homeassistant[bluetooth]==` in the `dev` group of `pyproject.toml`, and
+  `homeassistant` in `hacs.json`, the minimum the user needs. The `bluetooth` extra pins
+  `habluetooth`, which the harness patches.
+- **The SDK** is pinned with `==` in the `dev` group and in `manifest.json`;
+  `tests/test_manifest.py` fails when they drift. It lets the `OSError` of a socket
+  through, and raises `MiotDeviceError` for an error the vacuum answered with.
 - **Xiaomi cloud region is user-selectable** via the config flow and the
   reconfigure flow — never assume it is hard-coded.
 - **Two coordinators, not one** — local device state and the cloud map image
   poll independently on different cadences/failure domains. Don't merge them.
-- **Optimistic UI**: vacuum actions apply state changes immediately in the
-  entity, then a background refresh confirms against the device ~5s later.
-  Preserve this pattern when adding new commands.
 - This repo is **public with branch protection** — new work goes on a feature
   branch and lands via PR with green CI; no direct pushes to `main`, and the
   protection is never lowered to land a quick fix. Only *Rebase and merge* is
   enabled.
-- `.devcontainer.json` comes from the `integration_blueprint` template. Its
-  `postCreateCommand` runs `scripts/setup`, which does not exist, so run
-  `uv sync --all-groups` by hand inside the container.

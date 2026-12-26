@@ -155,10 +155,19 @@ Go to **Settings → Devices & services → Add integration** and search for
 Home Assistant then gets the vacuum's local address and token from your
 account, checks that it can reach the vacuum and adds it.
 
-To change the region later, open the integration and select
-**Reconfigure**. Your current sign-in is reused, so you do not scan a new QR
-code. If Xiaomi stops accepting your sign-in, Home Assistant asks you to
-reconnect and shows a new QR code. The vacuum keeps working in the meantime.
+If the router gives the vacuum another address, Home Assistant follows it by
+itself in most networks. If it does not, or to change something later, open the
+integration and select **Reconfigure**. It looks for the vacuum in your account
+again and stores its current address, name and region.
+
+| Field         | What to enter                                                              | Default          |
+|---------------|----------------------------------------------------------------------------|------------------|
+| Region        | The Mi Home server of your account                                         | The current one  |
+| Sign in again | Turn it on to scan a new QR code, for example to use another Xiaomi account | Off, your current sign-in is reused |
+
+If Xiaomi stops accepting your sign-in, Home Assistant asks you to reconnect and
+shows a new QR code. Use the account the vacuum is paired to, or one it is shared
+with. The vacuum keeps working in the meantime.
 
 ## Entities
 
@@ -179,7 +188,7 @@ or idle, and resumes the current job otherwise.
 |----------------------------------------------------------------------|---------------|---------------------------------------------------------------------------|------------------------------|
 | Status                                                               | Sensor        | What the vacuum is doing, such as Cleaning, Cleaning mop or Returning to dock | All                      |
 | Battery                                                              | Sensor        | Percentage                                                                | All                          |
-| Error                                                                | Sensor        | The fault in your language, OK when there is none                         | All                          |
+| Error                                                                | Sensor        | The fault in your language, OK when there is none, or its number until the text arrives | All            |
 | Error code                                                           | Sensor        | The fault number, 0 when there is none. Diagnostic                        | All                          |
 | Last fault                                                           | Sensor        | The number of the last fault the Error code sensor showed, kept after it clears and across restarts. Diagnostic | S40 Pro, S40C, X20 Max, 5 Pro |
 | Station status                                                       | Sensor        | The working mode code the dock reports, such as 3 while it washes the mop. Diagnostic | X20 Max, 5 Pro |
@@ -458,12 +467,17 @@ The map is downloaded from the Xiaomi cloud every 60 seconds, and every 20
 seconds while the vacuum is cleaning, so the map follows the vacuum during a
 job. It is kept across restarts, so it still shows while the vacuum is
 offline. The text of a new fault is also read from the Xiaomi cloud, in the
-language of your Xiaomi account. On the S20+, room cleaning goes through the
+language of your Xiaomi account. It can arrive some seconds or minutes after the
+fault, and until then the Error sensor shows the number of the fault. On the S20+, room cleaning goes through the
 Xiaomi cloud, which is more reliable for that command, and falls back to the
 local network if the cloud is not available.
 
 The Xiaomi sign-in expires after a few weeks. Home Assistant renews it on its
-own and only asks you to scan a new QR code when Xiaomi refuses to renew it.
+own and only asks you to scan a new QR code when Xiaomi refuses to renew it. When
+Xiaomi is only out of reach, Home Assistant tries again later.
+
+Nothing waits for the cloud: with the Xiaomi servers or your internet connection
+down, the vacuum and its settings work as usual.
 
 ## Troubleshooting
 
@@ -486,6 +500,20 @@ list above. Local control keeps working, but some entities can be wrong or
 missing. Use the link in the repair to request support. The model is already
 filled in.
 
+**A repair says the vacuum is not in the Xiaomi account.** The account you signed
+in with no longer lists the vacuum in that region, so there is no map and no text
+for the faults. Pair the vacuum to the account again in Mi Home, or select
+**Reconfigure** in the integration to pick another region or sign in with another
+account.
+
+**Reconnecting says the account does not have this vacuum.** You signed in with
+another Xiaomi account. Submit again and sign in with the one the vacuum is paired
+to in Mi Home.
+
+**A command fails with "The vacuum did not carry out the command".** The vacuum
+was off, out of the network or busy. The message says which. Home Assistant reads
+the vacuum again right after, so the entities show what it is really doing.
+
 **The map stopped updating.** Home Assistant could not renew the Xiaomi
 sign-in. Open the reconnect notice under **Settings → Devices & services** and
 scan the new QR code.
@@ -494,8 +522,9 @@ scan the new QR code.
 
 **Something else is wrong.** Download the diagnostics from the integration's
 menu and attach them to an
-[issue](https://github.com/roquerodrigo/ha-xiaomi-vacuum/issues). The token
-and the Xiaomi sign-in are removed from the file.
+[issue](https://github.com/roquerodrigo/ha-xiaomi-vacuum/issues). The token, the
+Xiaomi sign-in, the addresses, and the names of the vacuum and the rooms are
+removed from the file.
 
 ## Known limitations
 

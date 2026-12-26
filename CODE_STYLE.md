@@ -1,9 +1,8 @@
 # Code Style Guide
 
-Style conventions for the `ha-xiaomi-vacuum` project. Before committing run
-`uv run ruff format .`, `uv run ruff check . --fix` and
-`uv run mypy custom_components/xiaomi_vacuum`, and they must exit cleanly.
-`uv run pytest` (with the 90 % coverage gate) follows.
+Style conventions for the `ha-xiaomi-vacuum` project. Before committing, run
+`uv run ruff format --check .`, `uv run ruff check .` and `uv run mypy`, which must
+exit cleanly. `uv run pytest` (with the 90 % coverage gate) follows.
 
 **Always read this file before adding or restructuring code.**
 
@@ -14,20 +13,57 @@ Style conventions for the `ha-xiaomi-vacuum` project. Before committing run
 - The conversation language with the user can be Portuguese or anything else;
   what is committed to disk stays English.
 - User-facing strings live in `custom_components/xiaomi_vacuum/translations/`
-  only — never hardcoded in Python.
+  only, in every locale, never hardcoded in Python.
 
 ## File organization
 
-- **One top-level class per file.** Multiple semantically related classes (e.g.
-  exception families, sensor entities for one platform) get grouped into a
-  package directory with one class per submodule and an `__init__.py`
-  re-exporting the public symbols.
-- **TypedDicts and `type` aliases do not count as "classes"** for this rule —
-  they live alongside related code and don't need their own file.
-- **Helper functions** may live in the same file as the single class that uses
-  them.
-- **`__init__.py` of the integration package** wires `async_setup_entry`,
-  `async_unload_entry`, `async_reload_entry` and nothing else.
+- **The root of the integration holds only the modules Home Assistant looks up
+  by name** (`__init__.py`, `config_flow.py`, `diagnostics.py`), plus `const.py`.
+  Everything else lives in a package named after its concept:
+
+  | Package | Holds |
+  |---|---|
+  | `account/` | what an entry stores of its Xiaomi account (the session and the vacuum in it) and the background lookup |
+  | `api/` | `client.py` (the local client), `parsers/` (what the vacuum answers to model) and `exceptions/` |
+  | `cloud/` | `client.py` (asynchronous, owns the renewal of the session), `connector.py` (the requests, in a thread), `encryption.py`, `redaction.py`, `parsers/`, `responses/` and `exceptions/` |
+  | `coordinators/` | one coordinator per file, and `command.py`, which every entity and action sends its commands through |
+  | `entities/` | the base entity |
+  | `flows/` | one form schema per file |
+  | `identity/` | the last identity the vacuum reported, stored in the entry |
+  | `issues/` | one file per issue shown among the repairs |
+  | `models/` | the data types, grouped by subject (`config/`, `device/`, `diagnostics/`, `map/`, `vacuum/`) |
+  | `rooms/` | the rooms of the `room-information` property |
+  | `services/` | one file per action |
+  | `spec/` | what differs from model to model (see `CLAUDE.md`) |
+  | `storage/` | the map kept for the next start |
+  | `binary_sensor/`, `button/`, `image/`, `number/`, `select/`, `sensor/`, `switch/`, `vacuum/` | one entity per file, and `__init__.py` with `PARALLEL_UPDATES`, the registry of classes and `async_setup_entry` |
+
+- **One top-level class per file, with no exceptions**: entities, models,
+  TypedDicts, enums and exceptions. A platform is a package even with a single
+  entity.
+- Group by concept, then by kind. Split a package that starts to mix two
+  subjects, and do not repeat its name in the files inside it.
+- A package re-exports in `__init__.py` what the outside uses.
+- A helper function lives in the file of the class that uses it, or in a file
+  named after what it does. `type` aliases live next to the model they
+  describe; the JSON ones are in `models/json_types.py`.
+- **`__init__.py` of the integration package** wires `async_setup` (action
+  registration), `async_setup_entry`, `async_unload_entry` and
+  `async_remove_entry`. What they need lives in the packages.
+
+## Models
+
+- A model is a **clean value**: `@dataclass(frozen=True, slots=True)` with
+  fields, and at most properties that only read them. A secret field is
+  `field(repr=False)`.
+- No conversion inside it (`from_api`, `to_dict`), no I/O and no Home Assistant.
+  `api/parsers/state_parser.py` turns a poll into a `VacuumState`, inside the
+  error boundary of the client. A missing value, or one of another type, is
+  `None`, never 0 or `False`.
+- `TypedDict` only for what really is JSON: the entry data, the stored map, the
+  diagnostics, the attributes and the answers of the cloud. The bindings of
+  `spec/addresses/` are TypedDicts as well, since each model writes them as
+  literals.
 
 ## Entities: one class per entity
 
@@ -35,73 +71,75 @@ Style conventions for the `ha-xiaomi-vacuum` project. Before committing run
   share a generic class parameterized by an `EntityDescription` subclass with
   callable fields like `value_fn` or `action_fn`. Encode the entity's behaviour
   directly in its class via `@property` and class-level `_attr_*` constants.
-  - Don't write a `XiaomiVacuumSensorDescription` subclass with a `value_fn`
-    field.
-  - Do write `XiaomiVacuumStatusSensor`, `XiaomiVacuumBatterySensor`,
-    `XiaomiVacuumStartButton`, `XiaomiVacuumFanSelect`, etc.
+  - Don't write a `XiaomiVacuumSensorDescription` subclass with a
+    `value_fn` / `action_fn` field.
+  - Do write `XiaomiVacuum<Name><Platform>` (e.g. `XiaomiVacuumStatusSensor`,
+    `XiaomiVacuumDustArrestButton`, `XiaomiVacuumMopPadBinarySensor`).
 - The reason: each entity is a discrete contract; mixing them through a
   generic class hides the contract behind indirection and discourages per-entity
   refinement (icons, state attributes, custom logic).
+- **Everything that describes an entity is declared in its class**, the icon
+  included: `_attr_icon` when it is fixed, an `icon` property when it follows
+  the state. Only names and state labels live elsewhere, in `translations/`,
+  because each language has its own. `icons.json` holds only the icons of
+  the actions, which Home Assistant reads from there.
+- Entities that read one property the same way share a private base
+  (`_XiaomiVacuumPropertySensor`, `_XiaomiVacuumSelect`, ...), which reads the
+  field of the state named by `_property_name`. The base never chooses by name.
 
 ## Naming
 
-- Public classes are prefixed with `XiaomiVacuum`.
+- Public classes are prefixed with `XiaomiVacuum`, except the ones of the Xiaomi
+  account (`XiaomiCloud…`) and the plain values of `models/` and `spec/`.
 - Concrete platform entities end with the entity type:
-  `XiaomiVacuumSensor`, `XiaomiVacuumButton`, `XiaomiVacuumSelect`,
-  `XiaomiVacuumImage`.
+  `XiaomiVacuumStatusSensor`, `XiaomiVacuumMopPadBinarySensor`,
+  `XiaomiVacuumMapImage`.
 - Exception classes end with `Error`.
 - Private attributes / functions are prefixed with `_`.
 
 ## Typing
 
-**Strict typing. No generics, no `Any`.** `mypy` enforces this.
+**Strict typing. No generics, no `Any`.** Mypy (`uv run mypy`) enforces this.
 
 Banned: `typing.Any`, `object` as a value type, bare `dict` / `list` / `tuple` /
 `set`, `dict[str, Any]`, `Mapping[str, Any]`.
 
 Required:
 
-- `TypedDict` for known dict / JSON shapes.
-- `@dataclass` for structured records.
-- Named `type` aliases for recursive / shared shapes — `JsonPrimitive`,
-  `JsonValue`, `JsonObject`.
+- Frozen dataclasses for the models and `TypedDict` for JSON (see "Models").
+- Named `type` aliases for recursive / shared shapes: `JsonValue`, `JsonObject`
+  in `models/json_types.py`.
 - `frozenset[str]` / `tuple[str, ...]` for fixed string collections.
-- `cast("TypedDictName", value)` at HA framework boundaries that hand us a
-  permissive type (e.g. `entry.data` is `MappingProxyType[str, Any]`).
+- `cast("XiaomiVacuumConfigData", entry.data)` and the like at the boundaries of
+  Home Assistant that hand us a permissive type.
 
-When narrowing an HA-provided callback signature, mypy reports `[override]`
-(Liskov violation). Add `# type: ignore[override]` with a one-line comment
-explaining the deliberate narrowing.
+A `# type: ignore[...]` names the rule and has a comment that says why.
 
 ## Properties and `__init__`
 
-- **Always prefer `@property`** over assigning `_attr_*` values in `__init__`.
-  Properties are computed lazily from backing fields stored on the parent class
-  (e.g. `self.coordinator`, `self.entity_description`).
+- **A fixed value is an `_attr_*` constant of the class; a value that can change
+  is a `@property`.** `translation_key`, `icon`, `device_class`, `state_class`,
+  units and fixed `options` are constants. `unique_id`, `device_info`, `available`
+  and the state are properties, and so is what depends on the model
+  (`supported_features`, the options of a select).
+- **Never assign `_attr_*` in `__init__` or in a method.** State the entity owns
+  itself is a private field read by a property.
 - When the body of `__init__` would only call `super().__init__(...)`, omit
   `__init__` entirely and let Python inherit the parent.
-- Class-level constants like `_attr_attribution = ATTRIBUTION` and
-  `_attr_has_entity_name = True` are fine — they don't depend on instance
-  state.
 
 ## Imports
 
-- Always start every module with `from __future__ import annotations` so type
-  hints become lazy strings.
-- Same-package relative imports (`from .module import …`) are the default.
-- Move type-only imports into a `TYPE_CHECKING` block (Ruff `TC001`/`TC003`):
-
-  ```python
-  from __future__ import annotations
-  from typing import TYPE_CHECKING
-
-  if TYPE_CHECKING:
-      from collections.abc import Mapping
-      from miio import Vacuum
-  ```
-
-- `noqa` comments are reserved for unavoidable framework constraints. Never
-  silence to "make ruff happy" — fix the underlying code.
+- No `from __future__ import annotations`. Python 3.14 evaluates annotations
+  only when they are read, so a name imported under `TYPE_CHECKING` needs no
+  quotes. Quotes remain in `cast("Name", value)` and in the brackets of a base
+  class.
+- Relative imports (`from .module import …`, `from ..models import …`) are the
+  convention, and `TID252` is ignored for the whole project.
+- Move type-only imports into a `TYPE_CHECKING` block (Ruff `TC001`/`TC003`).
+- `noqa` comments are reserved for unavoidable framework constraints (e.g.
+  `# noqa: ARG001` for HA-framework callback parameters that must exist but go
+  unused). Document the reason inline if non-obvious. Never silence to "make
+  ruff happy" — fix the underlying code.
 
 ## Docstrings
 
@@ -127,84 +165,100 @@ explaining the deliberate narrowing.
 - Each module uses the package-level `LOGGER` from `const.py`
   (`LOGGER: Logger = getLogger(__package__)`); never call `logging.getLogger(...)`
   ad-hoc.
-- Use **lazy `%`-formatting**, never f-strings — they force string interpolation
-  even when the level is filtered:
-
-  ```python
-  LOGGER.warning("Map fetch failed: %s", exception)   # ✓
-  LOGGER.warning(f"Map fetch failed: {exception}")    # ✗
-  ```
-
+- Use **lazy `%`-formatting**, never f-strings.
 - Levels:
-  - `debug` — successful fetch summaries, every-poll diagnostics.
-  - `info` — one-shot lifecycle (setup complete, QR login flow started).
-  - `warning` — recoverable failures (transient API error, falling back).
-  - `error` / `exception` — unrecoverable in current cycle.
-- Never log secrets (`token`, `cloud password`). Wrap upstream exceptions in
-  the API-client boundary so their string forms don't leak.
+  - `debug`: poll summaries, and every ambiguous answer that is accepted.
+  - `info`: one-shot lifecycle, such as a session renewed without a sign-in.
+  - `warning`: something was lost and the integration goes on (no map, a new fault
+    of the robot, a sign-in that is needed).
+- **People paste the debug log in public issues.** Never log a token, a request, a
+  whole answer, or what `TO_REDACT` hides: names of rooms, ids, paths of maps.
+  Describe an answer by its keys (`response_key_names`).
+- **An error of `requests` or `aiohttp` quotes the address of the request**, which
+  carries the secret that signs it. Clean its text with `sanitized_error_text` and
+  raise the clean one `from None`: with `from exception` the traceback prints it.
 
 ## Error messages
 
 - Format: `"Failed to <verb> <object>: <cause>"`. Keep them short and grep-able.
-- Pre-validate inputs before the network call so user-facing errors point at
-  the bad input.
-- Custom exceptions get the same hierarchy: base → `…CommunicationError`
-  (timeout, connection, DNS) → `…AuthenticationError` (cloud login failure,
-  token mismatch). Wrap raw upstream errors at the API client boundary;
-  everything above only catches the custom hierarchy.
+- Pre-validate inputs before the network call. What the person got wrong is a
+  `ServiceValidationError`; what the vacuum or the cloud failed to do is a
+  `HomeAssistantError`. Both have a `translation_key`.
+- Wrap raw upstream errors at the boundary of each client, parsing included.
+  Everything above only catches these:
+  - `XiaomiVacuumApiClientError`, and `…CommunicationError` when the vacuum did not
+    answer. An error the vacuum answered with is the plain one.
+  - `XiaomiCloudError`, and `XiaomiCloudAuthError` (somebody has to sign in),
+    `XiaomiCloudConnectionError` (later it may work) and
+    `XiaomiCloudDeviceNotFoundError` (the account does not list the vacuum).
 
 ## Coordinators and runtime data
 
-- All API state flows through `entry.runtime_data`
-  (`data.py`). Never store integration state in `hass.data`.
-- This integration runs **two coordinators**: `coordinator.py` for status
-  (vacuum state, battery, etc.) and `map_coordinator.py` for the cleaning-map
-  image, rendered via `xiaomi-vacuum-sdk`. Each polls at its own
-  cadence; the map coordinator downloads the map blob on every poll and
-  re-renders it only when the blob changed.
-- The coordinator is typed as `DataUpdateCoordinator[<TypedDict>]`.
-  `_async_update_data` returns the typed payload; client errors map to
-  `UpdateFailed`.
+- All state flows through `entry.runtime_data: XiaomiVacuumData`
+  (`models/runtime_data.py`), which holds only what the entities, the actions and
+  the diagnostics read. Never store integration state in `hass.data`.
+- `XiaomiVacuumStateCoordinator` polls the vacuum and `XiaomiVacuumMapCoordinator`
+  the map of the cloud, each at its own pace. Both return a frozen model and pass
+  `always_update=False`.
+- **Entities may exist before the first poll works**, so `coordinator.data` can be
+  `None`. The base entity is unavailable then. What runs anyway (restored entities,
+  listeners, the rooms) reads it through a local `VacuumState | None`.
+- A poll never waits for the cloud. What comes later replaces `data` and calls
+  `async_update_listeners()`; `async_set_updated_data` would postpone the next poll.
+- Failures map to `UpdateFailedUnreachable` when nobody answered and `UpdateFailed`
+  otherwise, always with a `translation_key`. There is no grace period.
+- Every command goes through `_async_command` of the base entity, which uses
+  `async_run_command`.
+- Platforms declare `PARALLEL_UPDATES`: `0` when they only read and `1` when they
+  send commands.
 
-## Config flow
+## Config flow, issues and diagnostics
 
-- `config_flow.py` carries `user`, `qr`, `qr_failed` and `discover` steps. Setup
-  is QR-based: the user scans a Xiaomi-cloud QR code to authenticate, then the
-  flow lists the account's vacuums and auto-picks when there is exactly one.
-- Two more entry points reuse those steps: **reauth**
-  (`reauth` → `reauth_confirm` → `qr` → `reauth_finish`) refreshes an expired
-  cloud session with a fresh QR scan, and **reconfigure** switches the cloud
-  region of an existing entry, reusing its stored session and falling back to
-  a fresh QR login when that session is rejected.
+- `config_flow.py` carries the steps; the forms are in `flows/`. There is no update
+  listener: reauth and reconfigure reload through `async_update_reload_and_abort`,
+  and what the entry learns while it runs is stored without a reload.
+- A step that is not a progress never returns `async_show_progress_done`: Home
+  Assistant would call the next step with the same input, in a loop.
+- `issues/` holds one file per issue. The id of an issue contains the entry id, and
+  the issue goes away with the entry. `is_fixable=True` is only for an issue whose
+  flow fixes something, and needs a `repairs.py`.
+- `diagnostics.py` returns `XiaomiVacuumDiagnosticsPayload`. What identifies the
+  house goes into the `TO_REDACT: frozenset[str]` constant. They also work for an
+  entry that is not loaded.
 
 ## Translations
 
-- `en.json` is the source locale; every other locale must keep the same
-  nested key set (enforced by `tests/test_translations.py`).
+- `en.json` is the source; every other locale keeps the same keys and placeholders
+  (`tests/test_translations.py`).
 - Issue strings live under `issues.<issue_id>`; flow strings under
-  `config.step.<step_id>`; entity names under `entity.<platform>.<key>.name`.
+  `config.step.<step_id>`; entity names under `entity.<platform>.<key>.name`; errors
+  shown to the user under `exceptions.<key>.message`; other texts under `common`.
+  Every form field has a `data_description`.
+- The healthy state of the error sensor is `OK` in every language, because
+  automations compare the state with it.
 
 ## Pre-commit hooks
 
-`pre-commit` is a dev dependency (the `dev` group in `pyproject.toml`) and
-`.pre-commit-config.yaml` runs the lint commands as **local hooks through
-`uv run`** (ruff format, ruff check, mypy), so the hook always uses the exact
-tool versions pinned in `pyproject.toml` — no separately pinned hook revision
-to drift. Install once per clone:
+`pre-commit` is a dev dependency (`pyproject.toml`) and `.pre-commit-config.yaml`
+runs ruff format, ruff check and mypy as **local hooks through `uv run`**, so
+every commit uses the exact tool versions pinned in `pyproject.toml`/`uv.lock` —
+the same ones CI resolves. Never switch these to mirrored hooks
+(`ruff-pre-commit`, `mirrors-mypy`): a mirrored hook carries its own version
+pin that silently drifts from the project's. Install once per clone:
 
 ```bash
 pre-commit install
 ```
 
-The hook runs the same gates as CI on every commit. Skip it only on emergency
-`git commit --no-verify` and immediately re-run `uv run ruff format .`,
-`uv run ruff check . --fix` and `uv run mypy custom_components/xiaomi_vacuum`.
+The hook runs the same lint gates as CI on every commit. Skip it only on
+emergency `git commit --no-verify` and immediately re-run `scripts/lint` (or
+the equivalent direct commands).
 
 ## Conventional commits
 
 All commits follow [Conventional Commits](https://www.conventionalcommits.org/),
-which `release-autopilot` parses to bump the version and write the release
-notes and `CHANGELOG.md`:
+which Release Autopilot parses to bump the version and write the release notes
+and `CHANGELOG.md`:
 
 | Type | Meaning | Bump |
 |---|---|---|
@@ -224,13 +278,20 @@ notes and `CHANGELOG.md`:
 
 ## Linting and verification
 
-- Ruff configuration lives in `pyproject.toml` (`[tool.ruff]`) with
-  `select = ["ALL"]`.
-- Mypy configuration also lives in `pyproject.toml` (`[tool.mypy]`).
-- After every change run `uv run ruff format .`, `uv run ruff check . --fix`,
-  `uv run mypy custom_components/xiaomi_vacuum` and `uv run pytest`. All gates
-  mirror CI (`.github/workflows/ci.yml`).
+- Ruff configuration lives in `pyproject.toml` (`[tool.ruff]`) with `select = ["ALL"]`.
+- Mypy configuration lives in `pyproject.toml` (`[tool.mypy]`). Run both with
+  `uv run ruff check .` and `uv run mypy`.
+- After every change run `uv run ruff format --check .`, `uv run ruff check .`,
+  `uv run mypy` and `uv run pytest`.
+  Both gates mirror CI. `scripts/lint` is a thin wrapper that only chains
+  these four commands — running it or running the commands directly is
+  equivalent; the wrapper exists so CI, docs and local habits share one
+  source of truth.
 - Tests live in `tests/`, mirroring the production layout. The 90 % coverage
-  gate (`[tool.pytest.ini_options]` in `pyproject.toml`) prevents untested code
-  from sneaking in. When a test exercises a state that is impossible under the
-  new types, update or remove it — never weaken the type to satisfy the test.
+  gate (`pyproject.toml`, `[tool.pytest.ini_options]`) prevents untested code
+  from sneaking in. When a test
+  exercises a state that is impossible under the new types, update or remove
+  it — never weaken the type to satisfy the test.
+- Tests use invented data only, and fake the edge instead of the integration:
+  `tests/vacuum_device.py` replaces the transport of the SDK and
+  `tests/xiaomi_cloud.py` the HTTP requests. Make them fail the way the real ones do.
