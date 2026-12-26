@@ -54,7 +54,9 @@ def stored() -> list[CloudSessionTokens]:
 
 @pytest.fixture
 def cloud(hass, server, stored) -> XiaomiCloud:
-    return XiaomiCloud(hass, "de", TOKENS, on_session_refreshed=stored.append)
+    return XiaomiCloud(
+        hass, "de", TOKENS, on_session_refreshed=lambda _old, new: stored.append(new)
+    )
 
 
 @pytest.fixture
@@ -474,6 +476,69 @@ async def test_a_renewal_waits_after_a_failure_and_then_works(cloud, server, fre
     assert server.sign_ins == 2
 
 
+async def test_a_renewal_that_works_starts_the_pauses_again(cloud, server, freezer):
+    server.failures["sign_in"] = 503
+    server.expire_service_token()
+    for _ in range(4):
+        with pytest.raises(XiaomiCloudConnectionError):
+            await cloud.async_list_devices()
+        freezer.tick(6 * 3600)
+    server.failures.clear()
+    assert await cloud.async_list_devices()
+
+    server.expire_service_token()
+    server.failures["sign_in"] = 503
+    with pytest.raises(XiaomiCloudConnectionError):
+        await cloud.async_list_devices()
+    server.failures.clear()
+    freezer.tick(301)
+    assert await cloud.async_list_devices()
+
+
+async def test_a_renewal_is_tried_every_six_hours_in_the_end(cloud, server, freezer):
+    server.expire_service_token()
+    server.failures["sign_in"] = 503
+    for pause in (5, 10, 20, 40, 80, 160, 320, 360, 360, 360):
+        sign_ins = server.sign_ins
+        for wait in (0, pause * 60 - 1):
+            freezer.tick(wait)
+            with pytest.raises(XiaomiCloudConnectionError):
+                await cloud.async_list_devices()
+            assert server.sign_ins == sign_ins + 1, pause
+        freezer.tick(2)
+
+
+async def test_no_request_waits_for_an_answer_for_long(cloud, device, server):
+    """A thread of the executor is held meanwhile."""
+    server.map_blob = b"blob"
+    await cloud.async_qr_start()
+    server.expire_service_token()
+    await cloud.async_list_devices()
+    await cloud.async_get_map_bytes("0/abc")
+    await cloud.async_call_action(2, 1)
+    await cloud.async_fault_text(7)
+    assert not {
+        *("qr_start", "qr_image", "sign_in", "service_token", "homes", "devices"),
+        *("map_url", "map_url_pro", "map_download", "action", "messages"),
+    } - set(server.requests)
+    assert server.timeouts == {10}
+
+
+async def test_a_closed_client_asks_nobody_to_sign_in(hass, cloud, server):
+    """Who closed it may have a newer session already."""
+    server.expire_service_token()
+    server.pass_token = "replaced"
+    gate = RequestGate(server, "sign_in")
+    call = hass.async_create_task(cloud.async_list_devices())
+    await gate.wait(hass)
+    closing = hass.async_create_task(cloud.async_close())
+    await asyncio.sleep(0)
+    gate.open()
+    with pytest.raises(XiaomiCloudConnectionError):
+        await call
+    await closing
+
+
 async def test_a_new_session_that_is_refused_is_not_renewed_in_a_loop(
     cloud, server, freezer
 ):
@@ -517,7 +582,12 @@ async def test_a_closed_client_does_not_sign_in(cloud, server):
 
 async def test_a_session_without_a_pass_token_is_not_renewed(hass, server, stored):
     server.expire_service_token()
-    cloud = XiaomiCloud(hass, "de", OLD_TOKENS, on_session_refreshed=stored.append)
+    cloud = XiaomiCloud(
+        hass,
+        "de",
+        OLD_TOKENS,
+        on_session_refreshed=lambda _old, new: stored.append(new),
+    )
     with pytest.raises(XiaomiCloudAuthError):
         await cloud.async_list_devices()
     assert server.sign_ins == 0

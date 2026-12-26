@@ -71,10 +71,6 @@ class XiaomiCloudConnector:
         """The session in use, or ``None`` before a sign-in."""
         return self._tokens
 
-    def adopt_tokens(self, tokens: CloudSessionTokens) -> None:
-        """Use a session that another client of the same account renewed."""
-        self._tokens = tokens
-
     def adopt_login(
         self, ssecurity: str, service_token: str, user_id: str, pass_token: str | None
     ) -> None:
