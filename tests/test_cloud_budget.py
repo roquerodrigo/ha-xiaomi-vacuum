@@ -157,7 +157,11 @@ async def test_the_cloud_is_asked_no_more_than_before(
 ):
     used = await usage(_arrange(situation, vacuum, cloud))
     limit = Counter(LIMITS[situation])
-    assert not used - limit, f"{situation}: {dict(used)}"
+    assert used["sign_in"] <= limit["sign_in"]
+    assert used.total() <= limit.total(), f"{situation}: {dict(used)}"
+    # The request that finds the session expired is made twice, whichever it is.
+    excess = used - limit
+    assert excess.total() <= limit["service_token"], f"{situation}: {dict(used)}"
 
 
 @pytest.mark.parametrize("situation", sorted(REAUTH))

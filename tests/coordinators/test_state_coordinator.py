@@ -1,6 +1,7 @@
+import asyncio
 from dataclasses import replace
 from datetime import timedelta
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.helpers import issue_registry as ir
@@ -11,6 +12,7 @@ from custom_components.xiaomi_vacuum.api import (
     XiaomiVacuumApiClientCommunicationError,
     XiaomiVacuumApiClientError,
 )
+from custom_components.xiaomi_vacuum.cloud import XiaomiCloudAuthError
 from custom_components.xiaomi_vacuum.const import DOMAIN
 from custom_components.xiaomi_vacuum.coordinators import XiaomiVacuumStateCoordinator
 from custom_components.xiaomi_vacuum.issues import async_create_cannot_connect_issue
@@ -40,8 +42,24 @@ def client():
 @pytest.fixture
 def coordinator(hass, entry, client):
     return XiaomiVacuumStateCoordinator(
-        hass, entry, client=client, spec=D109GL, device_info=INFO
+        hass, entry, client=client, spec=D109GL, device_info=INFO, is_identified=True
     )
+
+
+@pytest.fixture
+def cloud(coordinator):
+    """The account of the entry, which knows the text of one fault."""
+    texts = {}
+
+    async def ask(code):
+        await asyncio.sleep(0)
+        texts.update({210030: "Clean water tank low"})
+        return texts.get(code)
+
+    coordinator.cloud = MagicMock(
+        known_fault_text=texts.get, async_fault_text=AsyncMock(side_effect=ask)
+    )
+    return coordinator.cloud
 
 
 def _issue(hass):
@@ -148,3 +166,66 @@ async def test_a_model_without_the_last_fault_sensor_logs_no_fault(
     client.async_get_state.return_value = replace(HEALTHY, fault=9)
     await coordinator.async_refresh()
     assert "Vacuum raised fault" not in caplog.text
+
+
+async def test_the_text_of_a_fault_comes_after_its_code(
+    hass, coordinator, client, cloud, caplog
+):
+    await coordinator.async_refresh()
+    client.async_get_state.return_value = replace(HEALTHY, fault=210030)
+    listener = MagicMock()
+    unsubscribe = coordinator.async_add_listener(listener)
+    await coordinator.async_refresh()
+    assert coordinator.data.fault == 210030
+    assert coordinator.data.fault_text is None
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert coordinator.data.fault_text == "Clean water tank low"
+    assert listener.call_count == 2
+    # The log has the text, and tells the fault once.
+    assert caplog.text.count("Vacuum raised fault 210030: Clean water tank low") == 1
+
+    # From then on it is there with the code, and nothing is asked.
+    await coordinator.async_refresh()
+    assert coordinator.data.fault_text == "Clean water tank low"
+    assert listener.call_count == 2
+    cloud.async_fault_text.assert_awaited_once()
+    unsubscribe()
+
+
+async def test_the_text_of_a_fault_that_is_gone_is_not_shown(
+    hass, coordinator, client, cloud
+):
+    client.async_get_state.return_value = replace(HEALTHY, fault=210030)
+    await coordinator.async_refresh()
+    client.async_get_state.return_value = replace(HEALTHY, fault=210017)
+    await coordinator.async_refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert coordinator.data == replace(HEALTHY, fault=210017)
+
+
+async def test_a_healthy_vacuum_asks_the_account_nothing(hass, coordinator, cloud):
+    await coordinator.async_refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    cloud.async_fault_text.assert_not_awaited()
+
+
+async def test_a_lost_session_does_not_fail_the_poll(
+    hass, coordinator, client, cloud, entry
+):
+    cloud.async_fault_text.side_effect = XiaomiCloudAuthError("HTTP 426")
+    client.async_get_state.return_value = replace(HEALTHY, fault=210030)
+    with patch.object(MockConfigEntry, "async_start_reauth") as start_reauth:
+        await coordinator.async_refresh()
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert coordinator.last_update_success
+    start_reauth.assert_called_once_with(hass)
+
+
+async def test_an_identity_the_vacuum_does_not_tell_does_not_fail_the_poll(
+    coordinator, client
+):
+    coordinator._is_identified = False
+    client.async_get_info = AsyncMock(side_effect=XiaomiVacuumApiClientError("busy"))
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success
+    assert coordinator.device_info is INFO

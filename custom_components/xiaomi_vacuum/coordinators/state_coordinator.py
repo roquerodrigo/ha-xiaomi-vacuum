@@ -1,10 +1,12 @@
 """Coordinator that polls the state of the vacuum."""
 
+import asyncio
 from dataclasses import replace
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from homeassistant.core import callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -14,11 +16,12 @@ from ..api import (
 )
 from ..cloud import XiaomiCloudAuthError
 from ..const import DOMAIN, LOGGER
+from ..identity import async_store_device_info
 from ..issues import (
     async_create_cannot_connect_issue,
     async_delete_cannot_connect_issue,
 )
-from ..spec import CleaningJobSignal, EntityKey
+from ..spec import CleaningJobSignal, EntityKey, get_spec
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -40,14 +43,17 @@ UPDATE_INTERVAL = timedelta(seconds=30)
 CLEANING_UPDATE_INTERVAL = timedelta(seconds=10)
 # The vacuum takes 1 to 2 s to show what a command did.
 READ_AFTER_COMMAND_DELAY = timedelta(seconds=5)
+# A vacuum on the network answers its first poll in a second or two.
+_FIRST_POLL_PATIENCE_SECONDS = 5
 
 
 class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
     """
     Poll the properties of one vacuum.
 
-    ``device_info`` is the last identity the vacuum reported. ``cloud`` is the
-    account of the entry, if it has one, which knows the text of each fault.
+    ``device_info`` is the last identity the vacuum reported, checked by the first
+    poll that it answers unless ``is_identified``. ``cloud`` is the account of the
+    entry, if it has one, which knows the text of each fault.
     """
 
     config_entry: XiaomiVacuumConfigEntry
@@ -60,6 +66,7 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
         client: XiaomiVacuumApiClient,
         spec: ModelSpec,
         device_info: XiaomiVacuumDeviceInfo,
+        is_identified: bool,
         cloud: XiaomiCloud | None = None,
     ) -> None:
         """Initialize the coordinator at the pace of a parked vacuum."""
@@ -77,6 +84,10 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
         #: What the Mi Home app has saved, offered by the ``start_custom_cleaning``.
         self.custom_cleanings: tuple[CustomCleaning, ...] = ()
         self._client = client
+        self._is_identified = is_identified
+        #: A new fault that waits for its text to be logged.
+        self._unannounced_fault: int | None = None
+        self._fault_text_task: asyncio.Task[None] | None = None
         self._cancel_read: CALLBACK_TYPE | None = None
 
     @callback
@@ -104,9 +115,23 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
             self._cancel_read()
             self._cancel_read = None
 
+    async def async_start(self) -> None:
+        """
+        Make the first poll, waiting only for a vacuum that answers.
+
+        One that is off takes most of a minute to be given up. Its entities exist
+        meanwhile, unavailable, and the poll goes on without them.
+        """
+        poll = self.config_entry.async_create_background_task(
+            self.hass, self.async_refresh(), f"{DOMAIN}_first_poll"
+        )
+        await asyncio.wait({poll}, timeout=_FIRST_POLL_PATIENCE_SECONDS)
+
     async def _async_update_data(self) -> VacuumState:
         """Read the polled properties of the model."""
         try:
+            if not self._is_identified:
+                await self._async_identify()
             state = await self._client.async_get_state()
         except XiaomiVacuumApiClientCommunicationError as exception:
             # On the first failure: a powered-off robot is worth telling about.
@@ -115,38 +140,97 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
         except XiaomiVacuumApiClientError as exception:
             raise _failed(exception) from exception
         async_delete_cannot_connect_issue(self.hass, self.config_entry)
-        if text := await self._async_fault_text(state.fault):
-            state = replace(state, fault_text=text)
-        self._log_new_fault(state)
+        if self.cloud is not None and state.fault:
+            state = replace(state, fault_text=self.cloud.known_fault_text(state.fault))
+        if self._is_new_fault(state):
+            self._unannounced_fault = state.fault
         self._follow_cleaning_job(state)
         return state
 
-    async def _async_fault_text(self, code: int | None) -> str | None:
-        """Return the localized text for a non-zero fault code, if available."""
-        if self.cloud is None or not code:
-            return None
-        try:
-            return await self.cloud.async_fault_text(code)
-        except XiaomiCloudAuthError:
-            # The stored session expired mid-run: prompt reauth (HA dedupes
-            # concurrent flows) but keep the local state update healthy.
-            self.config_entry.async_start_reauth(self.hass)
-            return None
+    async def _async_identify(self) -> None:
+        """
+        Check who the vacuum is, since the entities come from its last identity.
 
-    def _log_new_fault(self, state: VacuumState) -> None:
-        """Log a fault that became active since the previous poll."""
-        if EntityKey.LAST_FAULT_SENSOR not in self.spec.entities:
+        The firmware is updated in the device registry. Another model has other
+        entities, so the entry loads again.
+        """
+        try:
+            device_info = await self._client.async_get_info()
+        except XiaomiVacuumApiClientCommunicationError:
+            raise
+        except XiaomiVacuumApiClientError as exception:
+            LOGGER.debug("The vacuum did not tell its identity: %s", exception)
             return
+        self._is_identified = True
+        async_store_device_info(self.hass, self.config_entry, device_info)
+        if get_spec(device_info.model) is not self.spec:
+            LOGGER.info("The vacuum is now a %s; loading it again", device_info.model)
+            self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
+            msg = f"The vacuum is now a {device_info.model}"
+            raise XiaomiVacuumApiClientError(msg)
+        self.device_info = device_info
+        registry = dr.async_get(self.hass)
+        for device in dr.async_entries_for_config_entry(
+            registry, self.config_entry.entry_id
+        ):
+            registry.async_update_device(
+                device.id,
+                sw_version=device_info.firmware_version,
+                hw_version=device_info.hardware_version,
+            )
+
+    @callback
+    def _async_refresh_finished(self) -> None:
+        """Look for the text of a fault without holding the state back."""
+        super()._async_refresh_finished()
+        state: VacuumState | None = self.data
+        if not self.last_update_success or state is None:
+            return
+        if self.cloud is None or not state.fault or state.fault_text:
+            self._announce_fault()
+        elif self._fault_text_task is None or self._fault_text_task.done():
+            self._fault_text_task = self.config_entry.async_create_background_task(
+                self.hass,
+                self._async_look_up_fault_text(self.cloud, state.fault),
+                f"{DOMAIN}_fault_text",
+            )
+
+    async def _async_look_up_fault_text(self, cloud: XiaomiCloud, code: int) -> None:
+        """Ask the account for the text of a fault and show it when it comes."""
+        try:
+            text = await cloud.async_fault_text(code)
+        except XiaomiCloudAuthError:
+            # Home Assistant opens a single form, however often it is asked to.
+            self.config_entry.async_start_reauth(self.hass)
+            text = None
+        if text and self.data.fault == code:
+            # Not async_set_updated_data, which would postpone the next poll.
+            self.data = replace(self.data, fault_text=text)
+            self.async_update_listeners()
+        self._announce_fault()
+
+    def _is_new_fault(self, state: VacuumState) -> bool:
+        """Tell a fault that became active since the previous poll."""
         previous: VacuumState | None = self.data
-        if previous is None or previous.fault is None:
+        return bool(
+            EntityKey.LAST_FAULT_SENSOR in self.spec.entities
+            and state.fault
+            and previous is not None
+            and previous.fault is not None
+            and state.fault != previous.fault
+        )
+
+    def _announce_fault(self) -> None:
+        """Log a new fault, once its text had the chance to arrive."""
+        if self._unannounced_fault is None:
             return
-        if not state.fault or state.fault == previous.fault:
-            return
+        text = self.cloud and self.cloud.known_fault_text(self._unannounced_fault)
         LOGGER.warning(
             "Vacuum raised fault %s: %s",
-            state.fault,
-            state.fault_text or "no text from the Xiaomi cloud",
+            self._unannounced_fault,
+            text or "no text from the Xiaomi cloud",
         )
+        self._unannounced_fault = None
 
     def _follow_cleaning_job(self, state: VacuumState) -> None:
         """Poll faster while a cleaning job runs; keep the cadence if unsure."""

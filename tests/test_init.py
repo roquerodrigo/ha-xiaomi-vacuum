@@ -1,18 +1,26 @@
 """Setup, unload and removal of an entry."""
 
+import asyncio
 import errno
+import threading
+from dataclasses import replace
+from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
+from pytest_homeassistant.common import async_capture_events, async_fire_time_changed
 from xiaomi_vacuum_sdk import MiotConnectionError, MiotDeviceError
+from xiaomi_vacuum_sdk.miot.transport import MiotTransport
 
 from custom_components.xiaomi_vacuum.const import DOMAIN
+from custom_components.xiaomi_vacuum.coordinators import state_coordinator
 
 from .conftest import b64_name, build_dreame_map
 from .installation import ENTRY_ID, installed_entry
 from .vacuum_device import FakeVacuum, connected
-from .xiaomi_cloud import FakeXiaomiCloud, online
+from .xiaomi_cloud import FakeXiaomiCloud, fault_message, online
 
 OFFLINE = MiotConnectionError("no response")
 #: What the library lets through before the network is up.
@@ -230,3 +238,151 @@ async def test_removing_an_entry_withdraws_the_issue_of_its_account(
     entry = await start(installed_entry(vacuum))
     await hass.config_entries.async_remove(entry.entry_id)
     assert _issue(hass, "vacuum_not_in_account") is None
+
+
+async def test_a_vacuum_that_is_off_does_not_hold_the_start(hass, vacuum, cloud):
+    """The library gives up after most of a minute."""
+    gave_up = asyncio.Event()
+
+    async def wait_for_an_answer(_self, _method, _params):
+        await gave_up.wait()
+        raise OFFLINE
+
+    entry = installed_entry(vacuum)
+    entry.add_to_hass(hass)
+    with (
+        patch.object(state_coordinator, "_FIRST_POLL_PATIENCE_SECONDS", 0.05),
+        connected(vacuum),
+        patch.object(MiotTransport, "request", wait_for_an_answer),
+        online(cloud),
+    ):
+        async with asyncio.timeout(5):
+            assert await hass.config_entries.async_setup(entry.entry_id)
+        assert hass.states.get("vacuum.x20_plus").state == "unavailable"
+        assert _issue(hass, "cannot_connect") is None
+        gave_up.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert hass.states.get("vacuum.x20_plus").state == "unavailable"
+        assert _issue(hass, "cannot_connect")
+        await hass.config_entries.async_unload(entry.entry_id)
+
+
+def test_the_first_poll_is_given_up_before_home_assistant_complains():
+    """It warns about a setup that takes more than ten seconds."""
+    assert state_coordinator._FIRST_POLL_PATIENCE_SECONDS == 5
+
+
+async def test_a_vacuum_that_answers_is_never_unavailable_at_the_start(
+    hass, start, vacuum
+):
+    changes = async_capture_events(hass, "state_changed")
+    await start(installed_entry(vacuum))
+    states = [
+        change.data["new_state"].state
+        for change in changes
+        if change.data["entity_id"] == "vacuum.x20_plus"
+    ]
+    assert states[0] == "docked"
+    assert "unavailable" not in states
+
+
+class _SilentCloud(FakeXiaomiCloud):
+    """A cloud that keeps every request waiting, as a bad connection does."""
+
+    def __init__(self, *vacuums) -> None:
+        super().__init__(*vacuums)
+        self.is_over = threading.Event()
+
+    def answer(self, url, **kwargs):
+        self.is_over.wait(20)
+        return super().answer(url, **kwargs)
+
+
+@pytest.mark.parametrize("without", [(), ("cloud_device",)])
+async def test_the_vacuum_does_not_wait_for_the_cloud(hass, vacuum, without):
+    cloud = _SilentCloud(vacuum)
+    cloud.messages = [fault_message(68, "Mop pads need to be rinsed")]
+    entry = installed_entry(vacuum, without=without)
+    entry.add_to_hass(hass)
+    with connected(vacuum), online(cloud):
+        try:
+            async with asyncio.timeout(5):
+                assert await hass.config_entries.async_setup(entry.entry_id)
+                assert hass.states.get("vacuum.x20_plus").state == "docked"
+                assert hass.states.get("sensor.x20_plus_error").state == "Error 68"
+                vacuum.state["battery_level"] = 42
+                await entry.runtime_data.coordinator.async_refresh()
+                assert hass.states.get("sensor.x20_plus_battery").state == "42"
+        finally:
+            cloud.is_over.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        if not without:
+            assert (
+                hass.states.get("sensor.x20_plus_error").state
+                == "Mop pads need to be rinsed"
+            )
+        await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_the_text_of_a_fault_does_not_postpone_the_polls(
+    hass, start, vacuum, cloud
+):
+    cloud.messages = [fault_message(68, "Mop pads need to be rinsed")]
+    entry = await start(installed_entry(vacuum))
+    coordinator = entry.runtime_data.coordinator
+    with patch.object(coordinator, "_schedule_refresh") as schedule:
+        coordinator.data = replace(coordinator.data, fault_text=None)
+        await coordinator._async_look_up_fault_text(coordinator.cloud, 68)
+    schedule.assert_not_called()
+    assert coordinator.data.fault_text == "Mop pads need to be rinsed"
+
+
+async def test_a_vacuum_never_found_is_looked_up_until_the_cloud_answers(
+    hass, start, vacuum, cloud, freezer
+):
+    cloud.failures["homes"] = 500
+    entry = await start(installed_entry(vacuum, without=("cloud_device",)))
+    assert entry.state is ConfigEntryState.LOADED
+    assert hass.states.get("image.x20_plus_map").state == "unavailable"
+    cloud.failures.clear()
+    freezer.tick(61)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert entry.data["cloud_device"]["device_id"] == vacuum.device_id
+    assert hass.states.get("image.x20_plus_map").state != "unavailable"
+
+
+async def test_nothing_is_looked_up_after_the_unload(
+    hass, start, vacuum, cloud, freezer
+):
+    cloud.failures["homes"] = 500
+    entry = await start(installed_entry(vacuum, without=("cloud_device",)))
+    await hass.config_entries.async_unload(entry.entry_id)
+    cloud.requests.clear()
+    freezer.tick(61)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert not cloud.requests
+
+
+async def test_a_new_firmware_reaches_the_device(hass, start, vacuum):
+    entry = installed_entry(vacuum)
+    vacuum.firmware = "2.0.0"
+    entry = await start(entry)
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, ENTRY_ID), ENTRY_ID
+    )
+    assert device.sw_version == "2.0.0"
+    assert entry.data["device_info"]["firmware_version"] == "2.0.0"
+
+
+async def test_a_vacuum_of_another_model_loads_with_its_own_entities(
+    hass, start, vacuum
+):
+    """What was stored came from the default of a release that did not know it."""
+    stored = {**installed_entry(vacuum).data["device_info"]}
+    stored["model"] = "xiaomi.vacuum.b108gl"
+    entry = await start(installed_entry(vacuum, device_info=stored))
+    assert entry.state is ConfigEntryState.LOADED
+    assert entry.runtime_data.coordinator.spec.model == vacuum.model
+    assert hass.states.get("vacuum.x20_plus").state == "docked"
