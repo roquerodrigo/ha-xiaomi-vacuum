@@ -28,6 +28,7 @@ def other_vacuum() -> FakeVacuum:
 @pytest.fixture
 def cloud(vacuum, other_vacuum) -> FakeXiaomiCloud:
     cloud = FakeXiaomiCloud(vacuum)
+    cloud.tokens[other_vacuum.device_id] = "cd" * 16
     with connected(vacuum, other_vacuum), online(cloud):
         yield cloud
 
@@ -253,3 +254,111 @@ async def test_reconfigure_does_not_take_another_vacuum(
     result = await _answer(hass, result, {"cloud_country": "de"})
     assert result["reason"] == "unique_id_mismatch"
     assert dict(loaded_entry.data) == before
+
+
+async def test_reauth_with_an_account_without_the_vacuum_is_told(
+    hass, loaded_entry, cloud, other_vacuum
+):
+    before = dict(loaded_entry.data)
+    vacuums, cloud.vacuums = cloud.vacuums, [other_vacuum]
+    cloud.user_id = "1000000002"
+    result = await loaded_entry.start_reauth_flow(hass)
+    result = await _answer(hass, result)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "reauth_confirm"
+    assert result["errors"] == {"base": "wrong_account"}
+    assert dict(loaded_entry.data) == before
+
+    cloud.vacuums = vacuums
+    cloud.user_id = USER_ID
+    result = await _answer(hass, result)
+    assert result["reason"] == "reauth_successful"
+    assert cloud.requests["qr_start"] == 2
+
+
+async def test_reauth_with_another_account_that_has_the_vacuum(
+    hass, loaded_entry, cloud
+):
+    """Such as the one of the person it is shared with."""
+    cloud.user_id = "1000000002"
+    result = await loaded_entry.start_reauth_flow(hass)
+    result = await _answer(hass, result)
+    assert result["reason"] == "reauth_successful"
+    assert loaded_entry.data["cloud_user_id"] == "1000000002"
+
+
+async def test_reauth_with_another_account_that_cannot_be_read(
+    hass, loaded_entry, cloud
+):
+    before = dict(loaded_entry.data)
+    cloud.user_id = "1000000002"
+    cloud.failures["homes"] = 500
+    result = await loaded_entry.start_reauth_flow(hass)
+    result = await _answer(hass, result)
+    assert result["reason"] == "cloud_list_failed"
+    assert dict(loaded_entry.data) == before
+
+
+async def test_reconfigure_signs_in_with_another_account(hass, loaded_entry, cloud):
+    cloud.user_id = "1000000002"
+    result = await loaded_entry.start_reconfigure_flow(hass)
+    result = await _answer(hass, result, {"cloud_country": "de", "sign_in": True})
+    assert result["reason"] == "reconfigure_successful"
+    assert loaded_entry.data["cloud_user_id"] == "1000000002"
+    assert cloud.requests["qr_start"] == 1
+
+
+async def test_reconfigure_an_entry_that_never_had_an_account(hass, vacuum, cloud):
+    entry = installed_entry(
+        vacuum,
+        without=("cloud_country", "cloud_ssecurity", "cloud_device", "cloud_user_id"),
+    )
+    entry.add_to_hass(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    result = await _answer(hass, result, {"cloud_country": "de"})
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data["cloud_ssecurity"] == cloud.ssecurity
+
+
+async def test_reconfigure_finds_the_vacuum_among_several(
+    hass, loaded_entry, cloud, vacuum, other_vacuum
+):
+    cloud.vacuums.insert(0, other_vacuum)
+    # Paired again, a vacuum keeps its address and gets another token.
+    cloud.tokens[vacuum.device_id] = "ab" * 16
+    result = await loaded_entry.start_reconfigure_flow(hass)
+    result = await _answer(hass, result, {"cloud_country": "de"})
+    assert result["reason"] == "reconfigure_successful"
+    assert loaded_entry.data["token"] == "ab" * 16
+
+
+async def test_reconfigure_a_vacuum_the_account_lists_without_its_mac(
+    hass, loaded_entry, cloud, vacuum
+):
+    mac, vacuum.mac = vacuum.mac, None
+    answer = vacuum.answer
+
+    def with_its_mac(transport, method, params):
+        reply = answer(transport, method, params)
+        return {**reply, "mac": mac} if method == "miIO.info" else reply
+
+    vacuum.answer = with_its_mac
+    result = await loaded_entry.start_reconfigure_flow(hass)
+    result = await _answer(hass, result, {"cloud_country": "de"})
+    assert result["reason"] == "reconfigure_successful"
+
+
+async def test_the_session_a_flow_renewed_outlives_the_flow(
+    hass, loaded_entry, cloud, vacuum
+):
+    """The renewal spends the login of the entry, whatever the flow does next."""
+    cloud.expire_service_token()
+    vacuum.host = None
+    result = await loaded_entry.start_reconfigure_flow(hass)
+    result = await _answer(hass, result, {"cloud_country": "de"})
+    assert result["reason"] == "no_local_ip"
+    assert cloud.sign_ins == 1
+    assert loaded_entry.data["cloud_pass_token"] == cloud.pass_token
+
+    await loaded_entry.runtime_data.coordinator.cloud.async_list_devices()
+    assert cloud.sign_ins == 1

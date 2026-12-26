@@ -24,13 +24,15 @@
                 "description": "The Xiaomi cloud session expired, so the cleaning map stopped updating. Submit to show a new QR code and sign in again — the vacuum and its other entities keep working in the meantime."
             },
             "reconfigure": {
-                "title": "Change the Xiaomi cloud region",
-                "description": "Pick the region your Xiaomi account is registered in. The current cloud session is reused, so no new QR scan is needed. If the region is wrong the vacuum won't be found.",
+                "title": "Find the vacuum again",
+                "description": "Looks for the vacuum in the Xiaomi account again and stores its current address, name and region. The current cloud session is reused, so no new QR scan is needed. If the region is wrong the vacuum won't be found.",
                 "data": {
-                    "cloud_country": "Region"
+                    "cloud_country": "Region",
+                    "sign_in": "Sign in again"
                 },
                 "data_description": {
-                    "cloud_country": "The Mi Home cloud server that hosts your account."
+                    "cloud_country": "The Mi Home cloud server that hosts your account.",
+                    "sign_in": "Shows a new QR code, to use another Xiaomi account."
                 }
             },
             "discover": {
@@ -38,6 +40,9 @@
                 "description": "More than one vacuum was found in your account. Choose the one to add.",
                 "data": {
                     "device": "Vacuum"
+                },
+                "data_description": {
+                    "device": "The name in the Mi Home app, the model and the address on your network."
                 }
             }
         },
@@ -46,7 +51,8 @@
         },
         "error": {
             "qr_not_scanned": "QR was not scanned in time. A new code is shown — try again.",
-            "qr_not_started": "Xiaomi did not give a QR code. Check the internet connection and try again."
+            "qr_not_started": "Xiaomi did not give a QR code. Check the internet connection and try again.",
+            "wrong_account": "The Xiaomi account that signed in does not have this vacuum. Sign in with the account it is paired to in the Mi Home app."
         },
         "abort": {
             "already_configured": "This vacuum is already configured.",
@@ -58,8 +64,8 @@
             "local_probe_failed": "Local probe failed unexpectedly. See logs.",
             "reauth_successful": "Xiaomi cloud session refreshed. The cleaning map will start updating again.",
             "reauth_failed": "Could not refresh the Xiaomi cloud session. Try again.",
-            "reconfigure_successful": "Region updated. The vacuum now uses the selected Xiaomi cloud server.",
-            "unique_id_mismatch": "The vacuum found in that region is a different device than this entry. Region unchanged."
+            "reconfigure_successful": "The vacuum was found and its address, name and region were updated.",
+            "unique_id_mismatch": "The vacuum found is a different device than the one of this entry. Nothing was changed."
         }
     },
     "selector": {
@@ -83,6 +89,10 @@
         "unsupported_model": {
             "title": "{name} is an unsupported model",
             "description": "The vacuum reports model `{model}`, which this integration does not yet know about. It fell back to a best-effort spec so basic local control keeps working, but some entities (status, fault, capabilities) may be wrong or missing. To ask for support, open a [model support request]({request_url}) — the model is already filled in."
+        },
+        "vacuum_not_in_account": {
+            "title": "{name} is not in the Xiaomi account",
+            "description": "The Xiaomi account of this entry no longer lists the vacuum in the region it was set up with. Local control keeps working, but the map and the text of the faults cannot be read.\n\nIt happens when the vacuum was removed from the account, when it stopped being shared with it, or when it was paired in another region.\n\nPair the vacuum to the account again, or open the integration, select the vacuum and choose Reconfigure to pick another region or sign in with another account."
         }
     },
     "entity": {

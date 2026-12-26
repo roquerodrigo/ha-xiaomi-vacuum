@@ -1,15 +1,21 @@
-"""The vacuum of the account, stored so that a start does not wait for the cloud."""
+"""The vacuum in the account, stored so that a start does not wait for the cloud."""
 
 from typing import TYPE_CHECKING, cast
 
 from homeassistant.core import callback
 
-from ..const import CONF_CLOUD_DEVICE
+from ..cloud import XiaomiCloudAuthError, XiaomiCloudDeviceNotFoundError
+from ..const import CONF_CLOUD_DEVICE, CONF_TOKEN, LOGGER
+from ..issues import (
+    async_create_vacuum_not_in_account_issue,
+    async_delete_vacuum_not_in_account_issue,
+)
 from ..models import StoredCloudDevice, XiaomiCloudDevice
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
+    from ..cloud import XiaomiCloud
     from ..models import XiaomiVacuumConfigData, XiaomiVacuumConfigEntry
 
 
@@ -39,6 +45,29 @@ def stored_cloud_device(config: XiaomiVacuumConfigData) -> XiaomiCloudDevice | N
         local_ip=stored.get("local_ip"),
         mac=stored.get("mac"),
     )
+
+
+async def async_find_cloud_device(
+    hass: HomeAssistant, entry: XiaomiVacuumConfigEntry, cloud: XiaomiCloud
+) -> None:
+    """
+    Look the vacuum up in the account and store it, telling what somebody must fix.
+
+    An account that does not list it is an issue: another sign-in would not change
+    that. A cloud that cannot be reached raises ``XiaomiCloudConnectionError``.
+    """
+    try:
+        device = await cloud.async_resolve_device(entry.data[CONF_TOKEN])
+    except XiaomiCloudAuthError as exception:
+        LOGGER.warning("The Xiaomi session was lost; starting reauth: %s", exception)
+        entry.async_start_reauth(hass)
+        return
+    except XiaomiCloudDeviceNotFoundError as exception:
+        LOGGER.warning("There will be no map: %s", exception)
+        async_create_vacuum_not_in_account_issue(hass, entry)
+        return
+    async_delete_vacuum_not_in_account_issue(hass, entry)
+    async_store_cloud_device(hass, entry, device)
 
 
 @callback

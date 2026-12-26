@@ -24,13 +24,15 @@
                 "description": "La sesión en la nube de Xiaomi ha caducado, así que el mapa de limpieza ha dejado de actualizarse. Envía el formulario para mostrar un nuevo código QR y volver a iniciar sesión. Mientras tanto, el robot aspirador y el resto de sus entidades siguen funcionando."
             },
             "reconfigure": {
-                "title": "Cambiar la región de la nube de Xiaomi",
-                "description": "Elige la región en la que está registrada tu cuenta de Xiaomi. Se reutiliza la sesión actual en la nube, así que no hace falta volver a escanear un QR. Si la región es incorrecta, no se encontrará el robot aspirador.",
+                "title": "Volver a buscar el robot aspirador",
+                "description": "Vuelve a buscar el robot aspirador en la cuenta de Xiaomi y guarda su dirección, nombre y región actuales. Se reutiliza la sesión actual en la nube, así que no hace falta volver a escanear un QR. Si la región es incorrecta, no se encontrará el robot aspirador.",
                 "data": {
-                    "cloud_country": "Región"
+                    "cloud_country": "Región",
+                    "sign_in": "Volver a iniciar sesión"
                 },
                 "data_description": {
-                    "cloud_country": "El servidor en la nube de Mi Home que aloja tu cuenta."
+                    "cloud_country": "El servidor en la nube de Mi Home que aloja tu cuenta.",
+                    "sign_in": "Muestra un nuevo código QR para usar otra cuenta de Xiaomi."
                 }
             },
             "discover": {
@@ -38,6 +40,9 @@
                 "description": "Se ha encontrado más de un robot aspirador en tu cuenta. Elige el que quieres añadir.",
                 "data": {
                     "device": "Robot aspirador"
+                },
+                "data_description": {
+                    "device": "El nombre en la app Mi Home, el modelo y la dirección en tu red."
                 }
             }
         },
@@ -46,7 +51,8 @@
         },
         "error": {
             "qr_not_scanned": "No se escaneó el QR a tiempo. Se muestra un código nuevo: inténtalo de nuevo.",
-            "qr_not_started": "Xiaomi no ha proporcionado ningún código QR. Comprueba la conexión a internet y vuelve a intentarlo."
+            "qr_not_started": "Xiaomi no ha proporcionado ningún código QR. Comprueba la conexión a internet y vuelve a intentarlo.",
+            "wrong_account": "La cuenta de Xiaomi con la que se ha iniciado sesión no tiene este robot aspirador. Inicia sesión con la cuenta a la que está vinculado en la app Mi Home."
         },
         "abort": {
             "already_configured": "Este robot aspirador ya está configurado.",
@@ -58,8 +64,8 @@
             "local_probe_failed": "La comprobación local ha fallado de forma inesperada. Consulta los registros.",
             "reauth_successful": "Se ha renovado la sesión en la nube de Xiaomi. El mapa de limpieza volverá a actualizarse.",
             "reauth_failed": "No se ha podido renovar la sesión en la nube de Xiaomi. Inténtalo de nuevo.",
-            "reconfigure_successful": "Región actualizada. El robot aspirador usa ahora el servidor de la nube de Xiaomi seleccionado.",
-            "unique_id_mismatch": "El robot aspirador encontrado en esa región es un dispositivo distinto al de esta entrada. No se ha cambiado la región."
+            "reconfigure_successful": "Se ha encontrado el robot aspirador y se han actualizado su dirección, nombre y región.",
+            "unique_id_mismatch": "El robot aspirador encontrado es un dispositivo distinto al de esta entrada. No se ha cambiado nada."
         }
     },
     "selector": {
@@ -83,6 +89,10 @@
         "unsupported_model": {
             "title": "{name} es un modelo no compatible",
             "description": "El robot aspirador indica el modelo `{model}`, que esta integración aún no conoce. Se ha usado una especificación aproximada para que el control local básico siga funcionando, pero algunas entidades (estado, fallo, funciones) pueden ser incorrectas o faltar. Para pedir que se añada, abre una [solicitud de compatibilidad de modelo]({request_url}); el modelo ya viene rellenado."
+        },
+        "vacuum_not_in_account": {
+            "title": "{name} no está en la cuenta de Xiaomi",
+            "description": "La cuenta de Xiaomi de esta entrada ya no incluye el robot aspirador en la región con la que se configuró. El control local sigue funcionando, pero no se pueden leer el mapa ni el texto de los errores.\n\nOcurre cuando el robot aspirador se ha eliminado de la cuenta, ha dejado de compartirse con ella o se ha vinculado en otra región.\n\nVuelve a vincular el robot aspirador a la cuenta, o abre la integración, selecciona el robot aspirador y elige Reconfigurar para cambiar de región o iniciar sesión con otra cuenta."
         }
     },
     "entity": {

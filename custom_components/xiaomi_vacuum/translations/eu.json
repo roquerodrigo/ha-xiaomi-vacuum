@@ -24,13 +24,15 @@
                 "description": "Xiaomi hodeiko saioa iraungi da, eta garbiketa-mapa eguneratzeari utzi dio. Bidali QR kode berri bat erakusteko eta saioa berriro hasteko — bitartean, xurgagailuak eta haren gainerako entitateek funtzionatzen jarraitzen dute."
             },
             "reconfigure": {
-                "title": "Aldatu Xiaomi hodeiko eskualdea",
-                "description": "Aukeratu zure Xiaomi kontua erregistratuta dagoen eskualdea. Uneko hodeiko saioa berrerabiltzen da; beraz, ez da QR kodea berriro eskaneatu behar. Eskualdea okerra bada, ez da xurgagailua aurkituko.",
+                "title": "Bilatu xurgagailua berriro",
+                "description": "Xurgagailua berriro bilatzen du Xiaomi kontuan, eta uneko helbidea, izena eta eskualdea gordetzen ditu. Uneko hodeiko saioa berrerabiltzen da; beraz, ez da QR kodea berriro eskaneatu behar. Eskualdea okerra bada, ez da xurgagailua aurkituko.",
                 "data": {
-                    "cloud_country": "Eskualdea"
+                    "cloud_country": "Eskualdea",
+                    "sign_in": "Hasi saioa berriro"
                 },
                 "data_description": {
-                    "cloud_country": "Zure kontua ostatatzen duen Mi Home hodeiko zerbitzaria."
+                    "cloud_country": "Zure kontua ostatatzen duen Mi Home hodeiko zerbitzaria.",
+                    "sign_in": "QR kode berri bat erakusten du, beste Xiaomi kontu bat erabiltzeko."
                 }
             },
             "discover": {
@@ -38,6 +40,9 @@
                 "description": "Xurgagailu bat baino gehiago aurkitu dira zure kontuan. Aukeratu gehitu nahi duzuna.",
                 "data": {
                     "device": "Xurgagailua"
+                },
+                "data_description": {
+                    "device": "Mi Home aplikazioko izena, modeloa eta zure sareko helbidea."
                 }
             }
         },
@@ -46,7 +51,8 @@
         },
         "error": {
             "qr_not_scanned": "QR kodea ez da garaiz eskaneatu. Kode berri bat erakusten da — saiatu berriro.",
-            "qr_not_started": "Xiaomik ez du QR koderik eman. Egiaztatu Interneteko konexioa eta saiatu berriro."
+            "qr_not_started": "Xiaomik ez du QR koderik eman. Egiaztatu Interneteko konexioa eta saiatu berriro.",
+            "wrong_account": "Saioa hasteko erabilitako Xiaomi kontuak ez du xurgagailu hau. Hasi saioa Mi Home aplikazioan parekatuta dagoen kontuarekin."
         },
         "abort": {
             "already_configured": "Xurgagailu hau konfiguratuta dago jada.",
@@ -58,8 +64,8 @@
             "local_probe_failed": "Tokiko egiaztapenak ustekabean huts egin du. Begiratu erregistroak.",
             "reauth_successful": "Xiaomi hodeiko saioa berritu da. Garbiketa-mapa berriro eguneratzen hasiko da.",
             "reauth_failed": "Ezin izan da Xiaomi hodeiko saioa berritu. Saiatu berriro.",
-            "reconfigure_successful": "Eskualdea eguneratu da. Xurgagailuak hautatutako Xiaomi hodeiko zerbitzaria erabiltzen du orain.",
-            "unique_id_mismatch": "Eskualde horretan aurkitutako xurgagailua ez da sarrera honetako gailu bera. Eskualdea ez da aldatu."
+            "reconfigure_successful": "Xurgagailua aurkitu da, eta haren helbidea, izena eta eskualdea eguneratu dira.",
+            "unique_id_mismatch": "Aurkitutako xurgagailua ez da sarrera honetako gailu bera. Ez da ezer aldatu."
         }
     },
     "selector": {
@@ -83,6 +89,10 @@
         "unsupported_model": {
             "title": "{name} ez da modelo bateragarria",
             "description": "Xurgagailuak `{model}` modeloa jakinarazten du, eta integrazio honek ez du oraindik ezagutzen. Ahal den neurriko zehaztapen batera jo du, oinarrizko tokiko kontrolak funtzionatzen jarrai dezan, baina entitate batzuk (egoera, akatsa, gaitasunak) okerrak izan daitezke edo falta daitezke. Euskarria eskatzeko, ireki [modeloa onartzeko eskaera]({request_url}) bat — modeloa beteta dago jada."
+        },
+        "vacuum_not_in_account": {
+            "title": "{name} ez dago Xiaomi kontuan",
+            "description": "Sarrera honetako Xiaomi kontuak ez du jada xurgagailua agertzen konfiguratu zen eskualdean. Tokiko kontrolak funtzionatzen jarraitzen du, baina ezin dira mapa eta akatsen testua irakurri.\n\nXurgagailua kontutik kendu denean, kontuarekin partekatzeari utzi zaionean edo beste eskualde batean parekatu denean gertatzen da.\n\nParekatu berriro xurgagailua kontuarekin, edo ireki integrazioa, hautatu xurgagailua eta aukeratu Birkonfiguratu, beste eskualde bat aukeratzeko edo beste kontu batekin saioa hasteko."
         }
     },
     "entity": {

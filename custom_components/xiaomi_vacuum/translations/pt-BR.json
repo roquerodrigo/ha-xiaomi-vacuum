@@ -24,13 +24,15 @@
                 "description": "A sessão do Xiaomi cloud expirou, então o mapa de limpeza parou de atualizar. Clique em Enviar para exibir um novo QR e entrar de novo — o aspirador e as outras entidades continuam funcionando enquanto isso."
             },
             "reconfigure": {
-                "title": "Alterar a região do Xiaomi cloud",
-                "description": "Escolha a região em que sua conta Xiaomi está registrada. A sessão atual é reaproveitada, então não é preciso escanear um novo QR. Se a região estiver errada, o aspirador não será encontrado.",
+                "title": "Encontrar o aspirador de novo",
+                "description": "Procura o aspirador de novo na conta Xiaomi e guarda o endereço, o nome e a região atuais. A sessão atual é reaproveitada, então não é preciso escanear um novo QR. Se a região estiver errada, o aspirador não será encontrado.",
                 "data": {
-                    "cloud_country": "Região"
+                    "cloud_country": "Região",
+                    "sign_in": "Entrar de novo"
                 },
                 "data_description": {
-                    "cloud_country": "O servidor de nuvem do Mi Home que hospeda sua conta."
+                    "cloud_country": "O servidor de nuvem do Mi Home que hospeda sua conta.",
+                    "sign_in": "Mostra um novo QR code, para usar outra conta Xiaomi."
                 }
             },
             "discover": {
@@ -38,6 +40,9 @@
                 "description": "Mais de um aspirador foi encontrado na sua conta. Escolha qual adicionar.",
                 "data": {
                     "device": "Aspirador"
+                },
+                "data_description": {
+                    "device": "O nome no app Mi Home, o modelo e o endereço na sua rede."
                 }
             }
         },
@@ -46,7 +51,8 @@
         },
         "error": {
             "qr_not_scanned": "QR não foi escaneado a tempo. Um novo código foi gerado — tente de novo.",
-            "qr_not_started": "A Xiaomi não forneceu um QR code. Verifique a conexão com a internet e tente novamente."
+            "qr_not_started": "A Xiaomi não forneceu um QR code. Verifique a conexão com a internet e tente novamente.",
+            "wrong_account": "A conta Xiaomi usada no login não tem este aspirador. Entre com a conta em que ele está pareado no app Mi Home."
         },
         "abort": {
             "already_configured": "Este aspirador já está configurado.",
@@ -58,8 +64,8 @@
             "local_probe_failed": "Falha inesperada na sondagem local. Veja os logs.",
             "reauth_successful": "Sessão do Xiaomi cloud renovada. O mapa de limpeza volta a atualizar.",
             "reauth_failed": "Não foi possível renovar a sessão do Xiaomi cloud. Tente de novo.",
-            "reconfigure_successful": "Região atualizada. O aspirador agora usa o servidor Xiaomi cloud selecionado.",
-            "unique_id_mismatch": "O aspirador encontrado nessa região é um dispositivo diferente desta entrada. A região não foi alterada."
+            "reconfigure_successful": "O aspirador foi encontrado, e o endereço, o nome e a região foram atualizados.",
+            "unique_id_mismatch": "O aspirador encontrado é um dispositivo diferente do desta entrada. Nada foi alterado."
         }
     },
     "selector": {
@@ -83,6 +89,10 @@
         "unsupported_model": {
             "title": "{name} é um modelo não suportado",
             "description": "O aspirador reporta o modelo `{model}`, que esta integração ainda não conhece. Ela usou uma spec provisória para manter o controle local básico funcionando, mas algumas entidades (status, falhas, capacidades) podem estar erradas ou ausentes. Para pedir suporte, abra uma [solicitação de suporte ao modelo]({request_url}) — o modelo já vem preenchido."
+        },
+        "vacuum_not_in_account": {
+            "title": "{name} não está na conta Xiaomi",
+            "description": "A conta Xiaomi desta entrada não lista mais o aspirador na região em que ele foi configurado. O controle local continua funcionando, mas o mapa e o texto das falhas não podem ser lidos.\n\nIsso acontece quando o aspirador foi removido da conta, deixou de ser compartilhado com ela ou foi pareado em outra região.\n\nPareie o aspirador com a conta de novo, ou abra a integração, selecione o aspirador e escolha Reconfigurar para trocar a região ou entrar com outra conta."
         }
     },
     "entity": {

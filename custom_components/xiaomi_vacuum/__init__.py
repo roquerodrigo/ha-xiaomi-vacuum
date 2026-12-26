@@ -8,13 +8,13 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 
 from .account import (
-    async_store_cloud_device,
+    async_find_cloud_device,
     async_store_cloud_session,
     stored_cloud_device,
     stored_cloud_session,
 )
 from .api import XiaomiVacuumApiClient, XiaomiVacuumApiClientError
-from .cloud import XiaomiCloud, XiaomiCloudConnectionError, XiaomiCloudError
+from .cloud import XiaomiCloud, XiaomiCloudConnectionError
 from .const import DOMAIN, LOGGER
 from .coordinators import XiaomiVacuumMapCoordinator, XiaomiVacuumStateCoordinator
 from .identity import async_store_device_info, stored_device_info
@@ -22,6 +22,7 @@ from .issues import (
     async_create_unsupported_model_issue,
     async_delete_cannot_connect_issue,
     async_delete_unsupported_model_issue,
+    async_delete_vacuum_not_in_account_issue,
 )
 from .models import XiaomiVacuumData
 from .services import (
@@ -165,12 +166,12 @@ async def _async_connect_cloud(
         cloud.adopt_device(device)
         entry.async_create_background_task(
             hass,
-            _async_revalidate_cloud_device(hass, entry, cloud),
-            f"{DOMAIN}_revalidate_cloud_device",
+            _async_confirm_cloud_device(hass, entry, cloud),
+            f"{DOMAIN}_confirm_cloud_device",
         )
         return cloud
     try:
-        device = await cloud.async_resolve_device(config["token"])
+        await async_find_cloud_device(hass, entry, cloud)
     except XiaomiCloudConnectionError as exception:
         # Transient network failure (e.g. DNS not up yet while the host
         # boots): retry the whole entry instead of treating it as an
@@ -180,32 +181,17 @@ async def _async_connect_cloud(
             translation_key="map_update_failed",
             translation_placeholders={"error": str(exception)},
         ) from exception
-    except XiaomiCloudError as exception:
-        LOGGER.warning(
-            "Cloud session invalid; starting reauth to refresh: %s", exception
-        )
-        entry.async_start_reauth(hass)
-        return None
-    async_store_cloud_device(hass, entry, device)
     return cloud
 
 
-async def _async_revalidate_cloud_device(
+async def _async_confirm_cloud_device(
     hass: HomeAssistant, entry: XiaomiVacuumConfigEntry, cloud: XiaomiCloud
 ) -> None:
-    """Confirm the reused cloud device and session, prompting reauth if rejected."""
+    """Check the vacuum found on an earlier setup, and the session with it."""
     try:
-        device = await cloud.async_resolve_device(entry.data["token"])
+        await async_find_cloud_device(hass, entry, cloud)
     except XiaomiCloudConnectionError as exception:
         LOGGER.debug("Cloud device check skipped, cloud unreachable: %s", exception)
-        return
-    except XiaomiCloudError as exception:
-        LOGGER.warning(
-            "Cloud session invalid; starting reauth to refresh: %s", exception
-        )
-        entry.async_start_reauth(hass)
-        return
-    async_store_cloud_device(hass, entry, device)
 
 
 async def async_unload_entry(
@@ -223,3 +209,4 @@ async def async_remove_entry(
     """Withdraw what the entry told the user."""
     async_delete_cannot_connect_issue(hass, entry)
     async_delete_unsupported_model_issue(hass, entry)
+    async_delete_vacuum_not_in_account_issue(hass, entry)
