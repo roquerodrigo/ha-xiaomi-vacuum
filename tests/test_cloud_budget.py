@@ -63,6 +63,21 @@ LIMITS = {
         "messages": 21,
         "map_url": 11,
     },
+    # Release 2.20.0 gave the session up after the first attempt, for good. What is
+    # left is one more sign-in after five minutes, and then less and less often.
+    "a renewal that fails halfway": {
+        "homes": 1,
+        "sign_in": 2,
+        "service_token": 2,
+        "messages": 21,
+        "map_url": 11,
+    },
+    "a renewal with a strange answer": {
+        "homes": 1,
+        "sign_in": 2,
+        "messages": 21,
+        "map_url": 11,
+    },
 }
 
 #: The situations in which somebody has to sign in again.
@@ -116,6 +131,7 @@ def _arrange(situation: str, vacuum: FakeVacuum, cloud: FakeXiaomiCloud):
         "expired" in situation
         or "refused" in situation
         or "account server" in situation
+        or "renewal" in situation
     ):
         cloud.expire_service_token()
     if "refused" in situation:
@@ -128,6 +144,10 @@ def _arrange(situation: str, vacuum: FakeVacuum, cloud: FakeXiaomiCloud):
         cloud.failures["*"] = requests.ConnectionError("no route to host")
     if "account server" in situation:
         cloud.failures["sign_in"] = 503
+    if "halfway" in situation:
+        cloud.failures["service_token"] = 502
+    if "strange answer" in situation:
+        cloud.failures["sign_in"] = "{}"
     return installed_entry(vacuum, without=tuple(without))
 
 
@@ -158,3 +178,21 @@ async def test_a_renewed_session_is_stored(hass, usage, vacuum, cloud):
     assert entry.data["cloud_service_token"] == cloud.service_token
     assert entry.data["cloud_pass_token"] == cloud.pass_token
     assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+
+
+@pytest.mark.parametrize("situation", [name for name in LIMITS if "renewal" in name])
+async def test_a_renewal_that_failed_is_tried_again_and_works(
+    hass, usage, vacuum, cloud, situation
+):
+    """Without anybody signing in, however long the trouble lasted."""
+    entry = _arrange(situation, vacuum, cloud)
+    await usage(entry, minutes=30)
+    # At 0, 5 and 15 minutes: the pause doubles.
+    assert cloud.sign_ins == 3
+    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+
+    cloud.failures.clear()
+    before = cloud.requests["map_download"]
+    await usage(entry, minutes=1)
+    assert cloud.requests["map_download"] > before
+    assert entry.data["cloud_service_token"] == cloud.service_token

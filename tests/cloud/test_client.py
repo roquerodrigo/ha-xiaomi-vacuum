@@ -270,7 +270,16 @@ async def test_the_reason_of_a_refusal_is_told(hass, server):
 
 @pytest.mark.parametrize(
     "failure",
-    [requests.ConnectionError("no route"), requests.Timeout("slow"), 500, "<html>"],
+    [
+        requests.ConnectionError("no route"),
+        requests.Timeout("slow"),
+        500,
+        "<html>",
+        {"code": 3, "message": "busy"},
+        {"code": 0},
+        {"code": 0, "result": {"device_info": [{"name": "no id"}]}},
+        ["not an object"],
+    ],
     ids=str,
 )
 async def test_a_cloud_that_does_not_answer_is_a_connection_error(
@@ -337,6 +346,66 @@ async def test_a_refused_renewal_is_not_asked_again(cloud, server, stored):
     assert server.sign_ins == 1
     assert not stored
     assert cloud.tokens == TOKENS
+
+
+@pytest.mark.parametrize(
+    ("answer", "error"),
+    [
+        ('{"code": 70016}', XiaomiCloudAuthError),
+        ('{"code": 0, "notificationUrl": "https://x"}', XiaomiCloudAuthError),
+        ('{"code": 10031}', XiaomiCloudConnectionError),
+        ("{}", XiaomiCloudConnectionError),
+        ("[]", XiaomiCloudConnectionError),
+        ("<html>", XiaomiCloudConnectionError),
+        (503, XiaomiCloudConnectionError),
+        (429, XiaomiCloudConnectionError),
+        (requests.Timeout("slow"), XiaomiCloudConnectionError),
+    ],
+    ids=str,
+)
+async def test_only_a_login_challenge_is_a_refusal(cloud, server, answer, error):
+    server.expire_service_token()
+    server.failures["sign_in"] = answer
+    with pytest.raises(XiaomiCloudError) as raised:
+        await cloud.async_list_devices()
+    assert type(raised.value) is error
+
+
+@pytest.mark.parametrize("failure", [502, requests.Timeout("slow")], ids=str)
+async def test_the_pass_token_of_half_a_renewal_is_stored(
+    cloud, server, stored, failure
+):
+    """The old one was spent, so losing the new one would cost a QR code."""
+    server.expire_service_token()
+    server.failures["service_token"] = failure
+    with pytest.raises(XiaomiCloudConnectionError):
+        await cloud.async_list_devices()
+    assert [tokens.pass_token for tokens in stored] == [server.pass_token]
+    assert stored[0].service_token == SERVICE_TOKEN
+    assert stored[0].ssecurity == SSECURITY
+
+
+async def test_a_renewal_waits_after_a_failure_and_then_works(cloud, server, freezer):
+    server.expire_service_token()
+    server.failures["sign_in"] = 503
+    with pytest.raises(XiaomiCloudConnectionError):
+        await cloud.async_list_devices()
+    server.failures.clear()
+    freezer.tick(299)
+    with pytest.raises(XiaomiCloudConnectionError, match="waits"):
+        await cloud.async_list_devices()
+    assert server.sign_ins == 1
+    freezer.tick(2)
+    assert await cloud.async_list_devices()
+    assert server.sign_ins == 2
+
+
+async def test_a_new_session_that_is_refused_is_not_renewed_in_a_loop(cloud, server):
+    server.failures["homes"] = 426
+    for _ in range(5):
+        with pytest.raises(XiaomiCloudConnectionError):
+            await cloud.async_list_devices()
+    assert server.sign_ins == 1
 
 
 async def test_a_session_without_a_pass_token_is_not_renewed(hass, server, stored):
