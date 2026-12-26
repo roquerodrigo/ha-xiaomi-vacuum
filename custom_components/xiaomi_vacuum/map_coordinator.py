@@ -135,7 +135,9 @@ class XiaomiVacuumMapCoordinator(DataUpdateCoordinator["RenderedMap | None"]):
             LOGGER.debug("No map obj_name or cloud device; skipping map update")
             return self.data
         try:
-            raw = await self._cloud.async_get_map_bytes(obj_name)
+            raw = await self._cloud.async_get_map_bytes(
+                obj_name, self._state_coordinator.spec.map_format.url_endpoints
+            )
             LOGGER.debug("Map blob: obj=%s bytes=%s", obj_name, len(raw) if raw else 0)
             if not raw:
                 return self.data
@@ -203,7 +205,8 @@ class XiaomiVacuumMapCoordinator(DataUpdateCoordinator["RenderedMap | None"]):
     @staticmethod
     def _extract_obj_name(raw_field: str | None) -> str | None:
         """Extract the inner obj_name from the MIoT property's JSON envelope."""
-        if not raw_field:
+        # "retry": a Roborock-built vacuum has not uploaded its map yet.
+        if not raw_field or raw_field == "retry":
             return None
         with contextlib.suppress(json.JSONDecodeError, ValueError, TypeError):
             payload = json.loads(raw_field)

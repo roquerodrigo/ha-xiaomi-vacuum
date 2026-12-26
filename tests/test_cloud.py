@@ -196,13 +196,13 @@ def test_get_map_url_pro_endpoint_succeeds_when_first_fails():
         {"code": 0, "result": {"url": "https://x"}},
     ]
     with patch.object(c, "_encrypted_call", side_effect=responses):
-        assert c.get_map_url("us", "obj") == "https://x"
+        assert c.get_map_url("us", "obj", ("/a", "/b")) == "https://x"
 
 
 def test_get_map_url_returns_none_when_both_endpoints_fail():
     c = _XiaomiCloudConnector()
     with patch.object(c, "_encrypted_call", return_value={"code": -6, "result": None}):
-        assert c.get_map_url("us", "obj") is None
+        assert c.get_map_url("us", "obj", ("/a", "/b")) is None
 
 
 def test_get_map_bytes_success():
@@ -480,7 +480,7 @@ async def test_async_call_action_maps_network_failure(hass):
 
 async def test_async_get_map_bytes_returns_none_when_not_logged_in(hass):
     cloud = XiaomiCloud(hass, "us")
-    assert await cloud.async_get_map_bytes("obj") is None
+    assert await cloud.async_get_map_bytes("obj", ("/a",)) is None
 
 
 async def test_async_get_map_bytes_success(hass):
@@ -491,7 +491,7 @@ async def test_async_get_map_bytes_success(hass):
         patch.object(cloud._connector, "get_map_url", return_value="https://x"),
         patch.object(cloud._connector, "get_map_bytes", return_value=b"PNG"),
     ):
-        assert await cloud.async_get_map_bytes("obj") == b"PNG"
+        assert await cloud.async_get_map_bytes("obj", ("/a",)) == b"PNG"
 
 
 async def test_async_get_map_bytes_no_url_returns_none(hass):
@@ -499,7 +499,7 @@ async def test_async_get_map_bytes_no_url_returns_none(hass):
     cloud._logged_in = True
     cloud._device = XiaomiDeviceInfo("d", "x", "m", "abc", "us")
     with patch.object(cloud._connector, "get_map_url", return_value=None):
-        assert await cloud.async_get_map_bytes("obj") is None
+        assert await cloud.async_get_map_bytes("obj", ("/a",)) is None
 
 
 def _signed_connector():
@@ -637,7 +637,7 @@ def testiter_devices_walks_homes_then_devices():
 def test_get_map_url_skips_empty_response():
     c = _XiaomiCloudConnector()
     with patch.object(c, "_encrypted_call", side_effect=[None, {"result": {}}]):
-        assert c.get_map_url("us", "obj") is None
+        assert c.get_map_url("us", "obj", ("/a", "/b")) is None
 
 
 def test_get_device_fault_texts_ignores_unparseable_code():

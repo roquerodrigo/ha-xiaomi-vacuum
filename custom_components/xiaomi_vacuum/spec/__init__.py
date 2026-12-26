@@ -45,7 +45,12 @@ from .device_protocol import (
 from .e101gb import E101GB
 from .entity_key import EntityKey
 from .fault_reading import FaultIdsReading, FaultReading, PlainFaultReading
-from .map_format import DreameMapFormat, MapFormat, XiaomiMapFormat
+from .map_format import (
+    DreameMapFormat,
+    MapFormat,
+    RoborockMapFormat,
+    XiaomiMapFormat,
+)
 from .model_actions import ModelActions
 from .model_spec import (
     MAPPING_FIELDS,
@@ -108,6 +113,7 @@ __all__ = [
     "PlainFaultReading",
     "Property",
     "PropertyBinding",
+    "RoborockMapFormat",
     "RoomCleaning",
     "RoomCleaningError",
     "StatusMeaning",

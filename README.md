@@ -44,7 +44,7 @@ To add it yourself, see [ADDING_A_MODEL.md](ADDING_A_MODEL.md).
 | Battery, status, error and consumable life                       | Yes    | Yes     | Yes     | Yes     | Yes     | Yes         | Yes      |
 | Mop pad and cleaning in progress                                 | Yes    | Yes     | Yes     | Yes     | Yes     | Yes         | Partly (7) |
 | Room cleaning by Home Assistant area                             | Yes    | Yes     | Yes     | Yes (1) | Yes     | Yes         | No       |
-| Map image                                                        | Yes    | Yes     | Yes     | Yes (2) | Yes     | Yes         | Not yet (9) |
+| Map image                                                        | Yes    | Yes     | Yes     | Yes (2) | Yes     | Yes         | Yes      |
 | Cleanup mode and mopping water output                            | Yes    | Yes     | Yes     | Yes (3) | Yes     | Yes (10)    | No       |
 | Cleanup times                                                    | 1 to 2 | 1 to 3  | 1 to 3  | No      | 1 to 3  | 1 to 3 (10) | No       |
 | Cleanup path and obstacle avoidance                              | No     | Yes     | Yes     | No      | Yes     | Yes (10)    | No       |
@@ -80,8 +80,6 @@ To add it yourself, see [ADDING_A_MODEL.md](ADDING_A_MODEL.md).
    the main brush, side brush and filter, plus the countdown to the next
    sensor cleaning.
 8. Lifetime cleaning statistics only.
-9. The first-generation Mi Robot Vacuum uploads its map in the Roborock
-   format, which the integration does not read yet.
 10. Published by the 5 Pro at the same place as on the X20 Max. The values are
     read, but using these controls is not yet confirmed on this vacuum.
 
@@ -192,7 +190,7 @@ or idle, and resumes the current job otherwise.
 | Charging                                                             | Binary sensor | Whether the battery is charging. Diagnostic                               | All but the Mi Robot         |
 | Mop pad                                                              | Binary sensor | Whether the mop pad is attached. Diagnostic                               | All but the Mi Robot         |
 | Cleaning in progress                                                 | Binary sensor | On for the whole job, including mop washes and recharges along the way. Diagnostic | All                 |
-| Map                                                                  | Image         | The map from the Xiaomi cloud                                             | All but the Mi Robot         |
+| Map                                                                  | Image         | The map from the Xiaomi cloud                                             | All                          |
 
 The Error code sensor also lists every code the vacuum reports in its
 attributes: `raw_fault_codes` (all of them), `active_fault_codes`,
@@ -504,7 +502,6 @@ and the Xiaomi sign-in are removed from the file.
 - Spot cleaning is not available.
 - Remote control cannot drive backwards: the vacuums publish no button for it.
 - The X20+ map does not show where the robot is right now.
-- The first-generation Mi Robot Vacuum has no map yet.
 
 ## Support
 
