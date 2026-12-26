@@ -293,11 +293,38 @@ async def test_a_feed_that_could_not_be_read_proves_nothing(
 ):
     server.messages = [fault_message(7, "Refill the water tank")]
     server.failures["messages"] = failure
-    for _ in range(5):
+    for _ in range(8):
         assert await cloud.async_fault_text(7) is None
-        freezer.tick(61)
+        freezer.tick(3601)
+    assert server.requests["messages"] == 8
     server.failures.clear()
     assert await cloud.async_fault_text(7) == "Refill the water tank"
+
+
+async def test_a_feed_that_cannot_be_read_is_left_alone_for_longer_each_time(
+    cloud, device, server, freezer
+):
+    server.failures["messages"] = 502
+    for _ in range(360):
+        await cloud.async_fault_text(7)
+        freezer.tick(10)
+    # In an hour: at 0, 1 and 11 minutes.
+    assert server.requests["messages"] == 3
+
+
+async def test_a_lost_session_is_not_asked_for_texts_at_every_poll(
+    hass, vacuum, server, freezer
+):
+    server.expire_service_token()
+    cloud = XiaomiCloud(hass, "de", OLD_TOKENS)
+    cloud.adopt_device(
+        XiaomiCloudDevice(vacuum.device_id, "Vacuum", vacuum.model, "0" * 32, "de")
+    )
+    with pytest.raises(XiaomiCloudAuthError):
+        await cloud.async_fault_text(7)
+    freezer.tick(30)
+    assert await cloud.async_fault_text(7) is None
+    assert server.requests["messages"] == 1
 
 
 @pytest.mark.parametrize("status", [401, 403, 426])

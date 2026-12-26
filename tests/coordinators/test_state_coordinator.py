@@ -255,3 +255,16 @@ async def test_a_fault_that_is_gone_still_gets_its_text(
     await coordinator.async_refresh()
     await hass.async_block_till_done(wait_background_tasks=True)
     assert cloud.async_fault_text.await_count == 2
+
+
+async def test_a_model_without_a_last_fault_forgets_the_ones_that_are_gone(
+    hass, coordinator, client, cloud
+):
+    coordinator.spec = B108GL
+    cloud.async_fault_text = AsyncMock(return_value=None)
+    client.async_get_state.return_value = replace(HEALTHY, fault=210030)
+    await coordinator.async_refresh()
+    client.async_get_state.return_value = HEALTHY
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await coordinator.async_refresh()
+    cloud.async_fault_text.assert_awaited_once()

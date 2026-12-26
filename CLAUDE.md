@@ -122,8 +122,9 @@ less of the cloud, never more**.
 - An answer with an error code, or without a result, is never an account without
   devices.
 - **The fault texts** come from the message feed. A message may arrive minutes after the
-  fault, so a code without one is looked for three times over ten minutes, also after the
-  fault cleared (for the last fault sensor), and then no more: some codes never have one.
+  fault, so a code without one is looked for three times over eleven minutes, also after the
+  fault cleared (for the last fault sensor), and then no more: some codes never have one
+  (`cloud/fault_texts.py`).
 - **The map** has two endpoints, and which one works depends on the model. The last one
   that did goes first.
 

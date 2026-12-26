@@ -15,7 +15,9 @@ from .exceptions import (
     XiaomiCloudAuthError,
     XiaomiCloudConnectionError,
     XiaomiCloudDeviceNotFoundError,
+    XiaomiCloudError,
 )
+from .fault_texts import FaultTexts
 from .redaction import response_key_names, sanitized_error_text
 
 if TYPE_CHECKING:
@@ -27,8 +29,6 @@ if TYPE_CHECKING:
     from ..spec import MiotEventAddress
 
 _HTTP_OK = 200
-# Seconds before a fault without a message is looked for again, each time.
-_FAULT_TEXT_PAUSES = (60, 600)
 # Seconds between two attempts to renew a session that did not work.
 _SHORTEST_RENEWAL_PAUSE = 300
 _LONGEST_RENEWAL_PAUSE = 6 * 3600
@@ -55,9 +55,7 @@ class XiaomiCloud:
         self._connector = XiaomiCloudConnector(tokens)
         self._on_session_refreshed = on_session_refreshed
         self._device: XiaomiCloudDevice | None = None
-        self._fault_texts: dict[int, str] = {}
-        self._fault_text_pauses: dict[int, list[int]] = {}
-        self._next_fault_texts_at: dict[int, float] = {}
+        self._fault_texts = FaultTexts()
         self._renewal_lock = asyncio.Lock()
         self._is_login_refused = False
         self._failed_renewals = 0
@@ -221,20 +219,11 @@ class XiaomiCloud:
         """
         Return the localized text of a fault, or ``None`` when there is none yet.
 
-        The account tells it in a message that may arrive some time after the
-        vacuum raised the fault, so a code without a message is looked for a few
-        times, less and less often, and then no more. A feed that could not be
-        read proves nothing. A refused session raises ``XiaomiCloudAuthError``.
+        It can be called at every poll: ``FaultTexts`` tells when the message feed is
+        worth reading. A refused session raises ``XiaomiCloudAuthError``.
         """
-        if self._device is None or not code:
-            return None
         now = self._hass.loop.time()
-        pauses = self._fault_text_pauses.setdefault(code, [0, *_FAULT_TEXT_PAUSES])
-        if (
-            code in self._fault_texts
-            or not pauses
-            or now < self._next_fault_texts_at.get(code, 0)
-        ):
+        if self._device is None or not self._fault_texts.is_due(code, now):
             return self._fault_texts.get(code)
         try:
             texts = await self._run(
@@ -242,14 +231,13 @@ class XiaomiCloud:
                 self._device.country,
                 self._device.device_id,
             )
-        except XiaomiCloudConnectionError as exception:
+        except XiaomiCloudError as exception:
+            self._fault_texts.fail(code, now)
+            if isinstance(exception, XiaomiCloudAuthError):
+                raise
             LOGGER.debug("Failed to fetch fault texts: %s", exception)
-            self._next_fault_texts_at[code] = now + _FAULT_TEXT_PAUSES[0]
             return None
-        self._fault_texts.update(texts)
-        pauses.pop(0)
-        if pauses:
-            self._next_fault_texts_at[code] = now + pauses[0]
+        self._fault_texts.add(code, texts, now)
         return self._fault_texts.get(code)
 
     async def _run[T, **P](
