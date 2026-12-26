@@ -165,8 +165,9 @@ async def test_a_vacuum_without_an_address(hass, cloud, vacuum):
     assert (await _add(hass))["reason"] == "no_local_ip"
 
 
-async def test_a_vacuum_that_does_not_answer(hass, cloud, vacuum):
-    vacuum.failures[None] = OFFLINE
+@pytest.mark.parametrize("failure", [OFFLINE, OSError(113, "No route to host")])
+async def test_a_vacuum_that_does_not_answer(hass, cloud, vacuum, failure):
+    vacuum.failures[None] = failure
     assert (await _add(hass))["reason"] == "local_unreachable"
     assert not vacuum.open_endpoints
     assert not cloud.open_sessions

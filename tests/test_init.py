@@ -1,5 +1,7 @@
 """Setup, unload and removal of an entry."""
 
+import errno
+
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import issue_registry as ir
@@ -13,6 +15,8 @@ from .vacuum_device import FakeVacuum, connected
 from .xiaomi_cloud import FakeXiaomiCloud, online
 
 OFFLINE = MiotConnectionError("no response")
+#: What the library lets through before the network is up.
+NO_NETWORK = OSError(errno.ENETUNREACH, "Network is unreachable")
 
 
 @pytest.fixture
@@ -60,9 +64,10 @@ async def test_an_entry_loads_unloads_and_loads_again(hass, start, vacuum):
     assert hass.states.get("vacuum.x20_plus").state == "docked"
 
 
-async def test_the_first_setup_waits_for_the_vacuum(hass, start, vacuum):
+@pytest.mark.parametrize("failure", [OFFLINE, NO_NETWORK], ids=["offline", "network"])
+async def test_the_first_setup_waits_for_the_vacuum(hass, start, vacuum, failure):
     """There is nothing to create the entities from until it answers."""
-    vacuum.failures[None] = OFFLINE
+    vacuum.failures[None] = failure
     entry = await start(installed_entry(vacuum, without=("device_info",)))
     assert entry.state is ConfigEntryState.SETUP_RETRY
 
@@ -77,8 +82,9 @@ async def test_the_first_setup_waits_for_the_vacuum(hass, start, vacuum):
     }
 
 
-async def test_a_vacuum_that_is_off_has_its_entities(hass, start, vacuum):
-    vacuum.failures[None] = OFFLINE
+@pytest.mark.parametrize("failure", [OFFLINE, NO_NETWORK], ids=["offline", "network"])
+async def test_a_vacuum_that_is_off_has_its_entities(hass, start, vacuum, failure):
+    vacuum.failures[None] = failure
     entry = await start(installed_entry(vacuum))
     assert entry.state is ConfigEntryState.LOADED
     for entity_id in (
