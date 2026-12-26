@@ -14,10 +14,7 @@ if TYPE_CHECKING:
 class XiaomiMapFormat(MapFormat):
     """An encrypted JSON map, keyed by the model and device id."""
 
-    @property
-    def carries_rooms(self) -> bool:
-        """The rooms come from the room-information property."""
-        return False
+    carries_rooms = False
 
     def render(
         self, renderer: MapRenderer, raw: bytes, *, model: str, device_id: str

@@ -1,7 +1,7 @@
 """How a model encodes its cloud map blob."""
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 if TYPE_CHECKING:
     from xiaomi_vacuum_sdk import MapRenderer, RenderedMap
@@ -10,10 +10,8 @@ if TYPE_CHECKING:
 class MapFormat(ABC):
     """Draws a model's map blob and says where its room list comes from."""
 
-    @property
-    @abstractmethod
-    def carries_rooms(self) -> bool:
-        """Whether the map lists the rooms, instead of the room-information property."""
+    #: Whether the map lists the rooms, instead of the room-information property.
+    carries_rooms: ClassVar[bool]
 
     @abstractmethod
     def render(
