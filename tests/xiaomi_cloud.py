@@ -4,6 +4,7 @@ import asyncio
 import base64
 import hashlib
 import json
+import threading
 from collections import Counter
 from contextlib import asynccontextmanager, contextmanager
 from http.cookies import SimpleCookie
@@ -233,6 +234,22 @@ class FakeXiaomiCloud:
         if self.map_blob is not None and purpose == self.map_endpoint:
             return {"code": 0, "result": {"url": MAP_URL}}
         return {"code": 0, "result": {}}
+
+
+class SignInGate:
+    """Holds a sign-in in its thread until the test lets it go."""
+
+    def __init__(self, server: FakeXiaomiCloud) -> None:
+        self.is_reached = threading.Event()
+        self.is_open = threading.Event()
+        self._answer = server.answer
+        server.answer = self._hold
+
+    def _hold(self, url, **kwargs):
+        if "serviceLogin" in url:
+            self.is_reached.set()
+            self.is_open.wait(10)
+        return self._answer(url, **kwargs)
 
 
 @contextmanager

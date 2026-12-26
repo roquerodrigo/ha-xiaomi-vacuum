@@ -23,7 +23,7 @@ from custom_components.xiaomi_vacuum.coordinators import (
 from .conftest import b64_name, build_dreame_map
 from .installation import ENTRY_ID, MAP_KEY, installed_entry
 from .vacuum_device import FakeVacuum, connected
-from .xiaomi_cloud import FakeXiaomiCloud, fault_message, online
+from .xiaomi_cloud import FakeXiaomiCloud, SignInGate, fault_message, online
 
 OFFLINE = MiotConnectionError("no response")
 #: What the library lets through before the network is up.
@@ -443,3 +443,24 @@ async def test_a_new_sign_in_loads_the_entry_once(hass, start, vacuum, cloud):
         await hass.async_block_till_done(wait_background_tasks=True)
     assert flow["reason"] == "reauth_successful"
     assert len(coordinators) == 1
+
+
+async def test_a_reload_waits_for_a_session_that_is_being_renewed(
+    hass, start, vacuum, cloud
+):
+    """Or it would start with a login already spent, and ask for a QR code."""
+    entry = await start(installed_entry(vacuum))
+    cloud.expire_service_token()
+    gate = SignInGate(cloud)
+    poll = hass.async_create_task(entry.runtime_data.map_coordinator.async_refresh())
+    await hass.async_add_import_executor_job(gate.is_reached.wait, 10)
+    reload = hass.async_create_task(hass.config_entries.async_reload(entry.entry_id))
+    await asyncio.sleep(0.05)
+    assert not reload.done()
+    gate.is_open.set()
+    await reload
+    await poll
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert cloud.sign_ins == 1
+    assert entry.data["cloud_pass_token"] == cloud.pass_token
+    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)

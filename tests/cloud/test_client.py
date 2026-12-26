@@ -24,6 +24,7 @@ from tests.xiaomi_cloud import (
     SSECURITY,
     USER_ID,
     FakeXiaomiCloud,
+    SignInGate,
     fault_message,
     online,
 )
@@ -465,7 +466,7 @@ async def test_a_renewal_waits_after_a_failure_and_then_works(cloud, server, fre
         await cloud.async_list_devices()
     server.failures.clear()
     freezer.tick(299)
-    with pytest.raises(XiaomiCloudConnectionError, match="waits"):
+    with pytest.raises(XiaomiCloudConnectionError, match="not renewed now"):
         await cloud.async_list_devices()
     assert server.sign_ins == 1
     freezer.tick(2)
@@ -473,12 +474,45 @@ async def test_a_renewal_waits_after_a_failure_and_then_works(cloud, server, fre
     assert server.sign_ins == 2
 
 
-async def test_a_new_session_that_is_refused_is_not_renewed_in_a_loop(cloud, server):
+async def test_a_new_session_that_is_refused_is_not_renewed_in_a_loop(
+    cloud, server, freezer
+):
     server.failures["homes"] = 426
-    for _ in range(5):
+    for _ in range(6 * 24):
         with pytest.raises(XiaomiCloudConnectionError):
             await cloud.async_list_devices()
+        freezer.tick(600)
+    # In a day: the pause doubles from five minutes to six hours.
+    assert server.sign_ins <= 11
+
+
+async def test_a_renewal_whose_caller_was_cancelled_is_stored(
+    hass, cloud, server, stored
+):
+    """The login was spent, so losing the new one would cost a QR code."""
+    server.expire_service_token()
+    gate = SignInGate(server)
+    call = hass.async_create_task(cloud.async_list_devices())
+    await hass.async_add_import_executor_job(gate.is_reached.wait, 10)
+    call.cancel()
+    await asyncio.gather(call, return_exceptions=True)
+    assert call.cancelled()
+
+    closing = hass.async_create_task(cloud.async_close())
+    await asyncio.sleep(0.05)
+    assert not closing.done()
+    gate.is_open.set()
+    await closing
+    assert [tokens.pass_token for tokens in stored] == [server.pass_token]
     assert server.sign_ins == 1
+
+
+async def test_a_closed_client_does_not_sign_in(cloud, server):
+    server.expire_service_token()
+    await cloud.async_close()
+    with pytest.raises(XiaomiCloudConnectionError):
+        await cloud.async_list_devices()
+    assert server.sign_ins == 0
 
 
 async def test_a_session_without_a_pass_token_is_not_renewed(hass, server, stored):

@@ -109,7 +109,7 @@ A sign-in needs a person with a phone, so a session is never given up lightly.
 less of the cloud, never more**.
 
 - The `serviceToken` lasts some weeks. When Xiaomi refuses it, `cloud/client.py` trades
-  the long-lived `passToken` for a new session, under a lock, and calls again. Entries
+  the long-lived `passToken` for a new session, once for every caller, and calls again. Entries
   from before the `passToken` was stored have none, and go straight to reauth.
 - **Only a login challenge is a refusal** (code `70016`, or a `notificationUrl`). It is
   final until somebody signs in or the entry loads again. A server in trouble, half an answer or an unknown code
@@ -118,6 +118,8 @@ less of the cloud, never more**.
 - **The `passToken` rotates.** The new one is stored as soon as it arrives, even when the
   rest of the renewal fails. The tokens live in `entry.data`, which is safe because the
   entry has no update listener: storing them does not reload it.
+- **A renewal is never abandoned.** Cancelling its caller leaves it running, and an
+  unload waits for it, so a reload never starts with a login that is already spent.
 - A new session that is refused at once is not a lost login either.
 - An answer with an error code, or without a result, is never an account without
   devices.
