@@ -251,6 +251,7 @@ _REPLIES_ROCKROBO_V1: dict[str, Any] = {
         }
     ],
     "get_clean_summary": [711672, 10267872500, 390, [1796298182, 1795693375]],
+    "get_map_v1": ["robomap/123456789/9"],
 }
 
 #: The state the replies above parse into.
@@ -271,6 +272,7 @@ _SAMPLE_STATE_ROCKROBO_V1: dict[str, Any] = {
     "total_clean_time": 11861,
     "total_clean_area": 10267,
     "total_clean_count": 390,
+    "map_obj_name": "robomap/123456789/9",
 }
 
 #: One entry per supported model: the parsed state its mocked device publishes

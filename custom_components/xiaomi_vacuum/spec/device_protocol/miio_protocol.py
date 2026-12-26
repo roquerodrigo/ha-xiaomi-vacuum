@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from xiaomi_vacuum_sdk import MiotError
+
+from ...const import LOGGER  # noqa: TID252
 from ..addresses import is_miio_action, is_miio_field  # noqa: TID252
 from .device_protocol import ActionStep, DeviceProtocol
 from .device_protocol_error import DeviceProtocolError
@@ -100,11 +103,22 @@ async def _read_fields(
     replies: dict[str, JsonValue] = {}
     for binding in fields.values():
         if binding["method"] not in replies:
-            replies[binding["method"]] = await connection.send(binding["method"])
+            replies[binding["method"]] = await _reply(connection, binding)
     return {
         name: _value(binding, replies[binding["method"]])
         for name, binding in fields.items()
     }
+
+
+async def _reply(connection: DeviceConnection, binding: MiioFieldBinding) -> JsonValue:
+    """Send one getter; an optional one that fails answers nothing."""
+    try:
+        return await connection.send(binding["method"])
+    except MiotError as exception:
+        if not binding.get("optional"):
+            raise
+        LOGGER.debug("Optional getter %s failed: %s", binding["method"], exception)
+        return None
 
 
 def _value(binding: MiioFieldBinding, reply: JsonValue) -> PropertyValue:

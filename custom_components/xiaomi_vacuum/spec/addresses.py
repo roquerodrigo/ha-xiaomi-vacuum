@@ -95,7 +95,8 @@ class MiioFieldBinding(TypedDict):
     seconds used, becomes the percentage or the hours left, per
     ``lifetime_unit``. ``setter`` names the command that writes the value,
     which takes it as its only parameter. ``polled`` set to False keeps the
-    property out of the periodic poll.
+    property out of the periodic poll. ``optional`` marks a getter whose
+    failure leaves the property empty instead of failing the whole read.
     """
 
     method: str
@@ -106,6 +107,7 @@ class MiioFieldBinding(TypedDict):
     lifetime_unit: NotRequired[Literal["percent_left", "hours_left"]]
     setter: NotRequired[str]
     polled: NotRequired[bool]
+    optional: NotRequired[bool]
 
 
 type PropertyBinding = MiotPropertyBinding | MiioFieldBinding

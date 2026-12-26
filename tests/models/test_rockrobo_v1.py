@@ -4,14 +4,24 @@ End-to-end behaviour for the first-generation Mi Robot Vacuum (rockrobo.vacuum.v
 The model predates MIoT: its state is read with named miIO getters and every
 action is a sequence of named commands, carried by the miIO device protocol.
 It has no rooms, mop or dock settings, but keeps a sensor-cleaning countdown
-the MIoT models lack. Its Roborock map is not drawn yet.
+the MIoT models lack. Its cloud map uses the Roborock block format.
 """
 
 from __future__ import annotations
 
+import gzip
+import struct
+from unittest.mock import MagicMock
+
 import pytest
 from homeassistant.components.vacuum.const import VacuumActivity
 from homeassistant.config_entries import ConfigEntryState
+from xiaomi_vacuum_sdk import (
+    MapRenderer,
+    MiotError,
+    RenderOptions,
+    RoborockMapDecoder,
+)
 
 from custom_components.xiaomi_vacuum.api import XiaomiVacuumApiClientError
 from custom_components.xiaomi_vacuum.const import DOMAIN  # noqa: F401
@@ -22,6 +32,7 @@ from custom_components.xiaomi_vacuum.spec import (
     MiioProtocol,
     PlainFaultReading,
     Property,
+    RoborockMapFormat,
 )
 from tests.conftest import MODEL_FIXTURES
 
@@ -58,6 +69,7 @@ async def test_rockrobo_v1_parses_the_miio_replies(hass, setup_model):
     assert sorted(set(sent)) == [
         "get_clean_summary",
         "get_consumable",
+        "get_map_v1",
         "get_status",
     ]
     assert len(sent) == len(set(sent))
@@ -234,11 +246,122 @@ async def test_rockrobo_v1_refuses_to_write_a_read_only_miio_property(
         )
 
 
-async def test_rockrobo_v1_has_no_mop_or_room_entities(hass, setup_model):
+async def test_rockrobo_v1_has_a_map_but_no_mop_or_room_entities(hass, setup_model):
     await _setup(setup_model)
     entities = ROCKROBO_V1.entities
     assert EntityKey.MOP_PAD_SENSOR not in entities
     assert EntityKey.SWEEP_MOP_TYPE_SELECT not in entities
-    assert EntityKey.MAP_IMAGE not in entities
+    assert EntityKey.MAP_IMAGE in entities
     assert EntityKey.SENSOR_DIRTY_TIME_LEFT_SENSOR in entities
     assert set(ROCKROBO_V1.send_commands) == {"continue_sweep"}
+
+
+def _rr_map(*pixels: int) -> bytes:
+    """A gzip ``rr`` blob whose image block is a single row of pixels."""
+    header = struct.pack("<iiii", 0, 0, 1, len(pixels))
+    block = struct.pack("<HHi", 2, 8 + len(header), len(pixels)) + header
+    return gzip.compress(
+        b"rr" + struct.pack("<H", 20) + bytes(16) + block + bytes(pixels)
+    )
+
+
+async def test_rockrobo_v1_draws_the_roborock_map(hass, setup_model):
+    _entry, _device = await _setup(setup_model)
+    assert isinstance(ROCKROBO_V1.map_format, RoborockMapFormat)
+    assert not ROCKROBO_V1.map_format.carries_rooms
+    assert ROCKROBO_V1.map_format.url_endpoints == ("/home/getmapfileurl",)
+    rendered = ROCKROBO_V1.map_format.render(
+        MapRenderer(RenderOptions()),
+        _rr_map(0x01, 0xFF, 0xFF, 0x07),
+        model=_MODEL,
+        device_id="1",
+    )
+    assert rendered is not None
+    assert rendered.png.startswith(b"\x89PNG")
+
+
+def test_rockrobo_v1_ignores_an_undrawable_map():
+    assert (
+        ROCKROBO_V1.map_format.render(
+            MagicMock(), b"not a map", model=_MODEL, device_id="1"
+        )
+        is None
+    )
+
+
+async def test_rockrobo_v1_survives_a_failing_map_getter(hass, setup_model):
+    entry, device = await _setup(setup_model)
+    replies = MODEL_FIXTURES[_MODEL]["replies"]
+
+    def _send(method, _params=None):
+        if method == "get_map_v1":
+            msg = "timeout"
+            raise MiotError(msg)
+        return replies[method]
+
+    device.send.side_effect = _send
+    state = await entry.runtime_data.client.async_get_state()
+    assert state["map_obj_name"] is None
+    assert state["status"] == 8
+
+
+async def test_rockrobo_v1_still_fails_when_the_status_getter_fails(hass, setup_model):
+    entry, device = await _setup(setup_model)
+    device.send.side_effect = MiotError("timeout")
+    with pytest.raises(XiaomiVacuumApiClientError):
+        await entry.runtime_data.client.async_get_state()
+
+
+@pytest.mark.parametrize("pixels", [(0x00, 0x00, 0xFF, 0x01, 0x00), (0xFF, 0x01)])
+def test_rockrobo_v1_frames_the_mapped_area_with_an_even_margin(pixels):
+    rendered = ROCKROBO_V1.map_format.render(
+        MagicMock(), _rr_map(*pixels), model=_MODEL, device_id="1"
+    )
+    assert rendered is not None
+    map_data = rendered.map_data
+    assert (map_data.width, map_data.height) == (42, 41)
+    assert map_data.origin_x == (pixels.index(0xFF) - 20) * 50
+    assert map_data.origin_y == -20 * 50
+
+
+def test_rockrobo_v1_keeps_an_empty_grid_as_it_is():
+    rendered = ROCKROBO_V1.map_format.render(
+        MagicMock(), _rr_map(0x00, 0x00), model=_MODEL, device_id="1"
+    )
+    assert rendered is not None
+    assert (rendered.map_data.width, rendered.map_data.height) == (2, 1)
+
+
+def test_rockrobo_v1_framing_keeps_every_cell_in_place():
+    """Each non-empty cell stays at the same device position after framing."""
+
+    def _cells(map_data):
+        return {
+            (
+                map_data.origin_x + index % map_data.width * map_data.resolution,
+                map_data.origin_y + index // map_data.width * map_data.resolution,
+                value,
+            )
+            for index, value in enumerate(map_data.pixels)
+            if value
+        }
+
+    blob = _rr_map(0x00, 0x01, 0x00, 0xFF, 0x07, 0x00)
+    rendered = ROCKROBO_V1.map_format.render(
+        MagicMock(), blob, model=_MODEL, device_id="1"
+    )
+    assert rendered is not None
+    assert _cells(rendered.map_data) == _cells(RoborockMapDecoder().decode(blob))
+
+
+def test_rockrobo_v1_framing_keeps_a_wall_drawn_beyond_the_mapped_area():
+    wall = struct.pack("<HHHH", 0, 0, 5000, 3000)
+    header = struct.pack("<HHih", 10, 10, len(wall), 1)
+    blob = gzip.decompress(_rr_map(0xFF)) + header + wall
+    rendered = ROCKROBO_V1.map_format.render(
+        MagicMock(), blob, model=_MODEL, device_id="1"
+    )
+    assert rendered is not None
+    map_data = rendered.map_data
+    assert map_data.virtual_walls
+    assert (map_data.width, map_data.height) == (100 + 1 + 40, 60 + 1 + 40)

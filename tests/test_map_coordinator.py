@@ -393,3 +393,7 @@ async def test_task_status_decides_the_cadence_on_models_that_publish_it(hass):
     sc.data = {"status": 6, "task_status": 0}
     coord.async_follow_cleaning_job()
     assert coord.update_interval == MAP_UPDATE_INTERVAL
+
+
+def test_a_retry_reply_is_not_an_object_name():
+    assert XiaomiVacuumMapCoordinator._extract_obj_name("retry") is None

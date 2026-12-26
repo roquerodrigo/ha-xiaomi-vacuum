@@ -246,7 +246,9 @@ async def test_c102_renders_the_dreame_map(
     """The Dreame blob goes through the SDK's Dreame decoder, not the Xiaomi one."""
     entry = setup_integration_c102_with_cloud
     assert entry.state == ConfigEntryState.LOADED
-    mock_cloud.async_get_map_bytes.assert_any_await("1234/567/map.bin")
+    mock_cloud.async_get_map_bytes.assert_any_await(
+        "1234/567/map.bin", C102GL.map_format.url_endpoints
+    )
     rendered = entry.runtime_data.map_coordinator.data
     assert rendered["png"].startswith(b"\x89PNG")
     assert rendered["calibration"]["resolution"] == 50

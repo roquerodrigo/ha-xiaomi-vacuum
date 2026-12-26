@@ -339,7 +339,9 @@ none of these covers becomes a new `RoomCleaning` subclass, run against the
 `map_format` decodes the cloud map blob and says where the room list comes
 from. `XiaomiMapFormat()` (the default) decrypts the Xiaomi payload and takes
 the rooms from the room information property. `DreameMapFormat()` decodes the
-Dreame frame, whose segment metadata lists the rooms.
+Dreame frame, whose segment metadata lists the rooms. `RoborockMapFormat()`
+decodes the `rr` blocks of the Roborock-built vacuums. A format also lists the
+cloud endpoints that resolve its map object (`url_endpoints`).
 
 ### 3.9 Register the model
 
