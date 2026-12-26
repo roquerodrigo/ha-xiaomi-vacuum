@@ -3,6 +3,7 @@ import tomllib
 from pathlib import Path
 
 import homeassistant
+import xiaomi_vacuum_sdk
 
 ROOT = Path(__file__).parent.parent
 SDK_NAME = "xiaomi-vacuum-sdk"
@@ -28,3 +29,7 @@ def test_home_assistant_does_not_use_the_sdk():
         for path in components.glob("*/manifest.json")
         if SDK_NAME in path.read_text(encoding="utf-8")
     ]
+
+
+def test_the_debug_log_includes_the_sdk():
+    assert _manifest()["loggers"] == [xiaomi_vacuum_sdk.__name__]
