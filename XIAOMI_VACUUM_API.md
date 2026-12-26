@@ -43,11 +43,11 @@ Base host:
 | China (mainland) | `https://api.io.mi.com/app`                                           |
 | Other regions    | `https://{region}.api.io.mi.com/app` (region ∈ de, us, sg, ru, i2, …) |
 
-This matches `_api_url()` in `custom_components/xiaomi_vacuum/cloud/connector.py`
+This matches `_call` in `custom_components/xiaomi_vacuum/cloud/connector.py`
 (`f"https://{prefix}api.io.mi.com/app"`).
 
 All control calls are `POST`, body field `data=<json>`, **RC4-encrypted** with a signed
-nonce (`_gen_enc_params` and `_enc_signature` in `cloud/connector.py`).
+nonce (`encrypt_params` in `cloud/encryption.py`).
 
 ### Endpoints
 

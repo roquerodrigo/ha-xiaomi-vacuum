@@ -9,8 +9,9 @@ with:
 
 - the Home Assistant version, the integration version and the vacuum model;
 - what you did, what you expected and what happened;
-- the diagnostics downloaded from the integration's menu (the token and the
-  Xiaomi sign-in are redacted) and the relevant log lines.
+- the diagnostics downloaded from the integration's menu (the token, the Xiaomi
+  sign-in, the addresses and the names of the rooms are redacted) and the
+  relevant log lines.
 
 To ask for a model that is not supported yet, use the model support request
 form on the same page.
@@ -20,31 +21,37 @@ form on the same page.
 The project uses [uv](https://docs.astral.sh/uv/) and Python 3.14.2 or newer.
 
 ```bash
-uv sync --all-groups         # install the dependencies, including ruff and mypy, into .venv
+scripts/setup                # install the dependencies, including ruff and mypy, into .venv
 uv run scripts/develop       # run Home Assistant at http://localhost:8123 with this integration loaded
 ```
 
 A plain `uv sync` leaves out the `lint` group, so `ruff` and `mypy` would be
-missing. `scripts/develop` uses the configuration in [`config/`](config/).
+missing. `scripts/develop` uses the configuration in [`config/`](config/). The dev
+container in `.devcontainer.json` runs `scripts/setup` by itself.
 
 Two more scripts help with cloud and model work:
 
 - `uv run scripts/qr_test.py [region]` runs the Xiaomi QR sign-in outside
-  Home Assistant.
+  Home Assistant. Scan the code with the camera of your phone, not with Mi Home.
 - `uv run scripts/draft_model.py <model>` prints a first draft of the spec
   module for a new model from its published MIoT spec.
 
 ## Checks
 
-Run these before opening a pull request. CI runs the same ones, and
-`pre-commit install` runs the first three on every commit.
+Run these before opening a pull request, or `scripts/lint`, which runs them
+without changing any file. CI runs the same ones, and `pre-commit install` runs
+the first three on every commit.
 
 ```bash
 uv run ruff format .                           # format
 uv run ruff check . --fix                      # lint
-uv run mypy custom_components/xiaomi_vacuum    # type-check
+uv run mypy                                    # type-check
 uv run pytest                                  # tests, coverage must stay at 90 % or more
 ```
+
+The tests never talk to a vacuum or to Xiaomi. `tests/vacuum_device.py` is a
+vacuum under the real SDK and `tests/xiaomi_cloud.py` a Xiaomi account that counts
+the requests.
 
 Read [CODE_STYLE.md](CODE_STYLE.md) before adding or restructuring code.
 

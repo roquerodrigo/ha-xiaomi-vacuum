@@ -45,7 +45,7 @@ the feature is data only:
   below), plus the derived-spec review there;
 - the tests and docs in §4.
 
-Skip the rest of §3: the class, registry, `VacuumState` key, translations,
+Skip the rest of §3: the class, registry, `VacuumState` field, translations,
 icons and generator entries exist already.
 
 ## 3. Otherwise, classify and follow the checklist
@@ -67,10 +67,11 @@ A feature can be several types at once (a sensor and a reset button).
    `_XiaomiVacuumSwitch`, `_XiaomiVacuumSelect`. Its `unique_id` is
    `{entry_id}_{translation_key}`; never change an existing one.
 6. The platform's `_<PLATFORM>_CLASSES` registry and `__all__`.
-7. `data.py`: the key in the `VacuumState` TypedDict.
+7. `models/vacuum/vacuum_state.py`: the field of the same name in `VacuumState`,
+   and `api/parsers/state_parser.py`: the line that fills it.
 8. A select also needs a value table: a `ModelSpec` field (in `MAPPING_FIELDS`)
    filled by each model that maps the property, the `_VALUE_TABLES` entry in
-   `tests/test_model_contract.py`, and the `_VALUE_TABLES` /
+   `tests/spec/test_model_contract.py`, and the `_VALUE_TABLES` /
    `_TABLE_TRANSLATIONS` entries in `scripts/draft_model.py`.
 
 ### B. Button firing an action
@@ -90,8 +91,9 @@ on every model that defines the action.
 ### D. Vacuum service (like `clean_zone`)
 
 1. `services.yaml`: the service, its fields and selectors.
-2. `vacuum/__init__.py`: the schema and `async_register_entity_service`.
-3. `vacuum/cleaner.py`: the entity method. Refuse with
+2. `services/<service>.py`: the schema and the function that registers it, called
+   from `async_setup` in the integration `__init__.py`.
+3. `vacuum/vacuum.py`: the entity method, sending through `_async_command`. Refuse with
    `ServiceValidationError(translation_domain=DOMAIN, translation_key=...)`
    when the spec lacks what it needs, and validate input before any device
    call.
@@ -104,7 +106,7 @@ on every model that defines the action.
 
 `PLATFORMS` in the integration `__init__.py`, a platform package with a
 `_<PLATFORM>_CLASSES` registry filtered by `spec.entities`, and that registry
-in `_PLATFORM_CLASSES` of `tests/test_model_contract.py`.
+in `_PLATFORM_CLASSES` of `tests/spec/test_model_contract.py`.
 
 ### F. New behaviour variant
 
@@ -117,14 +119,15 @@ to the device only through the `RoomCleaningDevice` port.
 
 - **Generator:** teach `scripts/draft_model.py` where the new property or
   action lives (`_PROPERTIES`, `_BRUSH_PROPERTIES`, `_ACTIONS`,
-  `_BRUSH_ACTIONS`), or list it in `_NOT_DRAFTED` in `tests/test_draft_model.py`
+  `_BRUSH_ACTIONS`), or list it in `_NOT_DRAFTED` in `tests/scripts/test_draft_model.py`
   with the reason. That test fails until you do one or the other.
 - **Translations:** the entity name under `entity.<platform>.<translation_key>`
   (and its states) in **every** file under `translations/` — the key sets must
   match.
-- **Icons:** `icons.json` under `entity.<platform>.<translation_key>`.
-- **Commands:** apply the change optimistically with `_patch_state` and call
-  `_schedule_refresh()` so the device confirms it.
+- **Icon:** `_attr_icon` in the class. `icons.json` is only for the actions.
+- **Commands:** send them with `_async_command(<client call>, <property>=<value>)`,
+  which translates a failure, shows the change at once and reads the vacuum again
+  so the device confirms it.
 
 ## 4. Every feature
 
@@ -138,16 +141,20 @@ to the device only through the `RoomCleaningDevice` port.
   `{**SAMPLE_STATE, ...}`) and the `sample_state` fixture; `_SAMPLE_STATE_B108`
   and `_SAMPLE_STATE_C102` are separate. `test_the_sample_state_covers_every_polled_property`
   fails until you do.
-- **Pinned entity sets:** tests in `tests/models/` pin the exact entities of a
+- **Pinned entity sets:** tests in `tests/spec/models/` pin the exact entities of a
   platform per model (e.g. `{s.entity_id for s in hass.states.async_all("button")} == {...}`,
   or `== []`); update them on every model that gains the entity, derived ones
   included.
+- **Contract:** `tests/contract/<model>.json` pins every entity and command. Delete
+  the files of the models that gain the feature, write them again with
+  `WRITE_CONTRACT=1 uv run pytest --no-cov tests/test_compatibility.py`, and check
+  that the diff only adds lines.
 - **Draft extras:** `test_x20_max_draft_holds_every_hand_written_address` lists
   what the X20 Max draft maps beyond `D109GL`; wiring one of those on the X20
   Max shrinks that list.
 - **Tests:** a new entity class gets its behaviour tests (value, write, None or
   unavailable input) next to the platform's tests. An existing class wired to
-  another model gets, in `tests/models/test_<model>.py`, its value from the
+  another model gets, in `tests/spec/models/test_<model>.py`, its value from the
   fixture, a press or write hitting that model's address, and its presence;
   models that do not map it assert its absence.
 - **Docs:** the README "What each model supports" matrix (add a row or tick the
@@ -161,7 +168,7 @@ to the device only through the `RoomCleaningDevice` port.
 ```bash
 uv run ruff format .
 uv run ruff check . --fix
-uv run mypy custom_components/xiaomi_vacuum
+uv run mypy
 uv run pytest
 ```
 

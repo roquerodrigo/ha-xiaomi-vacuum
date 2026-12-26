@@ -147,7 +147,9 @@ Besides the address, a binding says how the value is encoded:
   the single datagram limit).
 
 If the model exposes a property no `Property` member exists for, add one to
-`Property` first, then see §3.6 if it should back a new entity.
+`Property` first, with a field of the same name in `VacuumState`
+(`models/vacuum/vacuum_state.py`) that `api/parsers/state_parser.py` fills, then
+see §3.6 if it should back a new entity.
 
 **Models without a miot-spec.** A vacuum that predates MIoT takes named miIO
 commands over the same encrypted transport instead of property and action
@@ -212,7 +214,7 @@ member, its `StatusMeaning` in `STATUS_MEANINGS`, and its translation under
   mid-job and after the job ends (for example `station_working`). Those keep
   the previous verdict.
 - The activity is never `VacuumActivity.ERROR`. An active fault drives that
-  state separately (see `XiaomiVacuum.activity` in `vacuum/cleaner.py`).
+  state separately (see `XiaomiVacuum.activity` in `vacuum/vacuum.py`).
   Status codes that mean "error" but fire during normal cycles map to their
   nearest non-error activity.
 
@@ -235,7 +237,7 @@ How the live fault is read follows from the mapping:
 
 Xiaomi publishes no code to text table anywhere. The localized message comes
 from the cloud message feed and is attached by the coordinator as
-`fault_text` (see `get_device_fault_texts` in `cloud/connector.py`).
+`fault_text` (see `get_fault_texts` in `cloud/connector.py`).
 
 **Phantom faults.** A firmware image is shared across a whole product family,
 so a unit sold with less hardware than the family's top model keeps running
@@ -301,12 +303,13 @@ filled exactly when the three remote actions (`enter_remote`,
 
 Adding a new entity (rare):
 
-1. Add the `Property` (or the `ModelActions` field) it reads.
+1. Add the `Property` (with its field in `VacuumState` and its line in
+   `api/parsers/state_parser.py`) or the `ModelActions` field it reads.
 2. Add the `EntityKey` and its requirement to `PROPERTY_ENTITIES` or
    `ACTION_ENTITIES`.
 3. Implement the entity class on the relevant platform and add it to that
    platform's `_*_CLASSES` registry (for example `_SELECT_CLASSES` in
-   `select/__init__.py`).
+   `select/__init__.py`). Its icon is a constant of the class.
 4. Add translations for the entity and its states.
 
 ### 3.7 Room cleaning
@@ -383,18 +386,29 @@ Add one entry to `MODEL_FIXTURES` in [`tests/conftest.py`](tests/conftest.py):
 the parsed state the mocked device publishes (take it from a real unit when
 you can, and give every polled property a key), a distinct MAC so entries do
 not collide on `unique_id`, a host and a name. Add the model to the pinned set
-in `test_registry_lists_all_supported_models` (`tests/test_spec.py`).
+in `test_registry_lists_all_supported_models` (`tests/spec/test_model_spec.py`).
 
-That alone runs [`tests/test_model_contract.py`](tests/test_model_contract.py)
+That alone runs [`tests/spec/test_model_contract.py`](tests/spec/test_model_contract.py)
 and the other per-model tests against the new model: status and fault mapped,
 no two properties on one address, a status code for every activity the
 vacuum reports optimistically, value tables exactly for the mapped
 properties, a sample state covering every polled property, and a setup that
 creates every entity the spec lists.
 
-Then add `tests/models/test_c108.py` for what is specific to the model,
-following [`test_d109.py`](tests/models/test_d109.py) and
-[`test_c102.py`](tests/models/test_c102.py): the entities it must and must not
+Write its contract once, and read the file before committing it:
+
+```bash
+WRITE_CONTRACT=1 uv run pytest --no-cov tests/test_compatibility.py
+```
+
+`tests/contract/xiaomi.vacuum.c108gl.json` then holds every entity of the model
+with its unique id, options and attributes, the addresses a poll reads and the
+payload of each command. From the release that ships the model on, it only
+changes together with a migration. The variable never writes over a file.
+
+Then add `tests/spec/models/test_c108.py` for what is specific to the model,
+following [`test_d109.py`](tests/spec/models/test_d109.py) and
+[`test_c102.py`](tests/spec/models/test_c102.py): the entities it must and must not
 have (for example no dust arrest button without an auto-empty dock), the
 action addresses its commands hit, its fault payload, and its room cleaning
 payload (or, with `room_cleaning=None`, that the vacuum does not offer area
@@ -409,7 +423,7 @@ Run the same checks as CI before opening a pull request:
 ```bash
 uv run ruff format .
 uv run ruff check . --fix
-uv run mypy custom_components/xiaomi_vacuum
+uv run mypy
 uv run pytest
 ```
 

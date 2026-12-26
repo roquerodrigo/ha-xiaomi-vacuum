@@ -103,15 +103,18 @@ observed on a real unit (§3.5).
   name and the parsed state. Take the state from a real unit when there is one,
   and say in a comment when it is borrowed from a sibling; it needs a key for
   every polled property.
-- `tests/test_spec.py`: add the model to `test_registry_lists_all_supported_models`.
-- `tests/models/test_<short>.py`: only what is specific to the model — the
+- `tests/spec/test_model_spec.py`: add the model to `test_registry_lists_all_supported_models`.
+- `tests/contract/<model>.json`: write it once with
+  `WRITE_CONTRACT=1 uv run pytest --no-cov tests/test_compatibility.py` and read it
+  before committing: it pins the entities, the polls and the commands of the model.
+- `tests/spec/models/test_<short>.py`: only what is specific to the model — the
   entities it must and must not have, the action addresses its commands hit,
   its fault payload, and its room-cleaning payload (or, with
   `room_cleaning=None`, that the vacuum does not offer area cleaning). Set it
   up with `entry, device = await setup_model("xiaomi.vacuum.c108gl")`; no named
   fixtures are needed. Mirror `test_d109.py` or `test_c102.py`.
 
-`tests/test_model_contract.py` then runs every invariant against the new model
+`tests/spec/test_model_contract.py` then runs every invariant against the new model
 on its own. Do not weaken a contract test to make a model pass — fix the spec.
 
 ## 7. Document
@@ -128,7 +131,7 @@ on its own. Do not weaken a contract test to make a model pass — fix the spec.
 ```bash
 uv run ruff format .
 uv run ruff check . --fix
-uv run mypy custom_components/xiaomi_vacuum
+uv run mypy
 uv run pytest
 ```
 
@@ -151,7 +154,7 @@ what the verification rule left out for that reason.
 - [ ] No TODO left; the docstring lists every divergence from the closest sibling
 - [ ] The verification rule applied: nothing unverified that it excludes, nothing only the draft maps
 - [ ] Registered in `registry.py` and `spec/__init__.py` (including its docstring)
-- [ ] `MODEL_FIXTURES` entry, pinned registry test and a model test file
+- [ ] `MODEL_FIXTURES` entry, contract file, pinned registry test and a model test file
 - [ ] README tables and `CLAUDE.md` updated
 - [ ] All four gates pass
 - [ ] Verified on a real unit, or the pull request says what was not
