@@ -14,10 +14,7 @@ if TYPE_CHECKING:
 class DreameMapFormat(MapFormat):
     """A pixel grid plus a JSON trailer whose segment metadata lists the rooms."""
 
-    @property
-    def carries_rooms(self) -> bool:
-        """The rooms come from the map's segment metadata."""
-        return True
+    carries_rooms = True
 
     def render(
         self,
