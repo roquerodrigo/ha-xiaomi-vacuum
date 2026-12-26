@@ -2,19 +2,17 @@
 
 from typing import TYPE_CHECKING
 
-from homeassistant.components.sensor import SensorEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import callback
 from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 
-from ..entities import XiaomiVacuumEntity
+from .fault_base import _XiaomiVacuumFaultSensor
 
 if TYPE_CHECKING:
     from ..coordinators import XiaomiVacuumStateCoordinator
-    from ..models import VacuumState
 
 
-class XiaomiVacuumLastFaultSensor(XiaomiVacuumEntity, SensorEntity, RestoreEntity):
+class XiaomiVacuumLastFaultSensor(_XiaomiVacuumFaultSensor, RestoreEntity):
     """
     Last fault code the robot raised, kept after the fault clears.
 
@@ -60,16 +58,16 @@ class XiaomiVacuumLastFaultSensor(XiaomiVacuumEntity, SensorEntity, RestoreEntit
         super()._handle_coordinator_update()
 
     def _keep_fault(self) -> None:
-        """Keep the live fault and its text, unless the robot reports none."""
+        """Keep the reported fault and its text, unless the robot reports none."""
         # None until the first successful poll, when set up with the robot offline.
-        data: VacuumState | None = self.coordinator.data
-        if data is not None and data.fault and data.fault != self._kept_code:
-            self._kept_code = data.fault
+        fault = self._fault
+        if fault is not None and fault.code and fault.code != self._kept_code:
+            self._kept_code = fault.code
             self._kept_text = None
         # The text may come after the robot recovered.
         text = self.coordinator.known_fault_text(self._kept_code)
-        if text is None and data is not None and data.fault == self._kept_code:
-            text = data.fault_text
+        if text is None and fault is not None and fault.code == self._kept_code:
+            text = fault.text
         if text is not None:
             self._kept_text = text
 

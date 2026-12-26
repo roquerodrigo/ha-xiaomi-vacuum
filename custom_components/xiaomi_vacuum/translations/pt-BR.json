@@ -478,7 +478,6 @@
         }
     },
     "common": {
-        "unnamed_room": "Cômodo {id}",
-        "fault_without_text": "Erro {code}"
+        "unnamed_room": "Cômodo {id}"
     }
 }

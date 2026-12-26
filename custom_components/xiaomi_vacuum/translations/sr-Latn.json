@@ -478,7 +478,6 @@
         }
     },
     "common": {
-        "unnamed_room": "Soba {id}",
-        "fault_without_text": "Greška {code}"
+        "unnamed_room": "Soba {id}"
     }
 }

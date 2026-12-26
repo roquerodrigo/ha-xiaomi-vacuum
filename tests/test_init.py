@@ -3,7 +3,6 @@
 import asyncio
 import errno
 import threading
-from dataclasses import replace
 from unittest.mock import patch
 
 import pytest
@@ -285,7 +284,10 @@ async def test_the_vacuum_does_not_wait_for_the_cloud(hass, vacuum, without):
             async with asyncio.timeout(5):
                 assert await hass.config_entries.async_setup(entry.entry_id)
                 assert hass.states.get("vacuum.x20_plus").state == "docked"
-                assert hass.states.get("sensor.x20_plus_error").state == "Error 68"
+                # There is no text to wait for until the vacuum of the account is
+                # known.
+                error = "Error 68" if without else "unavailable"
+                assert hass.states.get("sensor.x20_plus_error").state == error
                 vacuum.state["battery_level"] = 42
                 await entry.runtime_data.coordinator.async_refresh()
                 assert hass.states.get("sensor.x20_plus_battery").state == "42"
@@ -303,14 +305,17 @@ async def test_the_vacuum_does_not_wait_for_the_cloud(hass, vacuum, without):
 async def test_the_text_of_a_fault_does_not_postpone_the_polls(
     hass, start, vacuum, cloud
 ):
-    cloud.messages = [fault_message(68, "Mop pads need to be rinsed")]
+    cloud.messages = [fault_message(69, "Mop pads need to be rinsed")]
     entry = await start(installed_entry(vacuum))
     coordinator = entry.runtime_data.coordinator
+    gate = RequestGate(cloud, "messages")
+    vacuum.raise_fault(69)
+    await coordinator.async_refresh()
     with patch.object(coordinator, "_schedule_refresh") as schedule:
-        coordinator.data = replace(coordinator.data, fault_text=None)
-        await coordinator._async_look_up_fault_text(coordinator.cloud, 68)
+        gate.open()
+        await hass.async_block_till_done(wait_background_tasks=True)
     schedule.assert_not_called()
-    assert coordinator.data.fault_text == "Mop pads need to be rinsed"
+    assert hass.states.get("sensor.x20_plus_error").state.startswith("Mop pads")
 
 
 async def test_a_vacuum_never_found_is_looked_up_until_the_cloud_answers(

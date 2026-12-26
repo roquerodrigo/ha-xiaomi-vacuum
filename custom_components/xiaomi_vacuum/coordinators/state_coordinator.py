@@ -25,6 +25,7 @@ from ..issues import (
     async_create_cannot_connect_issue,
     async_delete_cannot_connect_issue,
 )
+from ..models import ReportedFault
 from ..spec import CleaningJobSignal, EntityKey, get_spec
 
 if TYPE_CHECKING:
@@ -93,8 +94,8 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
         self._client = client
         self._is_identified = is_identified
         self._last_fault: int | None = None
-        #: A new fault that waits for its text to be logged.
-        self._unannounced_fault: int | None = None
+        #: A new fault that waits for its text to be reported.
+        self._unexplained_fault: ReportedFault | None = None
         self._fault_text_task: asyncio.Task[None] | None = None
         self._cancel_read: CALLBACK_TYPE | None = None
 
@@ -148,12 +149,11 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
         except XiaomiVacuumApiClientError as exception:
             raise _failed(UpdateFailed, exception) from exception
         async_delete_cannot_connect_issue(self.hass, self.config_entry)
-        if state.fault:
-            state = replace(state, fault_text=self.known_fault_text(state.fault))
-        if self._is_new_fault(state):
-            self._unannounced_fault = state.fault
         self._follow_cleaning_job(state)
-        return state
+        previous: VacuumState | None = self.data
+        return replace(
+            state, reported_fault=previous.reported_fault if previous else None
+        )
 
     async def _async_identify(self) -> None:
         """
@@ -189,19 +189,40 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
 
     @callback
     def _async_refresh_finished(self) -> None:
-        """Look for the text of a fault without holding the state back."""
+        """
+        Report the fault of a poll, a new one only once its text was looked up.
+
+        The sensors change once for each fault, and the poll waits for no cloud.
+        """
         super()._async_refresh_finished()
         state: VacuumState | None = self.data
         if not self.last_update_success or state is None:
             return
         if state.fault:
             self._last_fault = state.fault
-        # A sensor keeps the last fault, whose text may come after the recovery.
-        keeps_last = EntityKey.LAST_FAULT_SENSOR in self.spec.entities
-        code = self._last_fault if keeps_last else state.fault
-        if self.cloud is None or not code or self.known_fault_text(code):
-            self._announce_fault()
-        elif self._fault_text_task is None or self._fault_text_task.done():
+        if self._unexplained_fault is None:
+            fault = ReportedFault(state.fault, state.raw_fault_codes)
+            if fault.code:
+                fault = replace(fault, text=self.known_fault_text(fault.code))
+            shown = state.reported_fault
+            is_new = shown is None or shown.code != fault.code
+            if self.cloud is not None and fault.code and is_new and not fault.text:
+                self._unexplained_fault = fault
+            else:
+                self._report_fault(fault)
+        self._look_up_fault_text()
+
+    def _look_up_fault_text(self) -> None:
+        """Ask for the text that is missing, unless one is being asked for."""
+        if self._fault_text_task is not None and not self._fault_text_task.done():
+            return
+        code = self.data.fault
+        if self._unexplained_fault is not None:
+            code = self._unexplained_fault.code
+        elif EntityKey.LAST_FAULT_SENSOR in self.spec.entities:
+            # It keeps the last fault, whose text may come after the recovery.
+            code = self._last_fault
+        if self.cloud is not None and code and not self.known_fault_text(code):
             self._fault_text_task = self.config_entry.async_create_background_task(
                 self.hass,
                 self._async_look_up_fault_text(self.cloud, code),
@@ -209,47 +230,50 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
             )
 
     async def _async_look_up_fault_text(self, cloud: XiaomiCloud, code: int) -> None:
-        """Ask the account for the text of a fault and show it when it comes."""
+        """Ask the account for the text of a fault, then report the one that waits."""
         try:
-            text = await cloud.async_fault_text(code)
+            await self._async_ask_for_fault_text(cloud, code)
+            waiting = self._unexplained_fault
+            if waiting is not None and waiting.code and waiting.code != code:
+                # It was raised meanwhile.
+                await self._async_ask_for_fault_text(cloud, waiting.code)
+        finally:
+            fault = self._unexplained_fault or self.data.reported_fault
+            self._unexplained_fault = None
+            if fault is not None and fault.code:
+                text = self.known_fault_text(fault.code)
+                self._report_fault(replace(fault, text=text))
+            # Not async_set_updated_data, which would postpone the next poll. The
+            # last fault may have got its text even when none is active any more.
+            self.async_update_listeners()
+
+    async def _async_ask_for_fault_text(self, cloud: XiaomiCloud, code: int) -> None:
+        try:
+            await cloud.async_fault_text(code)
         except XiaomiCloudAuthError:
             # Home Assistant opens a single form, however often it is asked to.
             self.config_entry.async_start_reauth(self.hass)
-            text = None
-        if text:
-            if self.data.fault == code:
-                # Not async_set_updated_data, which would postpone the next poll.
-                self.data = replace(self.data, fault_text=text)
-            # The last fault keeps its text even when it is not active any more.
-            self.async_update_listeners()
-        self._announce_fault()
+
+    def _report_fault(self, fault: ReportedFault) -> None:
+        """Hand a fault to the sensors, telling the log about a new one."""
+        previous = self.data.reported_fault
+        self.data = replace(self.data, reported_fault=fault)
+        if (
+            EntityKey.LAST_FAULT_SENSOR in self.spec.entities
+            and previous is not None
+            and previous.code is not None
+            and fault.code
+            and fault.code != previous.code
+        ):
+            LOGGER.warning(
+                "Vacuum raised fault %s: %s",
+                fault.code,
+                fault.text or "no text from the Xiaomi cloud",
+            )
 
     def known_fault_text(self, code: int) -> str | None:
         """Return the text of a fault, if the account has told it already."""
         return self.cloud.known_fault_text(code) if self.cloud is not None else None
-
-    def _is_new_fault(self, state: VacuumState) -> bool:
-        """Tell a fault that became active since the previous poll."""
-        previous: VacuumState | None = self.data
-        return bool(
-            EntityKey.LAST_FAULT_SENSOR in self.spec.entities
-            and state.fault
-            and previous is not None
-            and previous.fault is not None
-            and state.fault != previous.fault
-        )
-
-    def _announce_fault(self) -> None:
-        """Log a new fault, once its text had the chance to arrive."""
-        if self._unannounced_fault is None:
-            return
-        text = self.known_fault_text(self._unannounced_fault)
-        LOGGER.warning(
-            "Vacuum raised fault %s: %s",
-            self._unannounced_fault,
-            text or "no text from the Xiaomi cloud",
-        )
-        self._unannounced_fault = None
 
     def _follow_cleaning_job(self, state: VacuumState) -> None:
         """Poll faster while a cleaning job runs; keep the cadence if unsure."""

@@ -1,22 +1,16 @@
 """Device fault sensor for xiaomi_vacuum."""
 
-from homeassistant.components.sensor import SensorEntity
-from homeassistant.helpers.translation import async_get_cached_translations
-
-from ..const import DOMAIN
-from ..entities import XiaomiVacuumEntity
-
-# The same in every language: automations compare the state with it.
-_HEALTHY = "OK"
+from .fault_base import _XiaomiVacuumFaultSensor
 
 
-class XiaomiVacuumErrorSensor(XiaomiVacuumEntity, SensorEntity):
+class XiaomiVacuumErrorSensor(_XiaomiVacuumFaultSensor):
     """
     The active fault in words, ``OK`` when there is none.
 
     The vacuum reports a code, and Xiaomi publishes no table of their texts. The
-    account has the text of a fault that was raised, already in its language. Until
-    it comes, or without an account, the state has the code.
+    account has the text of a fault that was raised, already in its language. A fault
+    without one is ``Error <code>``. Automations compare the state with both of these,
+    so they are the same in every language.
     """
 
     _attr_translation_key = "error"
@@ -30,22 +24,14 @@ class XiaomiVacuumErrorSensor(XiaomiVacuumEntity, SensorEntity):
     @property
     def native_value(self) -> str | None:
         """Return the text of the fault, ``OK`` when healthy, or its code."""
-        state = self.coordinator.data
-        if state.fault is None:
+        fault = self._fault
+        if fault is None or fault.code is None:
             return None
-        if state.fault == 0:
-            return _HEALTHY
-        return state.fault_text or self._describe(state.fault)
+        if fault.code == 0:
+            return "OK"
+        return fault.text or f"Error {fault.code}"
 
     @property
     def extra_state_attributes(self) -> dict[str, int | None]:
         """Keep the raw numeric fault code available."""
-        return {"fault_code": self.coordinator.data.fault}
-
-    def _describe(self, code: int) -> str:
-        """Return the name of a fault that has no text, in the language of the user."""
-        texts = async_get_cached_translations(
-            self.hass, self.hass.config.language, "common", DOMAIN
-        )
-        label = texts.get(f"component.{DOMAIN}.common.fault_without_text")
-        return label.format(code=code) if label else str(code)
+        return {"fault_code": self._fault.code if self._fault else None}

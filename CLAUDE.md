@@ -53,6 +53,10 @@ here.
     or its map arrives. It is never a reauth: signing in again would not change it.
   - A vacuum listed with another local token was paired again (`vacuum_paired_again`),
     and only a reconfigure stores the new one. Its device id or its MAC address tells.
+- **A fault is reported once, with its text.** A poll never waits for the cloud.
+  `VacuumState.fault` changes at once, and the vacuum entity shows it.
+  `reported_fault`, which the fault sensors show, keeps the previous fault while the
+  text of a new one is looked up, so each sensor changes once for each fault.
 - **Commands** go through `_async_command` of the base entity: it sends, shows the
   new value at once, and schedules one read 5 s after the last command. The vacuum
   takes 1 to 2 s to show what it did. A failure becomes a translated error, and the

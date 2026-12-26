@@ -22,6 +22,7 @@ from custom_components.xiaomi_vacuum.spec import (
     FaultIdsReading,
     Property,
 )
+from tests.conftest import with_fault
 
 _MODEL = "xiaomi.vacuum.ov21gl"
 
@@ -75,7 +76,7 @@ async def test_ov21_departure_notice_keeps_cleaning(hass, setup_model):
     """100028 with status 4: the robot leaves the dock for a clean, no ERROR."""
     entry, _device = await setup_model(_MODEL)
     coord = entry.runtime_data.coordinator
-    coord.async_set_updated_data(replace(coord.data, status=4, fault=100028))
+    coord.async_set_updated_data(with_fault(replace(coord.data, status=4), 100028))
     await hass.async_block_till_done()
     assert hass.states.get("vacuum.5_pro").state == "cleaning"
     assert hass.states.get("sensor.5_pro_error_code").state == "100028"
@@ -84,7 +85,7 @@ async def test_ov21_departure_notice_keeps_cleaning(hass, setup_model):
 async def test_ov21_real_fault_still_forces_error(hass, setup_model):
     entry, _device = await setup_model(_MODEL)
     coord = entry.runtime_data.coordinator
-    coord.async_set_updated_data(replace(coord.data, status=4, fault=210009))
+    coord.async_set_updated_data(with_fault(replace(coord.data, status=4), 210009))
     await hass.async_block_till_done()
     assert hass.states.get("vacuum.5_pro").state == "error"
 

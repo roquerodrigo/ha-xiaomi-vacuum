@@ -23,7 +23,7 @@ from custom_components.xiaomi_vacuum.spec import (
     PlainFaultReading,
     Property,
 )
-from tests.conftest import MODEL_FIXTURES
+from tests.conftest import MODEL_FIXTURES, with_fault
 
 _MODEL = "rockrobo.vacuum.v1"
 VACUUM_ID = "vacuum.mi_robot"
@@ -35,7 +35,8 @@ async def _setup(setup_model):
 
 async def _report(hass, entry, **values):
     coordinator = entry.runtime_data.coordinator
-    coordinator.async_set_updated_data(replace(coordinator.data, **values))
+    state = replace(coordinator.data, **values)
+    coordinator.async_set_updated_data(with_fault(state, state.fault))
     await hass.async_block_till_done()
 
 

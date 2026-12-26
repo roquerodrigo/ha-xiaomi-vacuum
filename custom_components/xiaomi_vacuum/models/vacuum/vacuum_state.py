@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from .reported_fault import ReportedFault
     from .station_status import StationStatus
 
 
@@ -15,16 +16,16 @@ class VacuumState:
     A field has the name of its property. It is ``None`` when the model does not
     publish the property, or the vacuum left it out of the answer.
 
-    ``fault`` is the code the entities show, 0 when the vacuum is healthy, and
-    ``raw_fault_codes`` every code it reported. ``fault_text`` comes later, from
-    the Xiaomi account.
+    ``fault`` is the code of the active fault, 0 when the vacuum is healthy, and
+    ``raw_fault_codes`` every code it reported. ``reported_fault`` is the one the
+    sensors show: a new fault gets there once its text was looked up.
     """
 
     status: int | None = None
     task_status: int | None = None
     fault: int | None = None
     raw_fault_codes: tuple[int, ...] | None = None
-    fault_text: str | None = None
+    reported_fault: ReportedFault | None = None
     station_status: StationStatus | None = None
     sweep_mop_type: int | None = None
     cleaning_area: int | None = None

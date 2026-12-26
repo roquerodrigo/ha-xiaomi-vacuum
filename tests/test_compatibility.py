@@ -21,6 +21,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import translation
 from homeassistant.helpers.service import async_get_all_descriptions
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import (
@@ -333,6 +334,26 @@ async def test_the_actions_keep_their_fields_and_icons(hass, installed):
         "start_custom_cleaning": {"name"},
         "refresh_fault_history": set(),
     }
+
+
+@pytest.mark.parametrize("language", ["en", "pt-BR", "ru"])
+async def test_the_states_of_the_error_sensor_are_the_same_in_every_language(
+    hass, vacuum, installed, language
+):
+    """Automations compare the state with them."""
+    translation.async_setup(hass)
+    await hass.config.async_update(language=language)
+    await hass.async_block_till_done()
+    (error,) = (
+        entity.entity_id
+        for entity in _registry_entries(hass)
+        if entity.unique_id == f"{ENTRY_ID}_error"
+    )
+    for code, state in ((97, "Error 97"), (0, "OK")):
+        vacuum.raise_fault(code)
+        await installed.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert hass.states.get(error).state == state
 
 
 @pytest.mark.parametrize("model", ["xiaomi.vacuum.d109gl"])
