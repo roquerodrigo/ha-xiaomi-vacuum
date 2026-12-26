@@ -57,10 +57,7 @@ class XiaomiCloudConnector:
             self._session.cookies.set("sdkVersion", "accountsdk-18.8.15", domain=domain)
             self._session.cookies.set("deviceId", self._device_id, domain=domain)
         self._tokens = tokens
-        self._map_endpoints = [
-            "/v2/home/get_interim_file_url",
-            "/v2/home/get_interim_file_url_pro",
-        ]
+        self._map_endpoint: str | None = None
 
     def close(self) -> None:
         """Close the connections, which another request would open again."""
@@ -242,17 +239,18 @@ class XiaomiCloudConnector:
                 mac=device.get("mac"),
             )
 
-    def get_map_url(self, country: str, map_obj_name: str) -> str | None:
-        """Resolve a `map-obj-name` (from MIoT) to a temporary HTTPS download URL."""
+    def get_map_url(
+        self, country: str, map_obj_name: str, endpoints: tuple[str, ...]
+    ) -> str | None:
+        """Resolve a map object name to a temporary URL, trying each endpoint."""
         # Which one works depends on the model, so the last that did goes first.
-        for endpoint in tuple(self._map_endpoints):
+        for endpoint in sorted(endpoints, key=lambda e: e != self._map_endpoint):
             response = self._call(country, endpoint, {"obj_name": map_obj_name})
             if not response:
                 continue
             result = cast("MapUrlResult", response.get("result") or {})
             if url_value := result.get("url"):
-                self._map_endpoints.remove(endpoint)
-                self._map_endpoints.insert(0, endpoint)
+                self._map_endpoint = endpoint
                 return url_value
         return None
 

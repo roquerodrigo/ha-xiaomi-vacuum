@@ -118,7 +118,8 @@ def _parse_station_status(raw: str | None) -> StationStatus | None:
 
 def _parse_map_name(raw: str | None) -> str | None:
     """Return the name of the map in the cloud, alone or in a JSON envelope."""
-    if not raw:
+    # "retry": a Roborock-built vacuum has not uploaded its map yet.
+    if not raw or raw == "retry":
         return None
     payload = _parse_json(raw)
     # Dreame-built models call the key "object_name".

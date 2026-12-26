@@ -13,6 +13,7 @@ from custom_components.xiaomi_vacuum.cloud import (
 from custom_components.xiaomi_vacuum.models import CloudSessionTokens, XiaomiCloudDevice
 from custom_components.xiaomi_vacuum.spec import (
     MODELS,
+    XiaomiMapFormat,
     is_miio_action,
 )
 from tests.vacuum_device import FakeVacuum
@@ -67,6 +68,9 @@ def device(cloud, vacuum) -> XiaomiCloudDevice:
     )
     cloud.adopt_device(device)
     return device
+
+
+ENDPOINTS = XiaomiMapFormat().url_endpoints
 
 
 async def test_a_sign_in_by_qr_code(hass, server):
@@ -171,7 +175,7 @@ async def test_each_region_has_its_own_server(hass, server):
 
 
 async def test_nothing_is_requested_without_the_vacuum_of_the_account(cloud, server):
-    assert await cloud.async_get_map_bytes("0/abc") is None
+    assert await cloud.async_get_map_bytes("0/abc", ENDPOINTS) is None
     assert await cloud.async_call_action(2, 1) is None
     assert await cloud.async_fault_text(7) is None
     with pytest.raises(XiaomiCloudConnectionError):
@@ -185,24 +189,24 @@ async def test_the_map_comes_from_the_endpoint_that_has_it(
 ):
     server.map_blob = b"blob"
     server.map_endpoint = endpoint
-    assert await cloud.async_get_map_bytes("0/abc") == b"blob"
+    assert await cloud.async_get_map_bytes("0/abc", ENDPOINTS) == b"blob"
 
 
 async def test_the_endpoint_that_had_the_map_goes_first(cloud, device, server):
     server.map_blob = b"blob"
     server.map_endpoint = "map_url_pro"
     for _ in range(4):
-        assert await cloud.async_get_map_bytes("0/abc") == b"blob"
+        assert await cloud.async_get_map_bytes("0/abc", ENDPOINTS) == b"blob"
     assert (server.requests["map_url"], server.requests["map_url_pro"]) == (1, 4)
     server.map_endpoint = "map_url"
-    assert await cloud.async_get_map_bytes("0/abc") == b"blob"
+    assert await cloud.async_get_map_bytes("0/abc", ENDPOINTS) == b"blob"
 
 
 async def test_a_map_the_account_does_not_have_is_none(cloud, device, server):
-    assert await cloud.async_get_map_bytes("0/abc") is None
+    assert await cloud.async_get_map_bytes("0/abc", ENDPOINTS) is None
     server.map_blob = b"blob"
     server.failures["map_download"] = 404
-    assert await cloud.async_get_map_bytes("0/abc") is None
+    assert await cloud.async_get_map_bytes("0/abc", ENDPOINTS) is None
 
 
 @pytest.mark.parametrize("model", sorted(MODELS))
@@ -514,7 +518,7 @@ async def test_no_request_waits_for_an_answer_for_long(cloud, device, server):
     await cloud.async_qr_start()
     server.expire_service_token()
     await cloud.async_list_devices()
-    await cloud.async_get_map_bytes("0/abc")
+    await cloud.async_get_map_bytes("0/abc", ENDPOINTS)
     await cloud.async_call_action(2, 1)
     await cloud.async_fault_text(7)
     assert not {

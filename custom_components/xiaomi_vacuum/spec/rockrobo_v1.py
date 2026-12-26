@@ -29,8 +29,8 @@ How it differs from the MIoT models:
 - resume is ``app_start``, which continues a paused job
 - no rooms, no zone cleaning, no mop, no dock settings: ``room_cleaning`` stays
   None and nothing else is mapped
-- no map yet: the cloud map is a Roborock ``rr`` blob (``get_map_v1``, then
-  ``/home/getmapfileurl``), which waits for the SDK's Roborock map decoder
+- the map is a Roborock ``rr`` blob: ``get_map_v1`` uploads it and returns its
+  object name, ``/home/getmapfileurl`` resolves the download
 - no fault event in the cloud message feed is known, so no fault history
 - the area values are mm² and the cleaning totals seconds; the bindings divide
   them into m² and minutes
@@ -39,6 +39,7 @@ How it differs from the MIoT models:
 from typing import TYPE_CHECKING
 
 from .device_protocol import MiioProtocol
+from .map_format import RoborockMapFormat
 from .model_actions import ModelActions
 from .model_spec import ModelSpec
 from .property import Property
@@ -131,6 +132,8 @@ _PROPERTY_MAPPING: dict[Property, PropertyBinding] = {
         "key": "clean_count",
         "index": 2,
     },
+    # Uploads the current map and names it, or answers "retry".
+    Property.MAP_OBJ_NAME: {"method": "get_map_v1", "index": 0, "optional": True},
 }
 
 _ACTIONS = ModelActions(
@@ -182,4 +185,5 @@ ROCKROBO_V1 = ModelSpec(
     status=_STATUS,
     fan_speeds={"silent": 38, "basic": 60, "strong": 75, "full_speed": 100},
     protocol=MiioProtocol(),
+    map_format=RoborockMapFormat(),
 )

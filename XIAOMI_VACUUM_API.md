@@ -512,9 +512,10 @@ cleaning, 6 returning home, 7 manual mode, 8 charging, 9 charging problem, 10
 paused, 11 spot cleaning, 12 error, 13 shutting down, 14 updating, 15 docking,
 16 going to target, 17 zoned cleaning, 100 charging complete.
 
-The map is not read yet. The cloud map is resolved by `/home/getmapfileurl`
-(`{"obj_name": "robomap/..."}`) and is a gzip stream of the Roborock `rr`
-block format; reading it waits for a Roborock map decoder in the SDK.
+`get_map_v1` uploads the map and returns its object name (`robomap/...`), or
+`retry` while there is none. `/home/getmapfileurl` (`{"obj_name": ...}`)
+resolves it to a gzip stream of the Roborock `rr` block format, read by the
+SDK's `RoborockMapDecoder`.
 
 ## 5.3 Spec of `xiaomi.vacuum.ov21gl` (5 Pro, v2) relative to the X20 Max
 
