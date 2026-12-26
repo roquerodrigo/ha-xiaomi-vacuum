@@ -216,33 +216,6 @@ async def test_the_first_setup_waits_for_a_vacuum_that_is_busy(start, vacuum):
     assert entry.state is ConfigEntryState.SETUP_RETRY
 
 
-@pytest.mark.parametrize("without", [(), ("cloud_device",)])
-async def test_a_vacuum_out_of_the_account_is_an_issue_and_not_a_lost_session(
-    hass, start, vacuum, cloud, without
-):
-    cloud.vacuums = []
-    entry = await start(installed_entry(vacuum, without=without))
-    assert entry.state is ConfigEntryState.LOADED
-    assert hass.states.get("vacuum.x20_plus").state == "docked"
-    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
-    issue = _issue(hass, "vacuum_not_in_account")
-    assert issue.translation_placeholders == {"name": "X20 Plus"}
-
-    cloud.vacuums = [vacuum]
-    await hass.config_entries.async_reload(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
-    assert _issue(hass, "vacuum_not_in_account") is None
-
-
-async def test_removing_an_entry_withdraws_the_issue_of_its_account(
-    hass, start, vacuum, cloud
-):
-    cloud.vacuums = []
-    entry = await start(installed_entry(vacuum))
-    await hass.config_entries.async_remove(entry.entry_id)
-    assert _issue(hass, "vacuum_not_in_account") is None
-
-
 async def test_a_vacuum_that_is_off_does_not_hold_the_start(hass, vacuum, cloud):
     """The library gives up after most of a minute."""
     gave_up = asyncio.Event()

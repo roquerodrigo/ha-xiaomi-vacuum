@@ -92,7 +92,11 @@
         },
         "vacuum_not_in_account": {
             "title": "{name} não está na conta Xiaomi",
-            "description": "A conta Xiaomi desta entrada não lista mais o aspirador na região em que ele foi configurado. O controle local continua funcionando, mas o mapa e o texto das falhas não podem ser lidos.\n\nIsso acontece quando o aspirador foi removido da conta, deixou de ser compartilhado com ela ou foi pareado em outra região.\n\nPareie o aspirador com a conta de novo, ou abra a integração, selecione o aspirador e escolha Reconfigurar para trocar a região ou entrar com outra conta."
+            "description": "A conta Xiaomi desta entrada não lista o aspirador na região da entrada nem fornece o mapa dele. O controle local continua funcionando, mas o mapa e o texto das novas falhas não podem ser lidos.\n\nIsso acontece quando o aspirador foi removido da conta, deixou de ser compartilhado com ela ou foi pareado em outra região.\n\nSe o aspirador foi removido, pareie-o de novo no aplicativo Mi Home. Depois abra a integração, selecione o aspirador e escolha Reconfigurar, onde também é possível trocar a região ou entrar com outra conta.\n\nO Home Assistant continua procurando o aspirador, pelo menos uma vez por hora. Este problema some sozinho quando ele é encontrado ou quando o mapa dele chega."
+        },
+        "vacuum_paired_again": {
+            "title": "{name} foi pareado de novo",
+            "description": "A conta Xiaomi lista o aspirador com outro token local, que ele recebe quando é pareado de novo no aplicativo Mi Home. O Home Assistant tem o antigo, que o aspirador não aceita mais.\n\nAbra a integração, selecione o aspirador e escolha Reconfigurar para salvar o token novo."
         }
     },
     "entity": {

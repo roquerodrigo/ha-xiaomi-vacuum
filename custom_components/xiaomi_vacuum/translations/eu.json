@@ -92,7 +92,11 @@
         },
         "vacuum_not_in_account": {
             "title": "{name} ez dago Xiaomi kontuan",
-            "description": "Sarrera honetako Xiaomi kontuak ez du jada xurgagailua agertzen konfiguratu zen eskualdean. Tokiko kontrolak funtzionatzen jarraitzen du, baina ezin dira mapa eta akatsen testua irakurri.\n\nXurgagailua kontutik kendu denean, kontuarekin partekatzeari utzi zaionean edo beste eskualde batean parekatu denean gertatzen da.\n\nParekatu berriro xurgagailua kontuarekin, edo ireki integrazioa, hautatu xurgagailua eta aukeratu Birkonfiguratu, beste eskualde bat aukeratzeko edo beste kontu batekin saioa hasteko."
+            "description": "Sarrera honetako Xiaomi kontuak ez du xurgagailua agertzen sarreraren eskualdean, eta ez du haren maparik ematen. Tokiko kontrolak funtzionatzen jarraitzen du, baina ezin dira mapa eta akats berrien testua irakurri.\n\nXurgagailua kontutik kendu denean, kontuarekin partekatzeari utzi zaionean edo beste eskualde batean parekatu denean gertatzen da.\n\nXurgagailua kendu bada, parekatu berriro Mi Home aplikazioan. Ondoren, ireki integrazioa, hautatu xurgagailua eta aukeratu Birkonfiguratu; bertan beste eskualde bat aukeratu edo beste kontu batekin saioa has dezakezu.\n\nHome Assistantek xurgagailua bilatzen jarraitzen du, gutxienez orduan behin. Arazo hau berez desagertzen da xurgagailua aurkitzen denean edo haren mapa iristen denean."
+        },
+        "vacuum_paired_again": {
+            "title": "{name} berriro parekatu da",
+            "description": "Xiaomi kontuak xurgagailua beste tokiko token batekin agertzen du; Mi Home aplikazioan berriro parekatzean jasotzen du. Home Assistantek zaharra du, eta xurgagailuak ez du jada onartzen.\n\nIreki integrazioa, hautatu xurgagailua eta aukeratu Birkonfiguratu, token berria gordetzeko."
         }
     },
     "entity": {

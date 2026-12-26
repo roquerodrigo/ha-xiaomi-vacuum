@@ -13,6 +13,7 @@ from xiaomi_vacuum_sdk import MapRenderer, RenderOptions
 
 from ..cloud import XiaomiCloudAuthError, XiaomiCloudConnectionError
 from ..const import DOMAIN, LOGGER
+from ..issues import async_delete_vacuum_not_in_account_issue
 from ..models import MapCalibration, MapRoom, VacuumMap
 from ..spec import CleaningJobSignal
 
@@ -66,6 +67,8 @@ class XiaomiVacuumMapCoordinator(DataUpdateCoordinator["VacuumMap | None"]):
         self._last_raw: bytes | None = None
         self._renderer = MapRenderer(RenderOptions())
         self._is_cleaning = False
+        #: The account gave the map the last time it was asked for it.
+        self.is_map_served = False
 
     @callback
     def async_follow_cleaning_job(self) -> None:
@@ -110,6 +113,9 @@ class XiaomiVacuumMapCoordinator(DataUpdateCoordinator["VacuumMap | None"]):
         try:
             raw = await self._cloud.async_get_map_bytes(state.map_obj_name)
             LOGGER.debug("Map of %s bytes", len(raw) if raw else 0)
+            self.is_map_served = bool(raw)
+            if raw:
+                async_delete_vacuum_not_in_account_issue(self.hass, self.config_entry)
             if not raw or raw == self._last_raw:
                 return self.data
             rendered = await self.hass.async_add_executor_job(self._render, raw, device)

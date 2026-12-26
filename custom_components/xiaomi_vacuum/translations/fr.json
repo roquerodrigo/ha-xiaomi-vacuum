@@ -92,7 +92,11 @@
         },
         "vacuum_not_in_account": {
             "title": "{name} n'est pas dans le compte Xiaomi",
-            "description": "Le compte Xiaomi de cette entrée ne contient plus l'aspirateur dans la région avec laquelle il a été configuré. Le contrôle local continue de fonctionner, mais la carte et le texte des erreurs ne peuvent plus être lus.\n\nCela se produit lorsque l'aspirateur a été retiré du compte, n'est plus partagé avec lui ou a été associé dans une autre région.\n\nAssociez de nouveau l'aspirateur au compte, ou ouvrez l'intégration, sélectionnez l'aspirateur et choisissez Reconfigurer pour changer de région ou vous connecter avec un autre compte."
+            "description": "Le compte Xiaomi de cette entrée ne contient pas l'aspirateur dans la région de l'entrée et ne fournit pas sa carte. Le contrôle local continue de fonctionner, mais la carte et le texte des nouvelles erreurs ne peuvent pas être lus.\n\nCela se produit lorsque l'aspirateur a été retiré du compte, n'est plus partagé avec lui ou a été associé dans une autre région.\n\nSi l'aspirateur a été retiré, associez-le de nouveau dans l'application Mi Home. Ouvrez ensuite l'intégration, sélectionnez l'aspirateur et choisissez Reconfigurer, où vous pouvez aussi changer de région ou vous connecter avec un autre compte.\n\nHome Assistant continue de chercher l'aspirateur, au moins une fois par heure. Ce problème disparaît de lui-même lorsque l'aspirateur est trouvé ou que sa carte arrive."
+        },
+        "vacuum_paired_again": {
+            "title": "{name} a été associé de nouveau",
+            "description": "Le compte Xiaomi contient l'aspirateur avec un autre jeton local, qu'il reçoit lorsqu'il est associé de nouveau dans l'application Mi Home. Home Assistant a l'ancien, que l'aspirateur n'accepte plus.\n\nOuvrez l'intégration, sélectionnez l'aspirateur et choisissez Reconfigurer pour enregistrer le nouveau jeton."
         }
     },
     "entity": {

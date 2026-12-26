@@ -92,7 +92,11 @@
         },
         "vacuum_not_in_account": {
             "title": "{name} nije na Xiaomi nalogu",
-            "description": "Xiaomi nalog ovog unosa više ne prikazuje usisivač u regionu sa kojim je podešen. Lokalna kontrola i dalje radi, ali mapa i tekst grešaka ne mogu da se pročitaju.\n\nTo se dešava kada je usisivač uklonjen sa naloga, kada više nije deljen sa njim ili kada je uparen u drugom regionu.\n\nPonovo uparite usisivač sa nalogom, ili otvorite integraciju, izaberite usisivač i odaberite Rekonfiguriši da biste izabrali drugi region ili se prijavili drugim nalogom."
+            "description": "Xiaomi nalog ovog unosa ne prikazuje usisivač u regionu unosa i ne daje njegovu mapu. Lokalna kontrola i dalje radi, ali mapa i tekst novih grešaka ne mogu da se pročitaju.\n\nTo se dešava kada je usisivač uklonjen sa naloga, kada više nije deljen sa njim ili kada je uparen u drugom regionu.\n\nAko je usisivač uklonjen, ponovo ga uparite u aplikaciji Mi Home. Zatim otvorite integraciju, izaberite usisivač i odaberite Rekonfiguriši, gde možete i da izaberete drugi region ili da se prijavite drugim nalogom.\n\nHome Assistant nastavlja da traži usisivač, najmanje jednom na sat. Ovaj problem nestaje sam kada usisivač bude pronađen ili kada stigne njegova mapa."
+        },
+        "vacuum_paired_again": {
+            "title": "{name} je ponovo uparen",
+            "description": "Xiaomi nalog prikazuje usisivač sa drugim lokalnim tokenom, koji dobija kada se ponovo upari u aplikaciji Mi Home. Home Assistant ima stari, koji usisivač više ne prihvata.\n\nOtvorite integraciju, izaberite usisivač i odaberite Rekonfiguriši da biste sačuvali novi token."
         }
     },
     "entity": {

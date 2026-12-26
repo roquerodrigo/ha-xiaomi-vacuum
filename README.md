@@ -501,10 +501,15 @@ missing. Use the link in the repair to request support. The model is already
 filled in.
 
 **A repair says the vacuum is not in the Xiaomi account.** The account you signed
-in with no longer lists the vacuum in that region, so there is no map and no text
-for the faults. Pair the vacuum to the account again in Mi Home, or select
-**Reconfigure** in the integration to pick another region or sign in with another
-account.
+in with did not list the vacuum in that region, at least twice, and there is no map
+and no text for new faults. If the vacuum was removed from the account, pair it
+again in Mi Home. Then select **Reconfigure** in the integration, where you can also
+pick another region or sign in with another account. Home Assistant keeps looking
+for the vacuum, at least once an hour, and the repair goes away when it is found.
+
+**A repair says the vacuum was paired again.** Pairing gives the vacuum a new local
+token, and it no longer accepts the one Home Assistant has. Select **Reconfigure** in
+the integration to store the new one.
 
 **Reconnecting says the account does not have this vacuum.** You signed in with
 another Xiaomi account. Submit again and sign in with the one the vacuum is paired

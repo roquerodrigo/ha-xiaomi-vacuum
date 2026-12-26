@@ -92,7 +92,11 @@
         },
         "vacuum_not_in_account": {
             "title": "{name} is not in the Xiaomi account",
-            "description": "The Xiaomi account of this entry no longer lists the vacuum in the region it was set up with. Local control keeps working, but the map and the text of the faults cannot be read.\n\nIt happens when the vacuum was removed from the account, when it stopped being shared with it, or when it was paired in another region.\n\nPair the vacuum to the account again, or open the integration, select the vacuum and choose Reconfigure to pick another region or sign in with another account."
+            "description": "The Xiaomi account of this entry does not list the vacuum in the region of the entry, and gives no map of it. Local control keeps working, but the map and the text of new faults cannot be read.\n\nIt happens when the vacuum was removed from the account, when it stopped being shared with it, or when it was paired in another region.\n\nIf the vacuum was removed, pair it again in the Mi Home app. Then open the integration, select the vacuum and choose Reconfigure, where you can also pick another region or sign in with another account.\n\nHome Assistant keeps looking for the vacuum, at least once an hour. This issue clears by itself when it is found or its map arrives."
+        },
+        "vacuum_paired_again": {
+            "title": "{name} was paired again",
+            "description": "The Xiaomi account lists the vacuum with another local token, which it gets when it is paired again in the Mi Home app. Home Assistant has the old one, which the vacuum no longer accepts.\n\nOpen the integration, select the vacuum and choose Reconfigure to store the new token."
         }
     },
     "entity": {

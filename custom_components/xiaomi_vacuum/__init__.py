@@ -6,7 +6,7 @@ from homeassistant.const import Platform
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 
-from .account import async_connect_account, async_create_cloud
+from .account import VacuumLookup, async_create_cloud
 from .api import XiaomiVacuumApiClient, XiaomiVacuumApiClientError
 from .const import CONF_HOST, CONF_TOKEN, DOMAIN
 from .coordinators import XiaomiVacuumMapCoordinator, XiaomiVacuumStateCoordinator
@@ -16,6 +16,7 @@ from .issues import (
     async_delete_cannot_connect_issue,
     async_delete_unsupported_model_issue,
     async_delete_vacuum_not_in_account_issue,
+    async_delete_vacuum_paired_again_issue,
 )
 from .models import XiaomiVacuumData
 from .services import (
@@ -121,7 +122,7 @@ async def async_setup_entry(
         entry.async_create_background_task(
             hass, map_coordinator.async_refresh(), f"{DOMAIN}_map_first_refresh"
         )
-        async_connect_account(hass, entry, cloud, map_coordinator.async_request_refresh)
+        VacuumLookup(hass, entry, cloud, map_coordinator).async_start()
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
@@ -173,4 +174,5 @@ async def async_remove_entry(
     async_delete_cannot_connect_issue(hass, entry)
     async_delete_unsupported_model_issue(hass, entry)
     async_delete_vacuum_not_in_account_issue(hass, entry)
+    async_delete_vacuum_paired_again_issue(hass, entry)
     await XiaomiVacuumMapStore(hass, entry.entry_id).async_remove()
