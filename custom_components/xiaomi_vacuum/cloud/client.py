@@ -14,6 +14,7 @@ from .connector import XiaomiCloudConnector
 from .exceptions import (
     XiaomiCloudAuthError,
     XiaomiCloudConnectionError,
+    XiaomiCloudDeviceNotFoundError,
     XiaomiCloudError,
 )
 from .redaction import response_key_names, sanitized_error_text
@@ -69,6 +70,13 @@ class XiaomiCloud:
     def tokens(self) -> CloudSessionTokens | None:
         """The session in use, or ``None`` before a sign-in."""
         return self._connector.tokens
+
+    def adopt_tokens(self, tokens: CloudSessionTokens) -> None:
+        """Use a session that another client of the same account renewed."""
+        self._connector.adopt_tokens(tokens)
+        self._is_login_refused = False
+        self._failed_renewals = 0
+        self._next_renewal_at = 0.0
 
     async def async_close(self) -> None:
         """Close the connections to the cloud."""
@@ -139,8 +147,8 @@ class XiaomiCloud:
         """Find the vacuum in the cloud account and keep it on this client."""
         device = await self._run(self._connector.find_device, token, self._country)
         if device is None:
-            msg = "No device matching the configured token found in the cloud account"
-            raise XiaomiCloudError(msg)
+            msg = "The Xiaomi account does not list the vacuum"
+            raise XiaomiCloudDeviceNotFoundError(msg)
         self.adopt_device(device)
         return device
 

@@ -24,13 +24,15 @@
                 "description": "La session du cloud Xiaomi a expiré, la carte de nettoyage n'est donc plus mise à jour. Validez pour afficher un nouveau code QR et vous reconnecter. L'aspirateur et ses autres entités continuent de fonctionner en attendant."
             },
             "reconfigure": {
-                "title": "Changer la région du cloud Xiaomi",
-                "description": "Choisissez la région dans laquelle votre compte Xiaomi est enregistré. La session cloud actuelle est réutilisée, aucun nouveau scan de code QR n'est donc nécessaire. Si la région est incorrecte, l'aspirateur ne sera pas trouvé.",
+                "title": "Rechercher à nouveau l'aspirateur",
+                "description": "Recherche à nouveau l'aspirateur dans le compte Xiaomi et enregistre son adresse, son nom et sa région actuels. La session cloud actuelle est réutilisée, aucun nouveau scan de code QR n'est donc nécessaire. Si la région est incorrecte, l'aspirateur ne sera pas trouvé.",
                 "data": {
-                    "cloud_country": "Région"
+                    "cloud_country": "Région",
+                    "sign_in": "Se reconnecter"
                 },
                 "data_description": {
-                    "cloud_country": "Le serveur cloud Mi Home qui héberge votre compte."
+                    "cloud_country": "Le serveur cloud Mi Home qui héberge votre compte.",
+                    "sign_in": "Affiche un nouveau code QR, pour utiliser un autre compte Xiaomi."
                 }
             },
             "discover": {
@@ -38,6 +40,9 @@
                 "description": "Plusieurs aspirateurs ont été trouvés dans votre compte. Choisissez celui à ajouter.",
                 "data": {
                     "device": "Aspirateur"
+                },
+                "data_description": {
+                    "device": "Le nom dans l'application Mi Home, le modèle et l'adresse sur votre réseau."
                 }
             }
         },
@@ -46,7 +51,8 @@
         },
         "error": {
             "qr_not_scanned": "Le code QR n'a pas été scanné à temps. Un nouveau code est affiché, réessayez.",
-            "qr_not_started": "Xiaomi n'a pas fourni de code QR. Vérifiez la connexion à Internet, puis réessayez."
+            "qr_not_started": "Xiaomi n'a pas fourni de code QR. Vérifiez la connexion à Internet, puis réessayez.",
+            "wrong_account": "Le compte Xiaomi utilisé pour la connexion ne contient pas cet aspirateur. Connectez-vous avec le compte auquel il est associé dans l'application Mi Home."
         },
         "abort": {
             "already_configured": "Cet aspirateur est déjà configuré.",
@@ -58,8 +64,8 @@
             "local_probe_failed": "La détection locale a échoué de façon inattendue. Consultez les journaux.",
             "reauth_successful": "Session du cloud Xiaomi renouvelée. La carte de nettoyage va de nouveau se mettre à jour.",
             "reauth_failed": "Impossible de renouveler la session du cloud Xiaomi. Réessayez.",
-            "reconfigure_successful": "Région mise à jour. L'aspirateur utilise désormais le serveur cloud Xiaomi choisi.",
-            "unique_id_mismatch": "L'aspirateur trouvé dans cette région est un autre appareil que celui de cette entrée. La région n'a pas été modifiée."
+            "reconfigure_successful": "L'aspirateur a été trouvé ; son adresse, son nom et sa région ont été mis à jour.",
+            "unique_id_mismatch": "L'aspirateur trouvé est un autre appareil que celui de cette entrée. Rien n'a été modifié."
         }
     },
     "selector": {
@@ -83,6 +89,10 @@
         "unsupported_model": {
             "title": "{name} est un modèle non pris en charge",
             "description": "L'aspirateur indique le modèle `{model}`, que cette intégration ne connaît pas encore. Elle utilise une spécification approximative pour que le pilotage local de base continue de fonctionner, mais certaines entités (état, erreur, fonctionnalités) peuvent être incorrectes ou absentes. Pour demander sa prise en charge, ouvrez une [demande de prise en charge du modèle]({request_url}) : le modèle y est déjà renseigné."
+        },
+        "vacuum_not_in_account": {
+            "title": "{name} n'est pas dans le compte Xiaomi",
+            "description": "Le compte Xiaomi de cette entrée ne contient plus l'aspirateur dans la région avec laquelle il a été configuré. Le contrôle local continue de fonctionner, mais la carte et le texte des erreurs ne peuvent plus être lus.\n\nCela se produit lorsque l'aspirateur a été retiré du compte, n'est plus partagé avec lui ou a été associé dans une autre région.\n\nAssociez de nouveau l'aspirateur au compte, ou ouvrez l'intégration, sélectionnez l'aspirateur et choisissez Reconfigurer pour changer de région ou vous connecter avec un autre compte."
         }
     },
     "entity": {

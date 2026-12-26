@@ -24,13 +24,15 @@
                 "description": "Xiaomi cloud sesija je istekla, pa je mapa čišćenja prestala da se ažurira. Potvrdite da biste prikazali novi QR kod i ponovo se prijavili — usisivač i njegovi ostali entiteti nastavljaju da rade u međuvremenu."
             },
             "reconfigure": {
-                "title": "Promenite Xiaomi cloud region",
-                "description": "Izaberite region u kojem je registrovan vaš Xiaomi nalog. Trenutna cloud sesija se ponovo koristi, tako da nije potrebno novo skeniranje QR koda. Ako je region pogrešan, usisivač neće biti pronađen.",
+                "title": "Ponovo pronađite usisivač",
+                "description": "Ponovo traži usisivač na Xiaomi nalogu i čuva njegovu trenutnu adresu, ime i region. Trenutna cloud sesija se ponovo koristi, tako da nije potrebno novo skeniranje QR koda. Ako je region pogrešan, usisivač neće biti pronađen.",
                 "data": {
-                    "cloud_country": "Region"
+                    "cloud_country": "Region",
+                    "sign_in": "Ponovo se prijavi"
                 },
                 "data_description": {
-                    "cloud_country": "Mi Home cloud server koji hostuje vaš nalog."
+                    "cloud_country": "Mi Home cloud server koji hostuje vaš nalog.",
+                    "sign_in": "Prikazuje novi QR kod, za korišćenje drugog Xiaomi naloga."
                 }
             },
             "discover": {
@@ -38,6 +40,9 @@
                 "description": "Pronađeno je više od jednog usisivača na vašem nalogu. Izaberite onaj koji želite da dodate.",
                 "data": {
                     "device": "Usisivač"
+                },
+                "data_description": {
+                    "device": "Naziv u aplikaciji Mi Home, model i adresa na vašoj mreži."
                 }
             }
         },
@@ -46,7 +51,8 @@
         },
         "error": {
             "qr_not_scanned": "QR kod nije skeniran na vreme. Prikazan je novi kod — pokušajte ponovo.",
-            "qr_not_started": "Xiaomi nije dao QR kod. Proverite internet vezu i pokušajte ponovo."
+            "qr_not_started": "Xiaomi nije dao QR kod. Proverite internet vezu i pokušajte ponovo.",
+            "wrong_account": "Xiaomi nalog kojim ste se prijavili nema ovaj usisivač. Prijavite se nalogom sa kojim je uparen u aplikaciji Mi Home."
         },
         "abort": {
             "already_configured": "Ovaj usisivač je već konfigurisan.",
@@ -58,8 +64,8 @@
             "local_probe_failed": "Lokalno ispitivanje nije uspelo neočekivano. Pogledajte dnevnike (logs).",
             "reauth_successful": "Xiaomi cloud sesija je osvežena. Mapa čišćenja će ponovo početi da se ažurira.",
             "reauth_failed": "Nije moguće osvežiti Xiaomi cloud sesiju. Pokušajte ponovo.",
-            "reconfigure_successful": "Region je ažuriran. Usisivač sada koristi izabrani Xiaomi cloud server.",
-            "unique_id_mismatch": "Usisivač pronađen u tom regionu je drugačiji uređaj od ovog unosa. Region je ostao nepromenjen."
+            "reconfigure_successful": "Usisivač je pronađen, a njegova adresa, ime i region su ažurirani.",
+            "unique_id_mismatch": "Pronađeni usisivač je drugačiji uređaj od onog u ovom unosu. Ništa nije promenjeno."
         }
     },
     "selector": {
@@ -83,6 +89,10 @@
         "unsupported_model": {
             "title": "{name} je nepodržani model",
             "description": "Usisivač prijavljuje model `{model}`, koji ova integracija još ne poznaje. Korišćena je približna specifikacija kako bi osnovno lokalno upravljanje nastavilo da radi, ali neki entiteti (status, greška, mogućnosti) mogu biti netačni ili nedostajati. Da biste zatražili podršku, otvorite [zahtev za podršku modela]({request_url}) — model je već popunjen."
+        },
+        "vacuum_not_in_account": {
+            "title": "{name} nije na Xiaomi nalogu",
+            "description": "Xiaomi nalog ovog unosa više ne prikazuje usisivač u regionu sa kojim je podešen. Lokalna kontrola i dalje radi, ali mapa i tekst grešaka ne mogu da se pročitaju.\n\nTo se dešava kada je usisivač uklonjen sa naloga, kada više nije deljen sa njim ili kada je uparen u drugom regionu.\n\nPonovo uparite usisivač sa nalogom, ili otvorite integraciju, izaberite usisivač i odaberite Rekonfiguriši da biste izabrali drugi region ili se prijavili drugim nalogom."
         }
     },
     "entity": {

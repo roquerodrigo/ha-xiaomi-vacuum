@@ -8,10 +8,16 @@ from .unsupported_model import (
     async_create_unsupported_model_issue,
     async_delete_unsupported_model_issue,
 )
+from .vacuum_not_in_account import (
+    async_create_vacuum_not_in_account_issue,
+    async_delete_vacuum_not_in_account_issue,
+)
 
 __all__ = [
     "async_create_cannot_connect_issue",
     "async_create_unsupported_model_issue",
+    "async_create_vacuum_not_in_account_issue",
     "async_delete_cannot_connect_issue",
     "async_delete_unsupported_model_issue",
+    "async_delete_vacuum_not_in_account_issue",
 ]

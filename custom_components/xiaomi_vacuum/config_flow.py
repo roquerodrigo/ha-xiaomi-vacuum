@@ -1,43 +1,30 @@
-"""Config flow for Xiaomi Vacuum (cloud-discovery via QR login)."""
+"""Config flow for xiaomi_vacuum: the vacuum is found in the Xiaomi account."""
 
 import base64
 from typing import TYPE_CHECKING, cast
 
 import probatio
-from homeassistant import config_entries
-from homeassistant.core import callback
-from homeassistant.helpers.selector import (
-    SelectSelector,
-    SelectSelectorConfig,
-    SelectSelectorMode,
+from homeassistant.config_entries import (
+    SOURCE_REAUTH,
+    SOURCE_RECONFIGURE,
+    ConfigEntryState,
+    ConfigFlow,
+    ConfigFlowResult,
 )
+from homeassistant.core import callback
 
-from .account import cloud_session_data, stored_cloud_session
+from .account import (
+    async_store_cloud_session,
+    cloud_session_data,
+    stored_cloud_session,
+)
 from .api import (
     XiaomiVacuumApiClient,
     XiaomiVacuumApiClientCommunicationError,
     XiaomiVacuumApiClientError,
 )
-from .cloud import (
-    XiaomiCloud,
-    XiaomiCloudAuthError,
-    XiaomiCloudError,
-)
-
-if TYPE_CHECKING:
-    import asyncio
-    from collections.abc import Mapping
-
-    from homeassistant.helpers.typing import ConfigType
-
-    from .models import (
-        XiaomiCloudDevice,
-        XiaomiVacuumConfigData,
-        XiaomiVacuumConfigEntry,
-    )
-
+from .cloud import XiaomiCloud, XiaomiCloudAuthError, XiaomiCloudError
 from .const import (
-    CLOUD_REGIONS,
     CONF_CLOUD_COUNTRY,
     CONF_HOST,
     CONF_NAME,
@@ -47,357 +34,332 @@ from .const import (
     LOGGER,
     VACUUM_MODEL_PREFIX,
 )
+from .flows import (
+    CONF_DEVICE,
+    CONF_SIGN_IN,
+    build_device_schema,
+    build_reconfigure_schema,
+    build_region_schema,
+)
 from .spec import SUPPORTED_MODELS, get_spec
 
-_DEVICE_PICK = "device"
+if TYPE_CHECKING:
+    import asyncio
+    from collections.abc import Mapping
+
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.typing import ConfigType
+
+    from .models import (
+        CloudSessionTokens,
+        XiaomiCloudDevice,
+        XiaomiVacuumConfigData,
+        XiaomiVacuumConfigEntry,
+    )
 
 
-class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
+class XiaomiVacuumFlowHandler(ConfigFlow, domain=DOMAIN):
     """
-    Cloud-first config flow: pick region → scan QR → pick vacuum → done.
+    Pick the region, scan the QR code and pick the vacuum.
 
-    Supports reauth (refresh the cloud session) and reconfigure (switch the
-    cloud region of an existing entry, reusing its stored session).
+    Reauth signs in again for an entry whose session was lost. Reconfigure looks
+    for the vacuum of an entry again, in another region, account or address.
     """
 
     VERSION = 1
 
     def __init__(self) -> None:
-        """Initialize transient state for the multi-step flow."""
+        """Initialize what the steps hand over to each other."""
         super().__init__()
-        self._user_input: ConfigType = {}
+        self._region = DEFAULT_CLOUD_REGION
         self._cloud: XiaomiCloud | None = None
-        self._qr_image: bytes | None = None
-        self._qr_lp_url: str | None = None
-        self._qr_timeout: int = 300
-        self._qr_task: asyncio.Task[None] | None = None
+        self._qr_image = ""
+        self._sign_in: asyncio.Task[None] | None = None
         self._devices: list[XiaomiCloudDevice] = []
-        self._reauth_entry: XiaomiVacuumConfigEntry | None = None
-        self._reconfigure_entry: XiaomiVacuumConfigEntry | None = None
 
     @callback
     def async_remove(self) -> None:
         """Close the connections to the cloud when the flow ends, however it does."""
-        if self._cloud is not None:
-            self.hass.async_create_background_task(
-                self._cloud.async_close(), f"{DOMAIN}_close_flow_cloud"
-            )
-
-    def _region_schema(self, default: str) -> probatio.Schema:
-        """Build the region-picker schema, preselecting `default`."""
-        return probatio.Schema(
-            {
-                probatio.Required(CONF_CLOUD_COUNTRY, default=default): SelectSelector(
-                    SelectSelectorConfig(
-                        options=list(CLOUD_REGIONS),
-                        translation_key="cloud_country",
-                        mode=SelectSelectorMode.DROPDOWN,
-                    )
-                )
-            }
-        )
+        self._use_cloud(None)
 
     async def async_step_user(
-        self,
-        user_input: ConfigType | None = None,
-    ) -> config_entries.ConfigFlowResult:
-        """Pick the Xiaomi cloud region, then advance to the QR step."""
+        self, user_input: ConfigType | None = None
+    ) -> ConfigFlowResult:
+        """Pick the region of the account, then sign in."""
         if user_input is None:
             return self.async_show_form(
-                step_id="user",
-                data_schema=self._region_schema(DEFAULT_CLOUD_REGION),
+                step_id="user", data_schema=build_region_schema(DEFAULT_CLOUD_REGION)
             )
-        self._user_input = {CONF_CLOUD_COUNTRY: user_input[CONF_CLOUD_COUNTRY]}
+        self._region = user_input[CONF_CLOUD_COUNTRY]
         return await self.async_step_qr()
 
     async def async_step_reconfigure(
-        self,
-        user_input: ConfigType | None = None,
-    ) -> config_entries.ConfigFlowResult:
-        """Change the cloud region of an existing entry, reusing its session."""
+        self, user_input: ConfigType | None = None
+    ) -> ConfigFlowResult:
+        """
+        Find the vacuum of the entry again.
+
+        The stored session is used, unless there is none or somebody wants to
+        sign in with another account.
+        """
         entry = self._get_reconfigure_entry()
-        self._reconfigure_entry = entry
+        config = cast("XiaomiVacuumConfigData", entry.data)
         if user_input is None:
+            region = config.get("cloud_country", DEFAULT_CLOUD_REGION)
             return self.async_show_form(
-                step_id="reconfigure",
-                data_schema=self._region_schema(entry.data[CONF_CLOUD_COUNTRY]),
+                step_id="reconfigure", data_schema=build_reconfigure_schema(region)
             )
-        self._user_input = {CONF_CLOUD_COUNTRY: user_input[CONF_CLOUD_COUNTRY]}
-        self._cloud = XiaomiCloud(
-            self.hass,
-            user_input[CONF_CLOUD_COUNTRY],
-            stored_cloud_session(cast("XiaomiVacuumConfigData", entry.data)),
-        )
+        self._region = user_input[CONF_CLOUD_COUNTRY]
+        tokens = stored_cloud_session(config)
+        if tokens is None or user_input[CONF_SIGN_IN]:
+            return await self.async_step_qr()
+
+        @callback
+        def store_session(tokens: CloudSessionTokens) -> None:
+            _async_share_session(self.hass, entry, tokens)
+
+        self._use_cloud(XiaomiCloud(self.hass, self._region, tokens, store_session))
         return await self.async_step_discover()
 
     async def async_step_reauth(
         self,
-        entry_data: Mapping[str, str],  # noqa: ARG002
-    ) -> config_entries.ConfigFlowResult:
-        """Handle re-auth started when the saved cloud session expired."""
-        self._reauth_entry = self._get_reauth_entry()
-        self._user_input = {
-            CONF_CLOUD_COUNTRY: self._reauth_entry.data[CONF_CLOUD_COUNTRY]
-        }
+        entry_data: Mapping[str, str],  # noqa: ARG002 -- part of the signature Home Assistant calls
+    ) -> ConfigFlowResult:
+        """Start a new sign-in after Xiaomi refused the stored one."""
+        self._region = self._get_reauth_entry().data[CONF_CLOUD_COUNTRY]
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(
-        self,
-        user_input: ConfigType | None = None,
-    ) -> config_entries.ConfigFlowResult:
-        """Confirm, then show a fresh QR to refresh the cloud session."""
+        self, user_input: ConfigType | None = None
+    ) -> ConfigFlowResult:
+        """Wait for somebody to be there before a QR code starts to expire."""
         if user_input is None:
-            return self.async_show_form(
-                step_id="reauth_confirm", data_schema=probatio.Schema({})
-            )
+            return self._show_reauth_confirm()
         return await self.async_step_qr()
 
     async def async_step_reauth_finish(
         self,
-        user_input: ConfigType | None = None,  # noqa: ARG002
-    ) -> config_entries.ConfigFlowResult:
-        """Persist the refreshed cloud tokens onto the existing entry."""
-        entry = self._reauth_entry
-        if entry is None or self._cloud is None:
+        user_input: ConfigType | None = None,  # noqa: ARG002 -- part of the signature Home Assistant calls
+    ) -> ConfigFlowResult:
+        """Store the new session, if its account has the vacuum of the entry."""
+        entry = self._get_reauth_entry()
+        if self._cloud is None or (tokens := self._cloud.tokens) is None:
             return self.async_abort(reason="reauth_failed")
-        tokens = self._cloud.tokens
-        if tokens is None:
-            return self.async_abort(reason="reauth_failed")
+        if tokens.user_id != cast("XiaomiVacuumConfigData", entry.data).get(
+            "cloud_user_id"
+        ):
+            try:
+                self._devices = await self._cloud.async_list_devices()
+            except XiaomiCloudError as exception:
+                LOGGER.warning("Failed to list devices: %s", exception)
+                return self.async_abort(reason="cloud_list_failed")
+            if self._find_vacuum_of(entry) is None:
+                self._use_cloud(None)
+                return self._show_reauth_confirm("wrong_account")
         return self.async_update_reload_and_abort(
-            entry,
-            data={**entry.data, **cloud_session_data(tokens)},
+            entry, data_updates=cloud_session_data(tokens)
         )
 
     async def async_step_qr(
         self,
-        user_input: ConfigType | None = None,  # noqa: ARG002
-    ) -> config_entries.ConfigFlowResult:
-        """Show QR + run a single long-poll in background until the user scans it."""
-        if self._qr_task is None:
-            await self._refresh_qr()
-            if self._cloud is None or self._qr_lp_url is None:
-                # A form, and not the end of a progress that never began: Home
-                # Assistant would call the next step with the input of this one,
-                # which would ask for another code at once, and so on.
-                return self._show_qr_failed("qr_not_started")
-            self._qr_task = self.hass.async_create_task(
-                self._cloud.async_qr_login(
-                    self._qr_lp_url, wait_seconds=self._qr_timeout
-                )
-            )
-
-        if not self._qr_task.done():
+        user_input: ConfigType | None = None,  # noqa: ARG002 -- part of the signature Home Assistant calls
+    ) -> ConfigFlowResult:
+        """Show a QR code and wait in the background until somebody scans it."""
+        if self._sign_in is None and not await self._async_start_sign_in():
+            # A form, and not the end of a progress that never began: Home
+            # Assistant would call the next step with the input of this one,
+            # which would ask for another code at once, and so on.
+            return self._show_qr_failed("qr_not_started")
+        sign_in = cast("asyncio.Task[None]", self._sign_in)
+        if not sign_in.done():
             return self.async_show_progress(
                 step_id="qr",
                 progress_action="waiting_for_scan",
-                description_placeholders={"qr_image": self._qr_data_uri()},
-                progress_task=self._qr_task,
+                description_placeholders={"qr_image": self._qr_image},
+                progress_task=sign_in,
             )
-
+        self._sign_in = None
         try:
-            self._qr_task.result()
-        except XiaomiCloudAuthError:
-            self._qr_task = None
+            sign_in.result()
+        except XiaomiCloudError as exception:
+            LOGGER.debug("Nobody signed in: %s", exception)
             return self.async_show_progress_done(next_step_id="qr_failed")
-        except XiaomiCloudError as exc:
-            LOGGER.warning("Cloud login failed: %s", exc)
-            self._qr_task = None
-            return self.async_show_progress_done(next_step_id="qr_failed")
-        next_step = "reauth_finish" if self._reauth_entry is not None else "discover"
-        return self.async_show_progress_done(next_step_id=next_step)
+        return self.async_show_progress_done(
+            next_step_id=(
+                "reauth_finish" if self.source == SOURCE_REAUTH else "discover"
+            )
+        )
 
     async def async_step_qr_failed(
         self, user_input: ConfigType | None = None
-    ) -> config_entries.ConfigFlowResult:
-        """Show retry form after a QR timeout / scan failure."""
+    ) -> ConfigFlowResult:
+        """Offer another QR code."""
         if user_input is not None:
             return await self.async_step_qr()
         return self._show_qr_failed("qr_not_scanned")
 
-    def _show_qr_failed(self, error: str) -> config_entries.ConfigFlowResult:
+    async def async_step_discover(
+        self, user_input: ConfigType | None = None
+    ) -> ConfigFlowResult:
+        """Look for the vacuums of the account, asking when there are several."""
+        if not self._devices:
+            failure = await self._async_load_devices()
+            if failure is not None:
+                return failure
+        chosen = self._devices[0] if len(self._devices) == 1 else None
+        if self.source == SOURCE_RECONFIGURE:
+            # Any other vacuum is refused, since the entry is of this one.
+            vacuum = self._find_vacuum_of(self._get_reconfigure_entry())
+            chosen = vacuum or self._devices[0]
+        if chosen is None and user_input is not None:
+            chosen = next(
+                device
+                for device in self._devices
+                if device.device_id == user_input[CONF_DEVICE]
+            )
+        if chosen is not None:
+            return await self._async_finish(chosen)
+        return self.async_show_form(
+            step_id="discover", data_schema=build_device_schema(self._devices)
+        )
+
+    async def _async_load_devices(self) -> ConfigFlowResult | None:
+        """Read the vacuums of the account; a result means that there are none."""
+        if self._cloud is None:
+            return self.async_abort(reason="cloud_list_failed")
+        try:
+            devices = await self._cloud.async_list_devices()
+        except XiaomiCloudAuthError:
+            LOGGER.debug("Xiaomi refused the session; asking for a new sign-in")
+            self._use_cloud(None)
+            return await self.async_step_qr()
+        except XiaomiCloudError as exception:
+            LOGGER.warning("Failed to list devices: %s", exception)
+            return self.async_abort(reason="cloud_list_failed")
+        self._devices = [
+            device
+            for device in devices
+            if device.model.startswith(VACUUM_MODEL_PREFIX)
+            or device.model in SUPPORTED_MODELS
+        ]
+        if self._devices:
+            return None
+        if not devices:
+            return self.async_abort(reason="no_vacuum_found")
+        # The models tell a wrong region from a vacuum of an unknown family.
+        LOGGER.warning(
+            "None of the %d devices of the account in the region %s is a vacuum: %s",
+            len(devices),
+            self._region,
+            sorted({device.model for device in devices}),
+        )
+        return self.async_abort(reason="no_vacuum_in_account")
+
+    def _find_vacuum_of(
+        self, entry: XiaomiVacuumConfigEntry
+    ) -> XiaomiCloudDevice | None:
+        """Return the vacuum of an entry among the devices of the account."""
+        token = entry.data[CONF_TOKEN].casefold()
+        return next(
+            (
+                device
+                for device in self._devices
+                if device.mac == entry.unique_id or device.token.casefold() == token
+            ),
+            None,
+        )
+
+    async def _async_finish(self, device: XiaomiCloudDevice) -> ConfigFlowResult:
+        """Check that the vacuum answers at its address and store it."""
+        await self.async_set_unique_id(device.mac or device.device_id)
+        if self.source != SOURCE_RECONFIGURE:
+            self._abort_if_unique_id_configured()
+        elif device.mac:
+            self._abort_if_unique_id_mismatch()
+        if not device.local_ip:
+            return self.async_abort(reason="no_local_ip")
+
+        client = XiaomiVacuumApiClient(
+            device.local_ip, device.token, get_spec(device.model)
+        )
+        try:
+            info = await client.async_get_info()
+        except XiaomiVacuumApiClientCommunicationError as exception:
+            LOGGER.warning("Failed to reach the vacuum: %s", exception)
+            return self.async_abort(reason="local_unreachable")
+        except XiaomiVacuumApiClientError as exception:
+            LOGGER.warning("Local probe failed: %s", exception)
+            return self.async_abort(reason="local_probe_failed")
+        finally:
+            await client.async_close()
+
+        if info.mac_address and info.mac_address != self.unique_id:
+            await self.async_set_unique_id(info.mac_address, raise_on_progress=False)
+        data: dict[str, str | None] = {
+            CONF_HOST: device.local_ip,
+            CONF_TOKEN: device.token,
+            CONF_NAME: device.name,
+            CONF_CLOUD_COUNTRY: device.country,
+        }
+        if self._cloud is not None and (tokens := self._cloud.tokens) is not None:
+            data |= cloud_session_data(tokens)
+        if self.source == SOURCE_RECONFIGURE:
+            self._abort_if_unique_id_mismatch()
+            return self.async_update_reload_and_abort(
+                self._get_reconfigure_entry(), data_updates=data
+            )
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(title=device.name, data=data)
+
+    async def _async_start_sign_in(self) -> bool:
+        """Get a QR code and start to wait for its scan; False without a code."""
+        self._use_cloud(cloud := XiaomiCloud(self.hass, self._region))
+        self._devices = []
+        try:
+            image, url, wait_seconds = await cloud.async_qr_start()
+        except XiaomiCloudError as exception:
+            LOGGER.warning("Failed to start the QR login: %s", exception)
+            return False
+        self._qr_image = f"data:image/png;base64,{base64.b64encode(image).decode()}"
+        self._sign_in = self.hass.async_create_task(
+            cloud.async_qr_login(url, wait_seconds)
+        )
+        return True
+
+    def _use_cloud(self, cloud: XiaomiCloud | None) -> None:
+        """Take a client of the cloud and close the one it replaces."""
+        if self._cloud is not None:
+            self.hass.async_create_background_task(
+                self._cloud.async_close(), f"{DOMAIN}_close_flow_cloud"
+            )
+        self._cloud = cloud
+
+    def _show_reauth_confirm(self, error: str | None = None) -> ConfigFlowResult:
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=probatio.Schema({}),
+            errors={"base": error} if error else None,
+        )
+
+    def _show_qr_failed(self, error: str) -> ConfigFlowResult:
         return self.async_show_form(
             step_id="qr_failed",
             data_schema=probatio.Schema({}),
             errors={"base": error},
         )
 
-    async def async_step_discover(
-        self,
-        user_input: ConfigType | None = None,
-    ) -> config_entries.ConfigFlowResult:
-        """List vacuums in the account; auto-pick if there's exactly one."""
-        if not self._devices:
-            failure = await self._async_load_devices()
-            if failure is not None:
-                return failure
 
-        if len(self._devices) == 1:
-            return await self._finalize(self._devices[0])
+@callback
+def _async_share_session(
+    hass: HomeAssistant, entry: XiaomiVacuumConfigEntry, tokens: CloudSessionTokens
+) -> None:
+    """
+    Keep a session that the flow renewed, whatever becomes of the flow.
 
-        if user_input is not None:
-            chosen = next(
-                (d for d in self._devices if d.device_id == user_input[_DEVICE_PICK]),
-                None,
-            )
-            if chosen is not None:
-                return await self._finalize(chosen)
-
-        options = {
-            d.device_id: f"{d.name} ({d.model}) — {d.local_ip or '?'}"
-            for d in self._devices
-        }
-        return self.async_show_form(
-            step_id="discover",
-            data_schema=probatio.Schema(
-                {probatio.Required(_DEVICE_PICK): probatio.In(options)}
-            ),
-        )
-
-    async def _async_load_devices(self) -> config_entries.ConfigFlowResult | None:
-        """Populate the vacuum list from the account; a result means failure."""
-        if self._cloud is None:
-            return self.async_abort(reason="cloud_list_failed")
-        try:
-            # Fetch every device first (unfiltered) so we can give the user a
-            # useful hint when the vacuum they expect is missing — usually a
-            # wrong cloud region, or a device whose model does not match the
-            # `xiaomi.vacuum.` prefix this integration recognises.
-            all_devices = await self._cloud.async_list_devices()
-        except XiaomiCloudAuthError:
-            # A rejected session (reconfigure reusing an expired one) is not
-            # fixed by "try again later" — get a fresh login instead. The
-            # finished task of the previous login must be dropped first:
-            # `async_step_qr` treats a done task as a completed scan and would
-            # bounce straight back to discover in an endless loop.
-            LOGGER.warning(
-                "Cloud session rejected while listing devices; "
-                "requesting a fresh QR login"
-            )
-            self._qr_task = None
-            return await self.async_step_qr()
-        except XiaomiCloudError as exc:
-            LOGGER.warning("Failed to list devices: %s", exc)
-            return self.async_abort(reason="cloud_list_failed")
-        LOGGER.debug(
-            "Cloud returned %d device(s): %s",
-            len(all_devices),
-            {d.model for d in all_devices},
-        )
-        self._devices = [
-            d
-            for d in all_devices
-            if d.model.startswith(VACUUM_MODEL_PREFIX) or d.model in SUPPORTED_MODELS
-        ]
-        if not self._devices:
-            return self.async_abort(reason=self._missing_vacuum_reason(all_devices))
-        return None
-
-    @staticmethod
-    def _missing_vacuum_reason(all_devices: list[XiaomiCloudDevice]) -> str:
-        """Pick the abort reason (and log a hint) when no vacuum was found."""
-        if not all_devices:
-            return "no_vacuum_found"
-        # Devices exist on the account, but none is a recognised vacuum —
-        # most likely the S20+/X20 Max lives on a different region than the
-        # one selected, or the account only holds non-vacuum hardware.
-        LOGGER.warning(
-            "Found %d device(s) on this account but none matches the %r prefix. "
-            "Models seen: %s. If your vacuum is missing, try a different cloud "
-            "region (reconfigure flow) or check the device is paired to this "
-            "Mi Home account.",
-            len(all_devices),
-            VACUUM_MODEL_PREFIX,
-            sorted({d.model for d in all_devices}),
-        )
-        return "no_vacuum_in_account"
-
-    async def _finalize(
-        self, device: XiaomiCloudDevice
-    ) -> config_entries.ConfigFlowResult:
-        """Validate the local connection (using cloud-supplied IP) and create entry."""
-        await self.async_set_unique_id(device.mac or device.device_id)
-        self._abort_if_device_conflict()
-
-        if not device.local_ip:
-            return self.async_abort(reason="no_local_ip")
-
-        client = XiaomiVacuumApiClient(
-            host=device.local_ip,
-            token=device.token,
-            spec=get_spec(device.model),
-        )
-        try:
-            info = await client.async_get_info()
-        except XiaomiVacuumApiClientCommunicationError as exc:
-            LOGGER.warning("Failed to reach the vacuum: %s", exc)
-            return self.async_abort(reason="local_unreachable")
-        except XiaomiVacuumApiClientError as exc:
-            LOGGER.warning("Local probe failed: %s", exc)
-            return self.async_abort(reason="local_probe_failed")
-        finally:
-            await client.async_close()
-
-        mac = info.mac_address or device.mac
-        if mac and mac != self.unique_id:
-            await self.async_set_unique_id(mac, raise_on_progress=False)
-            self._abort_if_device_conflict()
-
-        self._user_input.update(
-            {
-                CONF_HOST: device.local_ip,
-                CONF_TOKEN: device.token,
-                CONF_NAME: device.name,
-                CONF_CLOUD_COUNTRY: device.country,
-            }
-        )
-        if self._reconfigure_entry is not None:
-            self._persist_session_tokens()
-            return self.async_update_reload_and_abort(
-                self._reconfigure_entry,
-                data={**self._reconfigure_entry.data, **self._user_input},
-            )
-        return self._create_entry()
-
-    def _abort_if_device_conflict(self) -> None:
-        """Reject a duplicate device (setup) or the wrong device (reconfigure)."""
-        if self._reconfigure_entry is not None:
-            self._abort_if_unique_id_mismatch()
-        else:
-            self._abort_if_unique_id_configured()
-
-    async def _refresh_qr(self) -> None:
-        """Get a new QR image + long-polling URL."""
-        # Drop any previous QR state first: on a failed refresh the stale image
-        # and long-poll URL of an already-expired login session must not be
-        # reused by the retry path.
-        self._qr_image = None
-        self._qr_lp_url = None
-        if self._cloud is None:
-            self._cloud = XiaomiCloud(
-                self.hass, country=self._user_input[CONF_CLOUD_COUNTRY]
-            )
-        try:
-            qr, lp, timeout = await self._cloud.async_qr_start()
-        except XiaomiCloudError as exc:
-            LOGGER.warning("Failed to start QR login: %s", exc)
-            return
-        self._qr_image = qr
-        self._qr_lp_url = lp
-        self._qr_timeout = timeout
-
-    def _qr_data_uri(self) -> str:
-        if not self._qr_image:
-            return ""
-        return f"data:image/png;base64,{base64.b64encode(self._qr_image).decode()}"
-
-    def _persist_session_tokens(self) -> None:
-        """Copy the live cloud session tokens into `_user_input` when complete."""
-        if self._cloud is not None and (tokens := self._cloud.tokens) is not None:
-            self._user_input.update(cloud_session_data(tokens))
-
-    def _create_entry(self) -> config_entries.ConfigFlowResult:
-        self._persist_session_tokens()
-        return self.async_create_entry(
-            title=self._user_input[CONF_NAME],
-            data=self._user_input,
-        )
+    The entry goes on with it too: the renewal spent the login it had.
+    """
+    async_store_cloud_session(hass, entry, tokens)
+    if entry.state is ConfigEntryState.LOADED:
+        cloud = entry.runtime_data.coordinator.cloud
+        if cloud is not None:
+            cloud.adopt_tokens(tokens)
