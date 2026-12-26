@@ -25,6 +25,8 @@ async def test_battery_sensor_attributes(hass, setup_integration):
     state = hass.states.get("sensor.vacuum_battery")
     assert state.attributes["unit_of_measurement"] == PERCENTAGE
     assert state.attributes["device_class"] == SensorDeviceClass.BATTERY
+    # Without it there are no long-term statistics.
+    assert state.attributes["state_class"] == "measurement"
 
 
 async def test_battery_sensor_charging_attribute(hass, setup_integration):
