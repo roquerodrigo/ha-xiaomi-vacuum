@@ -1,7 +1,5 @@
 """Room cleaning through the Dreame ``start-clean`` segment mode."""
 
-from __future__ import annotations
-
 import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -12,7 +10,7 @@ from .room_cleaning import RoomCleaning
 from .room_cleaning_error import RoomCleaningError
 
 if TYPE_CHECKING:
-    from ...data import JsonValue
+    from ...models import JsonValue
     from ..addresses import MiotActionAddress, MiotSegmentCleanAddress
     from .room_cleaning_device import RoomCleaningDevice
 
@@ -20,7 +18,7 @@ _SEGMENT_WORK_MODE = 18
 _REPEATS_PER_ROOM = 1
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class DreameSegmentClean(RoomCleaning):
     """
     The segment work mode plus a ``{"selects": [[room, repeat, fan, water, order]]}``.

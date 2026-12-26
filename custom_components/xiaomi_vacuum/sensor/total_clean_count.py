@@ -1,7 +1,5 @@
 """Lifetime cleaning-count sensor."""
 
-from __future__ import annotations
-
 from homeassistant.components.sensor import SensorStateClass
 from homeassistant.const import EntityCategory
 
@@ -13,6 +11,7 @@ class XiaomiVacuumTotalCleanCountSensor(_XiaomiVacuumPropertySensor):
     """Number of cleaning jobs over the vacuum's life."""
 
     _attr_translation_key = "total_clean_count"
+    _attr_icon = "mdi:counter"
     _attr_state_class = SensorStateClass.TOTAL_INCREASING
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 

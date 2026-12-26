@@ -1,7 +1,5 @@
 """The Dreame map frame."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from xiaomi_vacuum_sdk import DreameMapDecoder, MapError

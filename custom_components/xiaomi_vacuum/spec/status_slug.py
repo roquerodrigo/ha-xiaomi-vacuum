@@ -1,7 +1,5 @@
 """Stable names for the device status codes, shared by every model."""
 
-from __future__ import annotations
-
 from enum import StrEnum
 
 

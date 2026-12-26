@@ -1,7 +1,5 @@
 """Button platform for xiaomi_vacuum."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from ..spec import EntityKey
@@ -18,10 +16,10 @@ from .stop_mop_wash import XiaomiVacuumStopMopWashButton
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.entity_platform import AddEntitiesCallback
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-    from ..data import XiaomiVacuumConfigEntry
-    from ..entity import XiaomiVacuumEntity
+    from ..entities import XiaomiVacuumEntity
+    from ..models import XiaomiVacuumConfigEntry
 
 __all__ = [
     "XiaomiVacuumDustArrestButton",
@@ -49,11 +47,13 @@ _BUTTON_CLASSES: dict[EntityKey, type[XiaomiVacuumEntity]] = {
     EntityKey.STOP_MOP_WASH_BUTTON: XiaomiVacuumStopMopWashButton,
 }
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
-    hass: HomeAssistant,  # noqa: ARG001
+    hass: HomeAssistant,  # noqa: ARG001 -- part of the signature Home Assistant calls
     entry: XiaomiVacuumConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the button entities this model advertises (spec-gated)."""
     coordinator = entry.runtime_data.coordinator

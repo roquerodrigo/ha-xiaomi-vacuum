@@ -1,10 +1,8 @@
 """Real device-status sensor for xiaomi_vacuum."""
 
-from __future__ import annotations
-
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 
-from ..entity import XiaomiVacuumEntity
+from ..entities import XiaomiVacuumEntity
 
 
 class XiaomiVacuumStatusSensor(XiaomiVacuumEntity, SensorEntity):
@@ -17,6 +15,7 @@ class XiaomiVacuumStatusSensor(XiaomiVacuumEntity, SensorEntity):
     """
 
     _attr_translation_key = "status"
+    _attr_icon = "mdi:robot-vacuum"
     _attr_device_class = SensorDeviceClass.ENUM
 
     @property
@@ -27,12 +26,12 @@ class XiaomiVacuumStatusSensor(XiaomiVacuumEntity, SensorEntity):
     @property
     def options(self) -> list[str]:
         """Status slugs advertised by this model's spec (ENUM sensor option set)."""
-        return self.coordinator.spec.status_options
+        return self.spec.status_options
 
     @property
     def native_value(self) -> str | None:
         """Return the current device status as a slug, or None when unknown."""
-        status = self.coordinator.data.get("status")
+        status = self.coordinator.data.status
         if status is None:
             return None
-        return self.coordinator.spec.status_slugs.get(int(status))
+        return self.spec.status_slugs.get(status)

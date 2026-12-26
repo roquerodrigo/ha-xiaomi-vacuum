@@ -411,6 +411,12 @@
         },
         "fault_history_unsupported": {
             "message": "Istorija grešaka nije podržana na modelu {model}."
+        },
+        "update_failed": {
+            "message": "Nije moguće pročitati podatke usisivača: {error}"
+        },
+        "map_update_failed": {
+            "message": "Nije moguće ažurirati mapu iz Xiaomi oblaka: {error}"
         }
     },
     "services": {

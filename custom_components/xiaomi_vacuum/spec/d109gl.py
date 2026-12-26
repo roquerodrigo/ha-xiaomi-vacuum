@@ -4,8 +4,6 @@ Spec for the Xiaomi Robot Vacuum X20 Max — ``xiaomi.vacuum.d109gl``.
 Source: ``urn:miot-spec-v2:device:vacuum:0000A006:xiaomi-d109gl:2``.
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from .enumerations import (

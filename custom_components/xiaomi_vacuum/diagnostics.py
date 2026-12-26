@@ -1,8 +1,7 @@
 """Diagnostics support for xiaomi_vacuum."""
 
-from __future__ import annotations
-
-from typing import TYPE_CHECKING, TypedDict, cast
+from dataclasses import asdict
+from typing import TYPE_CHECKING, cast
 
 from homeassistant.components.diagnostics import async_redact_data
 
@@ -19,7 +18,13 @@ from .spec import SUPPORTED_MODELS
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-    from .data import JsonObject, XiaomiVacuumConfigEntry
+    from .models import (
+        JsonObject,
+        XiaomiVacuumConfigEntry,
+        XiaomiVacuumDiagnosticsDevice,
+        XiaomiVacuumDiagnosticsEntry,
+        XiaomiVacuumDiagnosticsPayload,
+    )
 
 TO_REDACT: frozenset[str] = frozenset(
     {
@@ -31,34 +36,6 @@ TO_REDACT: frozenset[str] = frozenset(
         CONF_CLOUD_DEVICE_ID,
     },
 )
-
-
-class XiaomiVacuumDiagnosticsEntry(TypedDict):
-    """Redacted snapshot of the config entry."""
-
-    title: str
-    version: int
-    domain: str
-    data: JsonObject
-
-
-class XiaomiVacuumDiagnosticsDevice(TypedDict):
-    """Summary of the device resolved at setup."""
-
-    model: str | None
-    supported: bool
-    firmware_version: str | None
-    hardware_version: str | None
-
-
-class XiaomiVacuumDiagnosticsPayload(TypedDict):
-    """Full diagnostics payload for one config entry."""
-
-    entry: XiaomiVacuumDiagnosticsEntry
-    device: XiaomiVacuumDiagnosticsDevice
-    coordinator_state: JsonObject
-    coordinator_last_update_success: bool
-    has_cloud_session: bool
 
 
 async def async_get_config_entry_diagnostics(
@@ -77,18 +54,18 @@ async def async_get_config_entry_diagnostics(
         "domain": entry.domain,
         "data": redacted_data,
     }
-    model = getattr(runtime.info, "model", None)
+    coordinator = runtime.coordinator
+    model = coordinator.device_info.model
     device: XiaomiVacuumDiagnosticsDevice = {
         "model": model,
         "supported": model in SUPPORTED_MODELS,
-        "firmware_version": getattr(runtime.info, "firmware_version", None),
-        "hardware_version": getattr(runtime.info, "hardware_version", None),
+        "firmware_version": coordinator.device_info.firmware_version,
+        "hardware_version": coordinator.device_info.hardware_version,
     }
-    coordinator = runtime.coordinator
     # `coordinator.data` is typed non-optional but is still None at runtime
     # when the tolerated offline first refresh failed.
     coordinator_state = (
-        cast("JsonObject", dict(coordinator.data)) if coordinator.data else {}
+        cast("JsonObject", asdict(coordinator.data)) if coordinator.data else {}
     )
     return {
         "entry": diagnostics_entry,

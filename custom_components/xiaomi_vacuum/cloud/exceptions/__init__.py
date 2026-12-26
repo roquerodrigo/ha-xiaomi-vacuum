@@ -1,0 +1,7 @@
+"""Errors of the Xiaomi cloud client."""
+
+from .cloud_auth_error import XiaomiCloudAuthError
+from .cloud_connection_error import XiaomiCloudConnectionError
+from .cloud_error import XiaomiCloudError
+
+__all__ = ["XiaomiCloudAuthError", "XiaomiCloudConnectionError", "XiaomiCloudError"]

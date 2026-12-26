@@ -411,6 +411,12 @@
         },
         "fault_history_unsupported": {
             "message": "O histórico de falhas não é suportado no {model}."
+        },
+        "update_failed": {
+            "message": "Não foi possível ler o aspirador: {error}"
+        },
+        "map_update_failed": {
+            "message": "Não foi possível atualizar o mapa pela nuvem Xiaomi: {error}"
         }
     },
     "services": {

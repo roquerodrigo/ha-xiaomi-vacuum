@@ -1,7 +1,5 @@
 """Number platform for xiaomi_vacuum."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from ..spec import EntityKey
@@ -10,10 +8,10 @@ from .volume import XiaomiVacuumVolumeNumber
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.entity_platform import AddEntitiesCallback
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-    from ..data import XiaomiVacuumConfigEntry
-    from ..entity import XiaomiVacuumEntity
+    from ..entities import XiaomiVacuumEntity
+    from ..models import XiaomiVacuumConfigEntry
 
 __all__ = [
     "XiaomiVacuumMopWashTimeIntervalNumber",
@@ -25,11 +23,13 @@ _NUMBER_CLASSES: dict[EntityKey, type[XiaomiVacuumEntity]] = {
     EntityKey.MOP_WASH_TIME_INTERVAL_NUMBER: XiaomiVacuumMopWashTimeIntervalNumber,
 }
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
-    hass: HomeAssistant,  # noqa: ARG001
+    hass: HomeAssistant,  # noqa: ARG001 -- part of the signature Home Assistant calls
     entry: XiaomiVacuumConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the number entities this model advertises (spec-gated)."""
     coordinator = entry.runtime_data.coordinator

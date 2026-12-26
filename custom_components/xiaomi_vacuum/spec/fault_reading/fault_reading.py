@@ -1,24 +1,24 @@
 """How a model publishes its live fault."""
 
-from __future__ import annotations
-
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from ...data import VacuumState
+    from collections.abc import Mapping
+
+    from xiaomi_vacuum_sdk import PropertyValue
 
 
 class FaultReading(ABC):
     """Decodes the polled fault property and selects the primary code."""
 
     @abstractmethod
-    def raw_codes(self, data: VacuumState) -> list[int] | None:
+    def raw_codes(self, values: Mapping[str, PropertyValue]) -> tuple[int, ...] | None:
         """Return reported positive codes, or None when unknown."""
 
     @staticmethod
     def primary_code(
-        codes: list[int] | None,
+        codes: tuple[int, ...] | None,
         ignored: frozenset[int],
         notices: frozenset[int],
     ) -> int | None:
@@ -33,12 +33,3 @@ class FaultReading(ABC):
         active = [code for code in codes if code not in ignored]
         active.sort(key=lambda code: code in notices)
         return active[0] if active else 0
-
-    def live_code(
-        self,
-        data: VacuumState,
-        ignored: frozenset[int],
-        notices: frozenset[int],
-    ) -> int | None:
-        """Return the primary code of a polled state."""
-        return self.primary_code(self.raw_codes(data), ignored, notices)

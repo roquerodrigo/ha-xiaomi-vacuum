@@ -411,6 +411,12 @@
         },
         "fault_history_unsupported": {
             "message": "Fault history is not supported on the {model}."
+        },
+        "update_failed": {
+            "message": "Could not read the vacuum: {error}"
+        },
+        "map_update_failed": {
+            "message": "Could not update the map from the Xiaomi cloud: {error}"
         }
     },
     "services": {

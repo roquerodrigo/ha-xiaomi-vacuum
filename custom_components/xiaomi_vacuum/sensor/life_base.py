@@ -1,13 +1,14 @@
 """Shared base for consumable remaining-life sensors."""
 
-from __future__ import annotations
-
-from typing import ClassVar, cast
+from typing import TYPE_CHECKING, ClassVar
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.const import PERCENTAGE
 
-from ..entity import XiaomiVacuumEntity
+from ..entities import XiaomiVacuumEntity
+
+if TYPE_CHECKING:
+    from ..spec import Property
 
 
 class _XiaomiVacuumLifeSensor(XiaomiVacuumEntity, SensorEntity):
@@ -16,7 +17,7 @@ class _XiaomiVacuumLifeSensor(XiaomiVacuumEntity, SensorEntity):
     _attr_native_unit_of_measurement = PERCENTAGE
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    _property_name: ClassVar[str]
+    _property_name: ClassVar[Property]
 
     @property
     def unique_id(self) -> str:
@@ -26,5 +27,4 @@ class _XiaomiVacuumLifeSensor(XiaomiVacuumEntity, SensorEntity):
     @property
     def native_value(self) -> int | None:
         """Return the remaining life 0-100, or None when unknown."""
-        value = self.coordinator.data.get(self._property_name)
-        return int(cast("int", value)) if value is not None else None
+        return self._read(self._property_name)

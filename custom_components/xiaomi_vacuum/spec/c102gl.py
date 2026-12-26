@@ -27,8 +27,6 @@ its layout shares almost nothing with the in-house models:
   draws it and its segment metadata gives the room list
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from .map_format import DreameMapFormat

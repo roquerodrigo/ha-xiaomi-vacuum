@@ -1,19 +1,30 @@
-from __future__ import annotations
-
 import json
 import tomllib
 from pathlib import Path
 
+import homeassistant
 
-def test_manifest_sdk_pin_matches_dev_group() -> None:
-    """The SDK version HA installs is the one the test suite runs against."""
-    manifest = json.loads(
-        Path("custom_components/xiaomi_vacuum/manifest.json").read_text()
-    )
-    requirement = next(
-        item
-        for item in manifest["requirements"]
-        if item.startswith("xiaomi-vacuum-sdk")
-    )
-    pyproject = tomllib.loads(Path("pyproject.toml").read_text())
+ROOT = Path(__file__).parent.parent
+SDK_NAME = "xiaomi-vacuum-sdk"
+
+
+def _manifest() -> dict:
+    path = ROOT / "custom_components" / "xiaomi_vacuum" / "manifest.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_the_manifest_installs_the_sdk_the_tests_run_against():
+    (requirement,) = _manifest()["requirements"]
+    assert requirement.startswith(f"{SDK_NAME}==")
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert requirement in pyproject["dependency-groups"]["dev"]
+
+
+def test_home_assistant_does_not_use_the_sdk():
+    """An exact pin of a library of Home Assistant is refused by hassfest."""
+    components = Path(homeassistant.__file__).parent / "components"
+    assert not [
+        path
+        for path in components.glob("*/manifest.json")
+        if SDK_NAME in path.read_text(encoding="utf-8")
+    ]

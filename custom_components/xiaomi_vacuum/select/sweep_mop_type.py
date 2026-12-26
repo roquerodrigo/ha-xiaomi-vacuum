@@ -1,7 +1,5 @@
 """Sweep/mop type select entity."""
 
-from __future__ import annotations
-
 from homeassistant.exceptions import ServiceValidationError
 
 from ..const import DOMAIN
@@ -26,25 +24,21 @@ class XiaomiVacuumSweepMopTypeSelect(_XiaomiVacuumSelect):
     """
 
     _attr_translation_key = "sweep_mop_type"
+    _attr_icon = "mdi:broom"
     _attr_entity_category = None
 
     _property_name = Property.SWEEP_MOP_TYPE
 
     @property
     def _slug_to_value(self) -> dict[str, int]:
-        return dict(self.coordinator.spec.sweep_mop_types)
+        return dict(self.spec.sweep_mop_types)
 
     async def async_select_option(self, option: str) -> None:
         """Set the mode, refusing mop modes when the mop pad is not attached."""
-        if option not in _NO_PAD_MODES:
-            mop_status = self.coordinator.data.get("mop_status")
-            # A device may publish the pad state as 0/1 rather than a bool, so
-            # test truthiness rather than identity against False. None means the
-            # model does not report it (or has not polled yet) — allow the write
-            # instead of blocking on a state we cannot read.
-            if mop_status is not None and not mop_status:
-                raise ServiceValidationError(
-                    translation_domain=DOMAIN,
-                    translation_key="mop_mode_requires_pad",
-                )
+        # An unknown pad does not block the write.
+        if option not in _NO_PAD_MODES and self.coordinator.data.mop_status is False:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="mop_mode_requires_pad",
+            )
         await super().async_select_option(option)

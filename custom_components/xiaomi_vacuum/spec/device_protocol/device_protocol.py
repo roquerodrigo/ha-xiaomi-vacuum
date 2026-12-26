@@ -1,7 +1,5 @@
 """How a model's properties and actions travel to and from the device."""
 
-from __future__ import annotations
-
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
@@ -10,7 +8,7 @@ if TYPE_CHECKING:
 
     from xiaomi_vacuum_sdk import PropertyValue
 
-    from ...data import JsonValue
+    from ...models import JsonValue
     from ..addresses import ActionBinding
     from ..model_spec import ModelSpec
     from ..property import Property

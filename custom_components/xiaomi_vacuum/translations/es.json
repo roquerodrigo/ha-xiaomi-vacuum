@@ -411,6 +411,12 @@
         },
         "fault_history_unsupported": {
             "message": "El historial de errores no es compatible con el modelo {model}."
+        },
+        "update_failed": {
+            "message": "No se ha podido leer el robot aspirador: {error}"
+        },
+        "map_update_failed": {
+            "message": "No se ha podido actualizar el mapa desde la nube de Xiaomi: {error}"
         }
     },
     "services": {

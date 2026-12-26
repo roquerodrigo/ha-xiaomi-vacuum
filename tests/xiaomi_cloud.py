@@ -1,12 +1,15 @@
 """The Xiaomi cloud as the integration sees it: only the HTTP requests are replaced."""
 
+import asyncio
 import base64
 import hashlib
 import json
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
+from http.cookies import SimpleCookie
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 from urllib.parse import urlsplit
 
 import requests
@@ -41,6 +44,7 @@ _ENDPOINTS = {
     "/sts": "service_token",
     "/longPolling/loginUrl": "qr_start",
     "/qr.png": "qr_image",
+    "/longPolling/lp": "scan",
     "/app/v2/homeroom/gethome": "homes",
     "/app/v2/home/home_device_list": "devices",
     "/app/v2/home/get_interim_file_url": "map_url",
@@ -66,6 +70,38 @@ def _response(status: int, text: str = "", cookies: dict | None = None):
     return response
 
 
+class FakeSignIn:
+    """The aiohttp session of a sign-in, which waits for somebody to scan the code."""
+
+    def __init__(self, cloud: FakeXiaomiCloud) -> None:
+        self._cloud = cloud
+        self.is_detached = False
+
+    @asynccontextmanager
+    async def get(self, url: str, **_kwargs: Any):
+        purpose = _ENDPOINTS[urlsplit(url).path]
+        self._cloud.requests[purpose] += 1
+        # An answer never comes in the same step of the event loop.
+        await asyncio.sleep(0)
+        if purpose == "scan":
+            await self._cloud.scanned.wait()
+        failure = self._cloud.failures.get(purpose)
+        if isinstance(failure, Exception):
+            raise failure
+        response = SimpleNamespace(status=200, cookies=SimpleCookie())
+        if isinstance(failure, int):
+            response.status = failure
+        elif purpose == "scan":
+            body = failure or json.dumps(self._cloud.new_session())
+            response.text = AsyncMock(return_value=f"&&&START&&&{body}")
+        else:
+            response.cookies["serviceToken"] = self._cloud.service_token
+        yield response
+
+    def detach(self) -> None:
+        self.is_detached = True
+
+
 class FakeXiaomiCloud:
     """An account with one home, which counts every request by its purpose."""
 
@@ -75,6 +111,8 @@ class FakeXiaomiCloud:
         self.service_token = SERVICE_TOKEN
         self.pass_token = PASS_TOKEN
         self.region = "de"
+        #: Tokens of the vacuums that do not have the usual one, by device id.
+        self.tokens: dict[str, str] = {}
         self.map_blob: bytes | None = None
         #: The endpoint that knows the map; the other one answers without a URL.
         self.map_endpoint = "map_url_pro"
@@ -84,6 +122,11 @@ class FakeXiaomiCloud:
         #: What an endpoint answers instead: an exception, a status or a body.
         self.failures: dict[str, Exception | int | str] = {}
         self.sessions = 1
+        self.user_id = USER_ID
+        #: Set when somebody scans the QR code.
+        self.scanned = asyncio.Event()
+        self.scanned.set()
+        self.sign_in_sessions: list[FakeSignIn] = []
 
     def expire_service_token(self) -> None:
         """Reject the token in use, as Xiaomi does after some weeks."""
@@ -131,13 +174,13 @@ class FakeXiaomiCloud:
         return {
             "code": 0,
             "ssecurity": self.ssecurity,
-            "userId": int(USER_ID),
+            "userId": int(self.user_id),
             "passToken": self.pass_token,
             "location": "https://sts.api.io.mi.com/sts?d=wb&nonce=secret-nonce",
         }
 
     def _sign_in(self, cookies: dict[str, str]) -> requests.Response:
-        accepted = cookies == {"userId": USER_ID, "passToken": self.pass_token}
+        accepted = cookies == {"userId": self.user_id, "passToken": self.pass_token}
         body = self.new_session() if accepted else REFUSAL
         return _response(200, f"&&&START&&&{json.dumps(body)}")
 
@@ -156,7 +199,10 @@ class FakeXiaomiCloud:
 
     def _result(self, purpose: str, data: Any, region: str) -> dict[str, Any]:
         if purpose == "homes":
-            return {"code": 0, "result": {"homelist": [{"id": "7", "uid": USER_ID}]}}
+            return {
+                "code": 0,
+                "result": {"homelist": [{"id": "7", "uid": self.user_id}]},
+            }
         if purpose == "devices":
             listed = self.vacuums if region == self.region else []
             return {
@@ -164,10 +210,10 @@ class FakeXiaomiCloud:
                 "result": {
                     "device_info": [
                         {
-                            "did": f"did-{vacuum.model.rsplit('.', 1)[-1]}",
+                            "did": vacuum.device_id,
                             "name": vacuum.name,
                             "model": vacuum.model,
-                            "token": "0" * 32,
+                            "token": self.tokens.get(vacuum.device_id, "0" * 32),
                             "localip": vacuum.host,
                             "mac": vacuum.mac,
                         }
@@ -192,7 +238,20 @@ def online(cloud: FakeXiaomiCloud) -> Generator[None]:
     def request(self, method, url, **kwargs):
         return cloud.answer(url, **kwargs)
 
-    with patch.object(requests.Session, "request", request):
+    def create_session(_hass, *, auto_cleanup):
+        # A session of its own, and never closed: Home Assistant forbids it.
+        assert auto_cleanup is False
+        session = FakeSignIn(cloud)
+        cloud.sign_in_sessions.append(session)
+        return session
+
+    with (
+        patch.object(requests.Session, "request", request),
+        patch(
+            "custom_components.xiaomi_vacuum.cloud.client.async_create_clientsession",
+            create_session,
+        ),
+    ):
         yield
 
 

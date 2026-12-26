@@ -1,11 +1,9 @@
 """Mop-pad-attached binary sensor for xiaomi_vacuum."""
 
-from __future__ import annotations
-
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.const import EntityCategory
 
-from ..entity import XiaomiVacuumEntity
+from ..entities import XiaomiVacuumEntity
 
 
 class XiaomiVacuumMopPadBinarySensor(XiaomiVacuumEntity, BinarySensorEntity):
@@ -30,8 +28,4 @@ class XiaomiVacuumMopPadBinarySensor(XiaomiVacuumEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool | None:
         """Return True when the mop pad is attached, None when unknown."""
-        value = self.coordinator.data.get("mop_status")
-        if value is None:
-            return None
-        # Coerce to bool in case the device returns 0/1 instead of false/true.
-        return bool(value)
+        return self.coordinator.data.mop_status

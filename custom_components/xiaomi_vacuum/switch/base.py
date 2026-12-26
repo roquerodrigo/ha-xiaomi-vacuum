@@ -1,13 +1,11 @@
 """Shared base for MIoT-backed on/off switches."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, ClassVar
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import EntityCategory
 
-from ..entity import XiaomiVacuumEntity
+from ..entities import XiaomiVacuumEntity
 
 if TYPE_CHECKING:
     from ..spec import Property
@@ -28,8 +26,8 @@ class _XiaomiVacuumSwitch(XiaomiVacuumEntity, SwitchEntity):
     @property
     def is_on(self) -> bool | None:
         """Return whether the setting is on, or None when unknown."""
-        value = self.coordinator.data.get(self._property_name)
-        return bool(value) if isinstance(value, int) else None
+        value = self._read(self._property_name)
+        return bool(value) if value is not None else None
 
     async def async_turn_on(self, **kwargs: object) -> None:  # noqa: ARG002
         """Turn the setting on."""
@@ -40,7 +38,6 @@ class _XiaomiVacuumSwitch(XiaomiVacuumEntity, SwitchEntity):
         await self._async_write(on=False)
 
     async def _async_write(self, *, on: bool) -> None:
-        client = self.coordinator.config_entry.runtime_data.client
-        await client.async_set_property(self._property_name, value=on)
+        await self._api.async_set_property(self._property_name, value=on)
         self._patch_state(**{self._property_name: on})
         self._schedule_refresh()

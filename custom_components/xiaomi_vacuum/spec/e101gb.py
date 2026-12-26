@@ -34,8 +34,6 @@ unless it is removed here:
   Max was not observed on this unit
 """
 
-from __future__ import annotations
-
 from dataclasses import replace
 
 from .ov71gl import OV71GL

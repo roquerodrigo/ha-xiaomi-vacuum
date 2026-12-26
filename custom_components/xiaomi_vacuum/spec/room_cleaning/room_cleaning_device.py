@@ -1,7 +1,5 @@
 """What a room-cleaning flow needs from the device connection."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
@@ -9,7 +7,7 @@ if TYPE_CHECKING:
 
     from xiaomi_vacuum_sdk import PropertyValue
 
-    from ...data import JsonValue
+    from ...models import JsonValue
     from ..addresses import MiotActionAddress
     from ..property import Property
 

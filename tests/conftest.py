@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import json
 from contextlib import ExitStack, contextmanager
 from types import SimpleNamespace
@@ -548,21 +546,19 @@ def dreame_name():
 
 @pytest.fixture
 def mock_cloud() -> Generator:
-    """Mock XiaomiCloud (covers both `from_session` and `__init__` paths)."""
+    """Replace the client of the Xiaomi account that a setup builds."""
+    from custom_components.xiaomi_vacuum.models import XiaomiCloudDevice
+
     with patch("custom_components.xiaomi_vacuum.XiaomiCloud") as cls:
         instance = cls.return_value
-        cls.from_session = MagicMock(return_value=instance)
-        from custom_components.xiaomi_vacuum.cloud import XiaomiDeviceInfo
-
-        device = XiaomiDeviceInfo(
+        instance.device = XiaomiCloudDevice(
             device_id="d",
             name="Vacuum",
             model="xiaomi.vacuum.d109gl",
             token="0" * 32,
             country="cn",
         )
-        instance._device = device
-        instance.async_resolve_device = AsyncMock(return_value=device)
+        instance.async_resolve_device = AsyncMock(return_value=instance.device)
         instance.async_get_map_bytes = AsyncMock(return_value=b"PNG_BYTES")
         yield instance
 
@@ -625,7 +621,7 @@ async def setup_integration_with_cloud(hass, mock_miot_device, mock_cloud):
     )
 
     with patch(
-        "custom_components.xiaomi_vacuum.map_coordinator.MapRenderer"
+        "custom_components.xiaomi_vacuum.coordinators.map_coordinator.MapRenderer"
     ) as renderer_cls:
         renderer_cls.return_value.render_map = MagicMock(return_value=RENDERED_MAP)
 

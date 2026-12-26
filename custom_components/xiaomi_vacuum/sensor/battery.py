@@ -1,11 +1,9 @@
 """Battery level sensor for xiaomi_vacuum."""
 
-from __future__ import annotations
-
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import PERCENTAGE
 
-from ..entity import XiaomiVacuumEntity
+from ..entities import XiaomiVacuumEntity
 
 
 class XiaomiVacuumBatterySensor(XiaomiVacuumEntity, SensorEntity):
@@ -22,16 +20,15 @@ class XiaomiVacuumBatterySensor(XiaomiVacuumEntity, SensorEntity):
     @property
     def native_value(self) -> int | None:
         """Return battery level 0-100."""
-        level = self.coordinator.data.get("battery_level")
-        return int(level) if level is not None else None
+        return self.coordinator.data.battery_level
 
     @property
     def extra_state_attributes(self) -> dict[str, bool | str | None] | None:
         """Expose whether the battery is currently charging."""
-        charging_state = self.coordinator.data.get("charging_state")
+        charging_state = self.coordinator.data.charging_state
         if charging_state is None:
             return None
-        slug = self.coordinator.spec.charging_state_slugs.get(charging_state)
+        slug = self.spec.charging_state_slugs.get(charging_state)
         return {
             "charging": slug == "charging",
             "charging_state": slug,

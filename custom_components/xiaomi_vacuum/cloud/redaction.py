@@ -1,7 +1,5 @@
 """Helpers that keep cloud session material out of Home Assistant's log."""
 
-from __future__ import annotations
-
 import re
 
 _URL_QUERY_STRING = re.compile(r"\?\S*")

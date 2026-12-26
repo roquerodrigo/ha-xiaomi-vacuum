@@ -7,7 +7,6 @@ each situation: the integration may use less, never more.
 """
 
 from collections import Counter
-from types import MappingProxyType
 
 import pytest
 import requests
@@ -15,9 +14,9 @@ from homeassistant.config_entries import ConfigEntryState
 from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.xiaomi_vacuum.const import DOMAIN
+from tests.conftest import b64_name, build_dreame_map
 
-from .conftest import b64_name, build_dreame_map
-from .test_compatibility import installed_entry
+from .installation import installed_entry
 from .vacuum_device import FakeVacuum, connected
 from .xiaomi_cloud import FakeXiaomiCloud, fault_message, online
 
@@ -108,12 +107,11 @@ def usage(hass, vacuum, cloud, freezer):
 
 def _arrange(situation: str, vacuum: FakeVacuum, cloud: FakeXiaomiCloud):
     """Return the entry of a situation, with the cloud as it is then."""
-    entry = installed_entry(vacuum)
-    data = dict(entry.data)
+    without: list[str] = []
     if "never looked up" in situation:
-        del data["cloud_device"]
+        without += ["cloud_device"]
     if "old entry" in situation:
-        del data["cloud_pass_token"], data["cloud_device_id"]
+        without += ["cloud_pass_token", "cloud_device_id"]
     if (
         "expired" in situation
         or "refused" in situation
@@ -130,8 +128,7 @@ def _arrange(situation: str, vacuum: FakeVacuum, cloud: FakeXiaomiCloud):
         cloud.failures["*"] = requests.ConnectionError("no route to host")
     if "account server" in situation:
         cloud.failures["sign_in"] = 503
-    object.__setattr__(entry, "data", MappingProxyType(data))
-    return entry
+    return installed_entry(vacuum, without=tuple(without))
 
 
 @pytest.mark.parametrize("situation", LIMITS)

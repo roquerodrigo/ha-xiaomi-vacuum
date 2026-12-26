@@ -1,7 +1,5 @@
 """Properties and actions bound to named miIO commands (models before MIoT)."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from ..addresses import is_miio_action, is_miio_field
@@ -13,7 +11,7 @@ if TYPE_CHECKING:
 
     from xiaomi_vacuum_sdk import PropertyValue
 
-    from ...data import JsonValue
+    from ...models import JsonValue
     from ..addresses import (
         ActionBinding,
         MiioCommand,

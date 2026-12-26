@@ -1,9 +1,7 @@
 """Config flow for Xiaomi Vacuum (cloud-discovery via QR login)."""
 
-from __future__ import annotations
-
 import base64
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import probatio
 from homeassistant import config_entries
@@ -13,6 +11,7 @@ from homeassistant.helpers.selector import (
     SelectSelectorMode,
 )
 
+from .account import cloud_session_data, stored_cloud_session
 from .api import (
     XiaomiVacuumApiClient,
     XiaomiVacuumApiClientCommunicationError,
@@ -22,7 +21,6 @@ from .cloud import (
     XiaomiCloud,
     XiaomiCloudAuthError,
     XiaomiCloudError,
-    XiaomiDeviceInfo,
 )
 
 if TYPE_CHECKING:
@@ -31,16 +29,15 @@ if TYPE_CHECKING:
 
     from homeassistant.helpers.typing import ConfigType
 
-    from .data import CloudSessionTokens, XiaomiVacuumConfigEntry
+    from .models import (
+        XiaomiCloudDevice,
+        XiaomiVacuumConfigData,
+        XiaomiVacuumConfigEntry,
+    )
 
 from .const import (
     CLOUD_REGIONS,
     CONF_CLOUD_COUNTRY,
-    CONF_CLOUD_DEVICE_ID,
-    CONF_CLOUD_PASS_TOKEN,
-    CONF_CLOUD_SERVICE_TOKEN,
-    CONF_CLOUD_SSECURITY,
-    CONF_CLOUD_USER_ID,
     CONF_HOST,
     CONF_NAME,
     CONF_TOKEN,
@@ -49,7 +46,6 @@ from .const import (
     LOGGER,
     VACUUM_MODEL_PREFIX,
 )
-from .data import cloud_session_data
 from .spec import SUPPORTED_MODELS, get_spec
 
 _DEVICE_PICK = "device"
@@ -74,7 +70,7 @@ class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self._qr_lp_url: str | None = None
         self._qr_timeout: int = 300
         self._qr_task: asyncio.Task[None] | None = None
-        self._devices: list[XiaomiDeviceInfo] = []
+        self._devices: list[XiaomiCloudDevice] = []
         self._reauth_entry: XiaomiVacuumConfigEntry | None = None
         self._reconfigure_entry: XiaomiVacuumConfigEntry | None = None
 
@@ -118,14 +114,10 @@ class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 data_schema=self._region_schema(entry.data[CONF_CLOUD_COUNTRY]),
             )
         self._user_input = {CONF_CLOUD_COUNTRY: user_input[CONF_CLOUD_COUNTRY]}
-        self._cloud = XiaomiCloud.from_session(
+        self._cloud = XiaomiCloud(
             self.hass,
-            country=user_input[CONF_CLOUD_COUNTRY],
-            ssecurity=entry.data[CONF_CLOUD_SSECURITY],
-            service_token=entry.data[CONF_CLOUD_SERVICE_TOKEN],
-            user_id=entry.data[CONF_CLOUD_USER_ID],
-            pass_token=entry.data.get(CONF_CLOUD_PASS_TOKEN),
-            device_id=entry.data.get(CONF_CLOUD_DEVICE_ID),
+            user_input[CONF_CLOUD_COUNTRY],
+            stored_cloud_session(cast("XiaomiVacuumConfigData", entry.data)),
         )
         return await self.async_step_discover()
 
@@ -159,8 +151,8 @@ class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         entry = self._reauth_entry
         if entry is None or self._cloud is None:
             return self.async_abort(reason="reauth_failed")
-        tokens = self._cloud.session_tokens()
-        if not self._has_full_session(tokens):
+        tokens = self._cloud.tokens
+        if tokens is None:
             return self.async_abort(reason="reauth_failed")
         return self.async_update_reload_and_abort(
             entry,
@@ -286,7 +278,7 @@ class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         return None
 
     @staticmethod
-    def _missing_vacuum_reason(all_devices: list[XiaomiDeviceInfo]) -> str:
+    def _missing_vacuum_reason(all_devices: list[XiaomiCloudDevice]) -> str:
         """Pick the abort reason (and log a hint) when no vacuum was found."""
         if not all_devices:
             return "no_vacuum_found"
@@ -305,7 +297,7 @@ class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         return "no_vacuum_in_account"
 
     async def _finalize(
-        self, device: XiaomiDeviceInfo
+        self, device: XiaomiCloudDevice
     ) -> config_entries.ConfigFlowResult:
         """Validate the local connection (using cloud-supplied IP) and create entry."""
         await self.async_set_unique_id(device.mac or device.device_id)
@@ -328,7 +320,7 @@ class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             LOGGER.exception("Local probe failed: %s", exc)
             return self.async_abort(reason="local_probe_failed")
 
-        mac = getattr(info, "mac_address", None) or device.mac
+        mac = info.mac_address or device.mac
         if mac and mac != self.unique_id:
             await self.async_set_unique_id(mac, raise_on_progress=False)
             self._abort_if_device_conflict()
@@ -383,19 +375,8 @@ class XiaomiVacuumFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
     def _persist_session_tokens(self) -> None:
         """Copy the live cloud session tokens into `_user_input` when complete."""
-        if self._cloud is None:
-            return
-        tokens = self._cloud.session_tokens()
-        if not self._has_full_session(tokens):
-            return
-        self._user_input.update(cloud_session_data(tokens))
-
-    @staticmethod
-    def _has_full_session(tokens: CloudSessionTokens) -> bool:
-        """Whether all three cloud session token fields are present."""
-        return bool(
-            tokens["ssecurity"] and tokens["service_token"] and tokens["user_id"]
-        )
+        if self._cloud is not None and (tokens := self._cloud.tokens) is not None:
+            self._user_input.update(cloud_session_data(tokens))
 
     def _create_entry(self) -> config_entries.ConfigFlowResult:
         self._persist_session_tokens()

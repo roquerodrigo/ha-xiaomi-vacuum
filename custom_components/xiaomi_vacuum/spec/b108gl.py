@@ -16,8 +16,6 @@ Notable differences from the X20 Max (``d109gl``):
 - only 10 status codes (the X20 Max has 21)
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from .enumerations import (

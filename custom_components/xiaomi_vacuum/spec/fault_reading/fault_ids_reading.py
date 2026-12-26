@@ -1,14 +1,14 @@
 """A live fault published as a JSON list of fault ids."""
 
-from __future__ import annotations
-
 import json
 from typing import TYPE_CHECKING
 
 from .fault_reading import FaultReading
 
 if TYPE_CHECKING:
-    from ...data import VacuumState
+    from collections.abc import Mapping
+
+    from xiaomi_vacuum_sdk import PropertyValue
 
 
 class FaultIdsReading(FaultReading):
@@ -20,14 +20,14 @@ class FaultIdsReading(FaultReading):
     property next to it is not used: it misses faults the list carries.
     """
 
-    def raw_codes(self, data: VacuumState) -> list[int] | None:
+    def raw_codes(self, values: Mapping[str, PropertyValue]) -> tuple[int, ...] | None:
         """Decode the reported list, preserving device order."""
-        raw = data.get("fault_ids")
-        if not raw:
+        raw = values.get("fault_ids")
+        if not isinstance(raw, str):
             return None
         try:
             payload = json.loads(raw)
-        except ValueError, TypeError:
+        except ValueError:
             return None
         if not isinstance(payload, dict):
             return None
@@ -36,4 +36,4 @@ class FaultIdsReading(FaultReading):
             return None
         if any(type(code) is not int or code < 0 for code in ids):
             return None
-        return [code for code in ids if code > 0]
+        return tuple(code for code in ids if code > 0)

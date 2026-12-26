@@ -1,7 +1,5 @@
 """Mop-water-level select entity."""
 
-from __future__ import annotations
-
 from ..spec import Property
 from .base import _XiaomiVacuumSelect
 
@@ -15,9 +13,10 @@ class XiaomiVacuumMopWaterLevelSelect(_XiaomiVacuumSelect):
     """
 
     _attr_translation_key = "mop_water_level"
+    _attr_icon = "mdi:water"
 
     _property_name = Property.MOP_WATER_LEVEL
 
     @property
     def _slug_to_value(self) -> dict[str, int]:
-        return dict(self.coordinator.spec.mop_water_levels)
+        return dict(self.spec.mop_water_levels)
