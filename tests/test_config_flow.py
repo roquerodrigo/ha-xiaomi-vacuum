@@ -2,8 +2,10 @@
 
 import pytest
 import requests
-from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
+from homeassistant.config_entries import SOURCE_DHCP, SOURCE_USER, ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
+from homeassistant.loader import async_get_dhcp
 from xiaomi_vacuum_sdk import MiotConnectionError, MiotDeviceError
 
 from custom_components.xiaomi_vacuum.const import DOMAIN
@@ -362,3 +364,45 @@ async def test_the_session_a_flow_renewed_outlives_the_flow(
 
     await loaded_entry.runtime_data.coordinator.cloud.async_list_devices()
     assert cloud.sign_ins == 1
+
+
+async def _find(hass, mac: str, address: str):
+    return await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": SOURCE_DHCP},
+        data=DhcpServiceInfo(
+            ip=address, hostname="vacuum", macaddress=mac.replace(":", "").lower()
+        ),
+    )
+
+
+async def test_a_vacuum_with_a_new_address_is_followed(hass, loaded_entry, vacuum):
+    vacuum.host = "192.0.2.88"
+    result = await _find(hass, vacuum.mac, "192.0.2.88")
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert loaded_entry.data["host"] == "192.0.2.88"
+    assert loaded_entry.state is ConfigEntryState.LOADED
+    assert hass.states.get("vacuum.vacuum").state == "docked"
+
+
+async def test_a_vacuum_at_the_same_address_is_left_alone(
+    hass, loaded_entry, vacuum, cloud
+):
+    coordinator = loaded_entry.runtime_data.coordinator
+    await _find(hass, vacuum.mac, vacuum.host)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert loaded_entry.runtime_data.coordinator is coordinator
+    assert not cloud.requests
+
+
+async def test_another_device_does_not_change_the_address(hass, loaded_entry, vacuum):
+    result = await _find(hass, "02:00:00:00:00:99", "192.0.2.88")
+    assert result["reason"] == "already_configured"
+    assert loaded_entry.data["host"] == vacuum.host
+
+
+async def test_home_assistant_watches_the_address_of_the_vacuums(hass):
+    matchers = await async_get_dhcp(hass)
+    assert {"domain": DOMAIN, "registered_devices": True} in matchers
