@@ -15,7 +15,6 @@ from .exceptions import (
     XiaomiCloudAuthError,
     XiaomiCloudConnectionError,
     XiaomiCloudDeviceNotFoundError,
-    XiaomiCloudError,
 )
 from .redaction import response_key_names, sanitized_error_text
 
@@ -28,6 +27,8 @@ if TYPE_CHECKING:
     from ..spec import MiotEventAddress
 
 _HTTP_OK = 200
+# Seconds before a fault without a message is looked for again, each time.
+_FAULT_TEXT_PAUSES = (60, 600)
 # Seconds between two attempts to renew a session that did not work.
 _SHORTEST_RENEWAL_PAUSE = 300
 _LONGEST_RENEWAL_PAUSE = 6 * 3600
@@ -55,7 +56,8 @@ class XiaomiCloud:
         self._on_session_refreshed = on_session_refreshed
         self._device: XiaomiCloudDevice | None = None
         self._fault_texts: dict[int, str] = {}
-        self._fault_codes_seen: set[int] = set()
+        self._fault_text_pauses: dict[int, list[int]] = {}
+        self._next_fault_texts_at: dict[int, float] = {}
         self._renewal_lock = asyncio.Lock()
         self._is_login_refused = False
         self._failed_renewals = 0
@@ -217,31 +219,37 @@ class XiaomiCloud:
 
     async def async_fault_text(self, code: int) -> str | None:
         """
-        Return the localized text for a fault `code`, or None if unknown.
+        Return the localized text of a fault, or ``None`` when there is none yet.
 
-        Results are cached per code; the cloud message feed is only queried
-        when a code we have not seen before appears. A code with no matching
-        message is not re-queried within the session. A rejected session
-        (XiaomiCloudAuthError) propagates so the caller can prompt reauth.
+        The account tells it in a message that may arrive some time after the
+        vacuum raised the fault, so a code without a message is looked for a few
+        times, less and less often, and then no more. A feed that could not be
+        read proves nothing. A refused session raises ``XiaomiCloudAuthError``.
         """
         if self._device is None or not code:
             return None
-        # Query the feed once per code so an unmatched fault doesn't re-hit
-        # the cloud on every poll.
-        if code not in self._fault_codes_seen:
-            try:
-                texts = await self._run(
-                    self._connector.get_fault_texts,
-                    self._device.country,
-                    self._device.device_id,
-                )
-            except XiaomiCloudAuthError:
-                raise
-            except XiaomiCloudError as exception:
-                LOGGER.debug("Failed to fetch fault texts: %s", exception)
-                return None
-            self._fault_texts.update(texts)
-            self._fault_codes_seen.add(code)
+        now = self._hass.loop.time()
+        pauses = self._fault_text_pauses.setdefault(code, [0, *_FAULT_TEXT_PAUSES])
+        if (
+            code in self._fault_texts
+            or not pauses
+            or now < self._next_fault_texts_at.get(code, 0)
+        ):
+            return self._fault_texts.get(code)
+        try:
+            texts = await self._run(
+                self._connector.get_fault_texts,
+                self._device.country,
+                self._device.device_id,
+            )
+        except XiaomiCloudConnectionError as exception:
+            LOGGER.debug("Failed to fetch fault texts: %s", exception)
+            self._next_fault_texts_at[code] = now + _FAULT_TEXT_PAUSES[0]
+            return None
+        self._fault_texts.update(texts)
+        pauses.pop(0)
+        if pauses:
+            self._next_fault_texts_at[code] = now + pauses[0]
         return self._fault_texts.get(code)
 
     async def _run[T, **P](

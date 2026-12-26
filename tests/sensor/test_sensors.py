@@ -1,9 +1,11 @@
 from dataclasses import replace
+from unittest.mock import MagicMock
 
 import pytest
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import PERCENTAGE, EntityCategory
 from homeassistant.core import State
+from homeassistant.helpers import translation
 from homeassistant.helpers.entity_registry import async_get
 from pytest_homeassistant.common import (
     async_mock_restore_state_shutdown_restart,
@@ -264,3 +266,37 @@ async def test_station_status_sensor_is_unknown_without_a_dock(hass, setup_integ
     assert state.state == "unknown"
     assert state.attributes["runtime"] is None
     assert state.attributes["total_time"] is None
+
+
+@pytest.mark.parametrize(
+    ("language", "label"),
+    [("en", "Error 210009"), ("pt-BR", "Erro 210009"), ("ru", "Ошибка 210009")],
+)
+async def test_a_fault_without_a_text_is_named_in_the_language_of_the_user(
+    hass, setup_integration, language, label
+):
+    # As the start of Home Assistant does, to follow the language it is set to.
+    translation.async_setup(hass)
+    await hass.config.async_update(language=language)
+    await hass.async_block_till_done()
+    coordinator = setup_integration.runtime_data.coordinator
+    # What automations compare the state with is the same in every language.
+    assert hass.states.get("sensor.vacuum_error").state == "OK"
+    coordinator.async_set_updated_data(replace(coordinator.data, fault=210009))
+    assert hass.states.get("sensor.vacuum_error").state == label
+
+
+async def test_last_fault_sensor_takes_a_text_that_comes_after_the_recovery(
+    hass, setup_integration
+):
+    """A fault may last less than what its message takes to arrive."""
+    coordinator = setup_integration.runtime_data.coordinator
+    healthy = coordinator.data
+    coordinator.async_set_updated_data(replace(healthy, fault=210030))
+    coordinator.async_set_updated_data(healthy)
+    coordinator.cloud = MagicMock(known_fault_text={210030: "Water low"}.get)
+    coordinator.async_update_listeners()
+    state = hass.states.get("sensor.vacuum_last_fault")
+    assert state.state == "210030"
+    assert state.attributes["fault_text"] == "Water low"
+    assert hass.states.get("sensor.vacuum_error").state == "OK"

@@ -559,6 +559,8 @@ def mock_cloud() -> Generator:
             country="cn",
         )
         instance.async_resolve_device = AsyncMock(return_value=instance.device)
+        instance.async_fault_text = AsyncMock(return_value=None)
+        instance.known_fault_text.return_value = None
         instance.async_get_map_bytes = AsyncMock(return_value=b"PNG_BYTES")
         yield instance
 

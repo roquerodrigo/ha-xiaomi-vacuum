@@ -85,6 +85,7 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
         self.custom_cleanings: tuple[CustomCleaning, ...] = ()
         self._client = client
         self._is_identified = is_identified
+        self._last_fault: int | None = None
         #: A new fault that waits for its text to be logged.
         self._unannounced_fault: int | None = None
         self._fault_text_task: asyncio.Task[None] | None = None
@@ -140,8 +141,8 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
         except XiaomiVacuumApiClientError as exception:
             raise _failed(exception) from exception
         async_delete_cannot_connect_issue(self.hass, self.config_entry)
-        if self.cloud is not None and state.fault:
-            state = replace(state, fault_text=self.cloud.known_fault_text(state.fault))
+        if state.fault:
+            state = replace(state, fault_text=self.known_fault_text(state.fault))
         if self._is_new_fault(state):
             self._unannounced_fault = state.fault
         self._follow_cleaning_job(state)
@@ -186,12 +187,15 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
         state: VacuumState | None = self.data
         if not self.last_update_success or state is None:
             return
-        if self.cloud is None or not state.fault or state.fault_text:
+        if state.fault:
+            self._last_fault = state.fault
+        code = self._last_fault
+        if self.cloud is None or not code or self.known_fault_text(code):
             self._announce_fault()
         elif self._fault_text_task is None or self._fault_text_task.done():
             self._fault_text_task = self.config_entry.async_create_background_task(
                 self.hass,
-                self._async_look_up_fault_text(self.cloud, state.fault),
+                self._async_look_up_fault_text(self.cloud, code),
                 f"{DOMAIN}_fault_text",
             )
 
@@ -203,11 +207,17 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
             # Home Assistant opens a single form, however often it is asked to.
             self.config_entry.async_start_reauth(self.hass)
             text = None
-        if text and self.data.fault == code:
-            # Not async_set_updated_data, which would postpone the next poll.
-            self.data = replace(self.data, fault_text=text)
+        if text:
+            if self.data.fault == code:
+                # Not async_set_updated_data, which would postpone the next poll.
+                self.data = replace(self.data, fault_text=text)
+            # The last fault keeps its text even when it is not active any more.
             self.async_update_listeners()
         self._announce_fault()
+
+    def known_fault_text(self, code: int) -> str | None:
+        """Return the text of a fault, if the account has told it already."""
+        return self.cloud.known_fault_text(code) if self.cloud is not None else None
 
     def _is_new_fault(self, state: VacuumState) -> bool:
         """Tell a fault that became active since the previous poll."""
@@ -224,7 +234,7 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
         """Log a new fault, once its text had the chance to arrive."""
         if self._unannounced_fault is None:
             return
-        text = self.cloud and self.cloud.known_fault_text(self._unannounced_fault)
+        text = self.known_fault_text(self._unannounced_fault)
         LOGGER.warning(
             "Vacuum raised fault %s: %s",
             self._unannounced_fault,

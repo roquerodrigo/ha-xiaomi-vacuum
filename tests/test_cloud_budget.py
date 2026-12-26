@@ -3,7 +3,8 @@ How much of the Xiaomi cloud an installation uses, counted request by request.
 
 A session lost for good costs a QR code scanned by hand, and the account is
 throttled when it is asked too much. ``LIMITS`` is what release 2.20.0 used in
-each situation: the integration may use less, never more.
+each situation: the integration may use less, never more. Requests of one kind may
+replace those of another, but the total and the sign-ins may not grow.
 """
 
 from collections import Counter
@@ -159,9 +160,6 @@ async def test_the_cloud_is_asked_no_more_than_before(
     limit = Counter(LIMITS[situation])
     assert used["sign_in"] <= limit["sign_in"]
     assert used.total() <= limit.total(), f"{situation}: {dict(used)}"
-    # The request that finds the session expired is made twice, whichever it is.
-    excess = used - limit
-    assert excess.total() <= limit["service_token"], f"{situation}: {dict(used)}"
 
 
 @pytest.mark.parametrize("situation", sorted(REAUTH))

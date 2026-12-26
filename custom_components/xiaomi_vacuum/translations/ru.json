@@ -474,6 +474,7 @@
         }
     },
     "common": {
-        "unnamed_room": "Комната {id}"
+        "unnamed_room": "Комната {id}",
+        "fault_without_text": "Ошибка {code}"
     }
 }
