@@ -8,7 +8,7 @@ from .diagnostics import (
     XiaomiVacuumDiagnosticsPayload,
 )
 from .json_types import JsonObject, JsonValue
-from .map import MapCalibration, MapRoom, VacuumMap
+from .map import MapCalibration, MapLocation, MapPosition, MapRoom, VacuumMap
 from .runtime_data import XiaomiVacuumConfigEntry, XiaomiVacuumData
 from .vacuum import (
     CleaningZone,
@@ -27,6 +27,8 @@ __all__ = [
     "JsonObject",
     "JsonValue",
     "MapCalibration",
+    "MapLocation",
+    "MapPosition",
     "MapRoom",
     "ReportedFault",
     "StationStatus",

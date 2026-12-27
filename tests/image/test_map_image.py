@@ -1,4 +1,4 @@
-from custom_components.xiaomi_vacuum.models import VacuumMap
+from custom_components.xiaomi_vacuum.models import MapLocation, VacuumMap
 
 CALIBRATION = {
     "origin_x": -2750.0,
@@ -11,8 +11,8 @@ CALIBRATION = {
 }
 
 
-def _rendered(png, calibration=CALIBRATION):
-    return VacuumMap(png=png, calibration=calibration)
+def _rendered(png, calibration=CALIBRATION, location=None):
+    return VacuumMap(png=png, calibration=calibration, location=location)
 
 
 async def test_no_image_entity_without_cloud(hass, setup_integration):
@@ -229,4 +229,37 @@ async def test_image_calibration_attributes_are_not_recorded(
 ):
     """Static geometry would otherwise hit the recorder on every state write."""
     entity = hass.data["entity_components"]["image"].get_entity("image.vacuum_map")
-    assert entity._unrecorded_attributes >= {"calibration", "calibration_points"}
+    assert entity._unrecorded_attributes >= {
+        "calibration",
+        "calibration_points",
+        "path",
+    }
+
+
+async def test_image_exposes_the_vacuum_location(hass, setup_integration_with_cloud):
+    """The attributes follow the vacuum even while the PNG stays the same."""
+    coord = setup_integration_with_cloud.runtime_data.map_coordinator
+    coord.async_set_updated_data(_rendered(b"PNG"))
+    await hass.async_block_till_done()
+    names = (
+        "vacuum_position",
+        "vacuum_room",
+        "charger_position",
+        "cleaned_path",
+        "path",
+    )
+    attributes = hass.states.get("image.vacuum_map").attributes
+    assert {attributes[name] for name in names} == {None}
+
+    location = MapLocation(
+        vacuum_position={"x": 10, "y": 20, "a": 90},
+        vacuum_room="9",
+        charger_position={"x": 0, "y": 0, "a": None},
+        cleaned_path={"9": 1.5},
+        path=[[0, 0, 1500, 0]],
+    )
+    coord.async_set_updated_data(_rendered(b"PNG", location=location))
+    await hass.async_block_till_done()
+    attributes = hass.states.get("image.vacuum_map").attributes
+    for name in names:
+        assert attributes[name] == getattr(location, name)

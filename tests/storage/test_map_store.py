@@ -4,7 +4,7 @@ import pytest
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from pytest_homeassistant.common import async_fire_time_changed
 
-from custom_components.xiaomi_vacuum.models import VacuumMap
+from custom_components.xiaomi_vacuum.models import MapLocation, VacuumMap
 from custom_components.xiaomi_vacuum.storage import XiaomiVacuumMapStore
 
 KEY = "xiaomi_vacuum.map_test-entry"
@@ -87,6 +87,14 @@ async def test_what_is_written_can_be_read_by_the_previous_releases(
         "calibration": CALIBRATION,
         "rooms": list(rooms),
     }
+
+
+async def test_the_location_is_not_written(store, hass_storage):
+    """A position restored after a restart would be stale."""
+    location = MapLocation(None, None, None, cleaned_path={}, path=[])
+    store.async_schedule_save(VacuumMap(png=b"CACHEDPNG", location=location))
+    await store.async_flush()
+    assert hass_storage[KEY]["data"] == {"png_b64": PNG}
 
 
 async def test_a_map_that_waits_is_written_when_home_assistant_stops(

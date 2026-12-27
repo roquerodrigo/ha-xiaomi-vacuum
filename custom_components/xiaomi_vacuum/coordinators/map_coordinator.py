@@ -16,6 +16,7 @@ from ..const import DOMAIN, LOGGER
 from ..issues import async_delete_vacuum_not_in_account_issue
 from ..models import MapCalibration, MapRoom, VacuumMap
 from ..spec import CleaningJobSignal
+from .map_location import locate
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -149,7 +150,8 @@ class XiaomiVacuumMapCoordinator(DataUpdateCoordinator["VacuumMap | None"]):
         The renderer returns the projection it drew with, so the calibration
         describes the served PNG exactly.
         """
-        rendered = self._state_coordinator.spec.map_format.render(
+        map_format = self._state_coordinator.spec.map_format
+        rendered = map_format.render(
             self._renderer, raw, model=device.model, device_id=device.device_id
         )
         if rendered is None:
@@ -169,4 +171,9 @@ class XiaomiVacuumMapCoordinator(DataUpdateCoordinator["VacuumMap | None"]):
             MapRoom(id=str(segment.id), name=segment.name)
             for segment in rendered.map_data.segments
         )
-        return VacuumMap(png=rendered.png, calibration=calibration, rooms=rooms)
+        return VacuumMap(
+            png=rendered.png,
+            calibration=calibration,
+            rooms=rooms,
+            location=locate(rendered.map_data, map_format.room_cell_offset),
+        )

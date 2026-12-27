@@ -18,7 +18,14 @@ if TYPE_CHECKING:
 # with, so the coordinator derives its calibration from a realistic shape.
 RENDERED_MAP = SimpleNamespace(
     png=b"png-bytes",
-    map_data=SimpleNamespace(width=115, height=241, segments=()),
+    map_data=SimpleNamespace(
+        width=115,
+        height=241,
+        vacuum=None,
+        charger=None,
+        path=(),
+        segments=(),
+    ),
     coordinates=CoordinateSystem(
         origin_x=-2750.0,
         origin_y=-7800.0,

@@ -24,8 +24,8 @@ class XiaomiVacuumMapImage(XiaomiVacuumEntity, ImageEntity):
 
     _attr_translation_key = "map"
     _attr_content_type = "image/png"
-    # Static geometry of the served PNG, not history worth recording.
-    _unrecorded_attributes = frozenset({"calibration", "calibration_points"})
+    # Geometry of the served PNG and a long path, not history worth recording.
+    _unrecorded_attributes = frozenset({"calibration", "calibration_points", "path"})
 
     def __init__(
         self,
@@ -63,8 +63,9 @@ class XiaomiVacuumMapImage(XiaomiVacuumEntity, ImageEntity):
 
     @property
     def extra_state_attributes(self) -> MapAttributes:
-        """Expose the pixel ↔ millimetre calibration of the served PNG."""
+        """Expose the served PNG's calibration and where the vacuum is on it."""
         calibration = self._map.calibration if self._map is not None else None
+        location = self._map.location if self._map is not None else None
         return {
             "calibration_points": (
                 build_calibration_points(calibration)
@@ -72,6 +73,11 @@ class XiaomiVacuumMapImage(XiaomiVacuumEntity, ImageEntity):
                 else None
             ),
             "calibration": calibration,
+            "vacuum_position": location.vacuum_position if location else None,
+            "vacuum_room": location.vacuum_room if location else None,
+            "charger_position": location.charger_position if location else None,
+            "cleaned_path": location.cleaned_path if location else None,
+            "path": location.path if location else None,
         }
 
     async def async_added_to_hass(self) -> None:
@@ -96,6 +102,7 @@ class XiaomiVacuumMapImage(XiaomiVacuumEntity, ImageEntity):
             self._map is not None
             and vacuum_map.png == self._map.png
             and vacuum_map.calibration == self._map.calibration
+            and vacuum_map.location == self._map.location
         ):
             return
         self._map = vacuum_map

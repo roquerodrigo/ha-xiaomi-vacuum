@@ -15,6 +15,8 @@ class DreameMapFormat(MapFormat):
     """A pixel grid plus a JSON trailer whose segment metadata lists the rooms."""
 
     carries_rooms = True
+    # The SDK moves segment ids past the two floor values.
+    room_cell_offset = 2
 
     def render(
         self,

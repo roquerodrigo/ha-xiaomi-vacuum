@@ -12,6 +12,8 @@ class MapFormat(ABC):
 
     #: Whether the map lists the rooms, instead of the room-information property.
     carries_rooms: ClassVar[bool]
+    #: How far the decoded grid shifts a room id to get the value of its cells.
+    room_cell_offset: ClassVar[int] = 0
 
     @abstractmethod
     def render(
