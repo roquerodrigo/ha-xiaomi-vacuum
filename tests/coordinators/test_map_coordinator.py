@@ -11,6 +11,7 @@ from xiaomi_vacuum_sdk import (
     CoordinateSystem,
     MapDecryptError,
     MapParseError,
+    MapPoint,
     RenderOptions,
 )
 
@@ -20,6 +21,7 @@ from custom_components.xiaomi_vacuum.cloud import (
 )
 from custom_components.xiaomi_vacuum.coordinators import XiaomiVacuumMapCoordinator
 from custom_components.xiaomi_vacuum.models import (
+    MapLocation,
     VacuumMap,
     VacuumState,
     XiaomiCloudDevice,
@@ -61,6 +63,13 @@ DRAWN = VacuumMap(
         "border": 12,
     },
     rooms=({"id": "3", "name": "Kitchen"}, {"id": "4", "name": ""}),
+    location=MapLocation(
+        vacuum_position={"x": -1000, "y": 200, "a": 90},
+        vacuum_room="9",
+        charger_position={"x": 0, "y": 0, "a": None},
+        cleaned_path={"9": 1.5},
+        path=[[0, 0, 1500, 0]],
+    ),
 )
 OLD = VacuumMap(png=b"OLD")
 DEVICE = XiaomiCloudDevice("did-1", "Vacuum", D109GL.model, "0" * 32, "de")
@@ -83,7 +92,18 @@ def renderer():
     renderer = MagicMock()
     renderer.render_map.return_value = SimpleNamespace(
         png=b"FAKEPNG",
-        map_data=SimpleNamespace(width=115, height=241, segments=SEGMENTS),
+        map_data=SimpleNamespace(
+            width=115,
+            height=241,
+            origin_x=-2750.0,
+            origin_y=-7800.0,
+            resolution=50.0,
+            pixels=bytes([9]) * (115 * 241),
+            vacuum=MapPoint(-1000.4, 200.0, 90.2),
+            charger=MapPoint(0.0, 0.0),
+            path=(MapPoint(0.0, 0.0), MapPoint(1500.0, 0.0)),
+            segments=SEGMENTS,
+        ),
         coordinates=COORDINATES,
     )
     return renderer
