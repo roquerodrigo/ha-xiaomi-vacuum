@@ -67,6 +67,7 @@ async def test_rockrobo_v1_parses_the_miio_replies(hass, setup_model):
     assert {name: getattr(data, name) for name in expected} == expected
     sent = [call.args[0] for call in device.send.await_args_list]
     assert sorted(set(sent)) == [
+        "get_clean_record",
         "get_clean_summary",
         "get_consumable",
         "get_map_v1",
@@ -85,7 +86,7 @@ async def test_rockrobo_v1_entities(hass, setup_model):
     assert hass.states.get("sensor.mi_robot_filter_time_left").state == "74"
     assert hass.states.get("sensor.mi_robot_sensor_cleaning_time_left").state == "29"
     assert hass.states.get("sensor.mi_robot_total_cleanings").state == "390"
-    assert hass.states.get("sensor.mi_robot_total_cleaned_area").state == "10267"
+    assert hass.states.get("sensor.mi_robot_total_cleaned_area").state == "10267.87"
     buttons = {s.entity_id for s in hass.states.async_all("button")}
     assert buttons == {
         "button.mi_robot_reset_main_brush",
@@ -200,7 +201,7 @@ async def test_rockrobo_v1_reads_the_object_form_of_the_summary(hass, setup_mode
     device.send.side_effect = lambda method, _params=None: replies[method]
     state = await entry.runtime_data.client.async_get_state()
     assert state.total_clean_time == 2
-    assert state.total_clean_area == 2
+    assert state.total_clean_area == 2.5
     assert state.total_clean_count == 3
 
 
@@ -365,3 +366,47 @@ def test_rockrobo_v1_framing_keeps_a_wall_drawn_beyond_the_mapped_area():
     map_data = rendered.map_data
     assert map_data.virtual_walls
     assert (map_data.width, map_data.height) == (100 + 1 + 40, 60 + 1 + 40)
+
+
+async def test_rockrobo_v1_cleaning_sensors(hass, setup_model):
+    _entry, device = await _setup(setup_model)
+    device.send.assert_any_await("get_clean_record", [1796298182])
+    assert hass.states.get("sensor.mi_robot_last_clean_area").state == "3.2"
+    assert float(hass.states.get("sensor.mi_robot_last_clean_duration").state) == 2.3
+    start = hass.states.get("sensor.mi_robot_last_clean_start").state
+    end = hass.states.get("sensor.mi_robot_last_clean_end").state
+    assert start == "2026-12-25T12:00:00+00:00"
+    assert end == "2026-12-25T12:02:20+00:00"
+
+
+async def test_rockrobo_v1_reads_the_object_form_of_a_clean_record(hass, setup_model):
+    entry, device = await _setup(setup_model)
+    replies = {
+        **MODEL_FIXTURES[_MODEL]["replies"],
+        "get_clean_summary": {"records": [7]},
+        "get_clean_record": [
+            {"begin": 100, "end": 220, "duration": 90, "area": 4_000_000}
+        ],
+    }
+    device.send.side_effect = lambda method, *_args: replies[method]
+    await entry.runtime_data.coordinator.async_refresh()
+    data = entry.runtime_data.coordinator.data
+    assert data.last_clean_start == 100
+    assert data.last_clean_duration == 90
+    assert data.last_clean_area == 4
+    device.send.assert_any_await("get_clean_record", [7])
+
+
+@pytest.mark.parametrize("records", [[], None])
+async def test_rockrobo_v1_without_a_record_asks_for_none(hass, setup_model, records):
+    entry, device = await _setup(setup_model)
+    replies = {
+        **MODEL_FIXTURES[_MODEL]["replies"],
+        "get_clean_summary": {"records": records},
+    }
+    device.send.side_effect = lambda method, *_args: replies[method]
+    device.send.reset_mock()
+    await entry.runtime_data.coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert "get_clean_record" not in [c.args[0] for c in device.send.await_args_list]
+    assert hass.states.get("sensor.mi_robot_last_clean_start").state == "unknown"

@@ -46,7 +46,7 @@ from .property import Property
 from .status_slug import StatusSlug
 
 if TYPE_CHECKING:
-    from .addresses import PropertyBinding
+    from .addresses import MiioParamSource, PropertyBinding
 
 _MAIN_BRUSH_LIFETIME = 300 * 3600
 _SIDE_BRUSH_LIFETIME = 200 * 3600
@@ -54,6 +54,15 @@ _FILTER_LIFETIME = 150 * 3600
 _SENSOR_DIRTY_LIFETIME = 30 * 3600
 _SQUARE_MILLIMETERS_PER_SQUARE_METER = 1_000_000
 _SECONDS_PER_MINUTE = 60
+
+_AREA_DECIMALS = 2
+
+# get_clean_summary lists the clean record ids, newest first.
+_LAST_RECORD: MiioParamSource = {
+    "method": "get_clean_summary",
+    "key": "records",
+    "index": 3,
+}
 
 _PROPERTY_MAPPING: dict[Property, PropertyBinding] = {
     Property.STATUS: {"method": "get_status", "key": "state"},
@@ -69,8 +78,39 @@ _PROPERTY_MAPPING: dict[Property, PropertyBinding] = {
         "method": "get_status",
         "key": "clean_area",
         "divisor": _SQUARE_MILLIMETERS_PER_SQUARE_METER,
+        "decimals": _AREA_DECIMALS,
     },
     Property.CLEANING_TIME: {"method": "get_status", "key": "clean_time"},
+    Property.LAST_CLEAN_START: {
+        "method": "get_clean_record",
+        "params_from": _LAST_RECORD,
+        "key": "begin",
+        "index": 0,
+        "optional": True,
+    },
+    Property.LAST_CLEAN_END: {
+        "method": "get_clean_record",
+        "params_from": _LAST_RECORD,
+        "key": "end",
+        "index": 1,
+        "optional": True,
+    },
+    Property.LAST_CLEAN_DURATION: {
+        "method": "get_clean_record",
+        "params_from": _LAST_RECORD,
+        "key": "duration",
+        "index": 2,
+        "optional": True,
+    },
+    Property.LAST_CLEAN_AREA: {
+        "method": "get_clean_record",
+        "params_from": _LAST_RECORD,
+        "key": "area",
+        "index": 3,
+        "divisor": _SQUARE_MILLIMETERS_PER_SQUARE_METER,
+        "decimals": _AREA_DECIMALS,
+        "optional": True,
+    },
     Property.MAIN_BRUSH_LIFE: {
         "method": "get_consumable",
         "key": "main_brush_work_time",
@@ -126,6 +166,7 @@ _PROPERTY_MAPPING: dict[Property, PropertyBinding] = {
         "key": "clean_area",
         "index": 1,
         "divisor": _SQUARE_MILLIMETERS_PER_SQUARE_METER,
+        "decimals": _AREA_DECIMALS,
     },
     Property.TOTAL_CLEAN_COUNT: {
         "method": "get_clean_summary",

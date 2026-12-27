@@ -201,6 +201,24 @@
             },
             "current_map": {
                 "name": "Тренутна мапа"
+            },
+            "cleaning_area": {
+                "name": "Очишћена површина"
+            },
+            "cleaning_time": {
+                "name": "Време чишћења"
+            },
+            "last_clean_area": {
+                "name": "Површина последњег чишћења"
+            },
+            "last_clean_duration": {
+                "name": "Трајање последњег чишћења"
+            },
+            "last_clean_start": {
+                "name": "Почетак последњег чишћења"
+            },
+            "last_clean_end": {
+                "name": "Крај последњег чишћења"
             }
         },
         "button": {

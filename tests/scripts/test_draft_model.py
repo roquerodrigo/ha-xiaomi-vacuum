@@ -173,6 +173,12 @@ _NOT_DRAFTED: frozenset[str] = frozenset(
         # no miot-spec service carries the sensor-cleaning countdown.
         "sensor_dirty_time_left",
         "reset_sensor_dirty",
+        # The same model's get_clean_record; MIoT models publish no equivalent
+        # with a documented meaning.
+        "last_clean_area",
+        "last_clean_duration",
+        "last_clean_start",
+        "last_clean_end",
     }
 )
 

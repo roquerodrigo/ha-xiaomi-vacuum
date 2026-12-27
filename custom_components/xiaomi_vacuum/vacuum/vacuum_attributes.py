@@ -9,7 +9,7 @@ class VacuumAttributes(TypedDict):
     status_code: int | None
     status: str | None
     fault_code: int | None
-    cleaning_area: int | None
+    cleaning_area: float | None
     cleaning_time: int | None
     last_clean_time: int | None
     mop_water_level: int | None

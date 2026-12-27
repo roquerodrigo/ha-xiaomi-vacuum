@@ -194,6 +194,9 @@ or idle, and resumes the current job otherwise.
 | Mop pad time left, Main brush time left, Side brush time left, Filter time left | Sensor | Hours left. Diagnostic                                             | S40 Pro, S40C, X20+, X20 Max, 5 Pro, Mi Robot (no mop pad) |
 | Sensor cleaning time left                                            | Sensor        | Hours left before the cliff and wall sensors need a wipe. Diagnostic      | Mi Robot                     |
 | Drying time left                                                     | Sensor        | Minutes of mop drying left                                                | X20+                         |
+| Cleaning area                                                        | Sensor        | Square metres cleaned by the current job, kept until the next one         | All but the S20+             |
+| Cleaning time                                                        | Sensor        | Time spent by the current job, kept until the next one                    | All                          |
+| Last clean area, Last clean duration, Last clean start, Last clean end| Sensor        | The last clean the vacuum recorded                                        | Mi Robot                     |
 | Total cleaning time, Total cleanings, Total cleaned area             | Sensor        | Lifetime statistics. Diagnostic                                           | X20+, Mi Robot               |
 | Current map                                                          | Sensor        | The id of the map the vacuum is on, which follows the floor in a multi-floor home; 0 while it builds a new map | S40 Pro, S40C, X20 Max, 5 Pro |
 | Charging                                                             | Binary sensor | Whether the battery is charging. Diagnostic                               | All but the Mi Robot         |

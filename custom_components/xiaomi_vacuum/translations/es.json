@@ -201,6 +201,24 @@
             },
             "current_map": {
                 "name": "Mapa actual"
+            },
+            "cleaning_area": {
+                "name": "Área limpiada"
+            },
+            "cleaning_time": {
+                "name": "Tiempo de limpieza"
+            },
+            "last_clean_area": {
+                "name": "Área de la última limpieza"
+            },
+            "last_clean_duration": {
+                "name": "Duración de la última limpieza"
+            },
+            "last_clean_start": {
+                "name": "Inicio de la última limpieza"
+            },
+            "last_clean_end": {
+                "name": "Fin de la última limpieza"
             }
         },
         "button": {

@@ -100,18 +100,37 @@ async def _read_fields(
 ) -> dict[str, PropertyValue]:
     replies: dict[str, JsonValue] = {}
     for binding in fields.values():
-        if binding["method"] not in replies:
-            replies[binding["method"]] = await _reply(connection, binding)
+        method = binding["method"]
+        if method in replies:
+            continue
+        source = binding.get("params_from")
+        if source is None:
+            replies[method] = await _reply(connection, binding)
+            continue
+        if source["method"] not in replies:
+            replies[source["method"]] = await connection.send(source["method"])
+        items = _locate(source["key"], source["index"], replies[source["method"]])
+        replies[method] = (
+            await _reply(connection, binding, [items[0]])
+            if isinstance(items, list) and items
+            else None
+        )
     return {
         name: _value(binding, replies[binding["method"]])
         for name, binding in fields.items()
     }
 
 
-async def _reply(connection: DeviceConnection, binding: MiioFieldBinding) -> JsonValue:
+async def _reply(
+    connection: DeviceConnection,
+    binding: MiioFieldBinding,
+    params: list[JsonValue] | None = None,
+) -> JsonValue:
     """Send one getter; an optional one that fails answers nothing."""
     try:
-        return await connection.send(binding["method"])
+        if params is None:
+            return await connection.send(binding["method"])
+        return await connection.send(binding["method"], params)
     except MiotError as exception:
         if not binding.get("optional"):
             raise
@@ -131,18 +150,27 @@ def _value(binding: MiioFieldBinding, reply: JsonValue) -> PropertyValue:
             return left // _SECONDS_PER_HOUR
         return round(left * _PERCENT / lifetime)
     divisor = binding.get("divisor")
-    return value // divisor if divisor else value
+    if not divisor:
+        return value
+    decimals = binding.get("decimals")
+    return value // divisor if decimals is None else round(value / divisor, decimals)
 
 
 def _field(binding: MiioFieldBinding, reply: JsonValue) -> JsonValue:
-    """Locate a field in a reply: an object (or a one-object list), or a list."""
-    if isinstance(reply, list) and "index" not in binding and len(reply) == 1:
+    """Locate the bound field in a reply."""
+    return _locate(binding.get("key"), binding.get("index"), reply)
+
+
+def _locate(key: str | None, index: int | None, reply: JsonValue) -> JsonValue:
+    """Locate a field in a reply: an object, or a list, possibly wrapped in one."""
+    if (
+        isinstance(reply, list)
+        and len(reply) == 1
+        and (index is None or isinstance(reply[0], list | dict))
+    ):
         reply = reply[0]
     if isinstance(reply, dict):
-        key = binding.get("key")
         return reply.get(key) if key is not None else None
-    if isinstance(reply, list):
-        index = binding.get("index")
-        if index is not None and 0 <= index < len(reply):
-            return reply[index]
+    if isinstance(reply, list) and index is not None and 0 <= index < len(reply):
+        return reply[index]
     return None

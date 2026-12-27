@@ -35,6 +35,8 @@ OV21GL = replace(
     D109GL,
     model="xiaomi.vacuum.ov21gl",
     name="Xiaomi Robot Vacuum 5 Pro",
+    # The area is in hundredths of a square metre.
+    cleaning_area_per_square_meter=100,
     actions=replace(D109GL.actions, start_user_define_sweep=None),
     status={
         **D109GL.status,

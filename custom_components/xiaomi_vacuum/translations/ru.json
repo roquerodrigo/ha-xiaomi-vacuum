@@ -199,6 +199,24 @@
             "total_clean_area": {
                 "name": "Общая площадь уборки"
             },
+            "cleaning_area": {
+              "name": "Убранная площадь"
+            },
+            "cleaning_time": {
+              "name": "Время уборки"
+            },
+            "last_clean_area": {
+              "name": "Площадь последней уборки"
+            },
+            "last_clean_duration": {
+              "name": "Длительность последней уборки"
+            },
+            "last_clean_start": {
+              "name": "Начало последней уборки"
+            },
+            "last_clean_end": {
+              "name": "Окончание последней уборки"
+            },
             "current_map": {
                 "name": "Текущая карта"
             }

@@ -87,6 +87,8 @@ _STATUS: dict[int, StatusSlug] = {
 B108GL = ModelSpec(
     model="xiaomi.vacuum.b108gl",
     name="Xiaomi Robot Vacuum S20+",
+    # The spec gives no unit for the area and none was checked on a unit.
+    cleaning_area_per_square_meter=None,
     property_mapping=_PROPERTY_MAPPING,
     actions=_ACTIONS,
     status=_STATUS,

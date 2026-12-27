@@ -201,6 +201,24 @@
             },
             "current_map": {
                 "name": "Uneko mapa"
+            },
+            "cleaning_area": {
+                "name": "Garbitutako azalera"
+            },
+            "cleaning_time": {
+                "name": "Garbiketa-denbora"
+            },
+            "last_clean_area": {
+                "name": "Azken garbiketaren azalera"
+            },
+            "last_clean_duration": {
+                "name": "Azken garbiketaren iraupena"
+            },
+            "last_clean_start": {
+                "name": "Azken garbiketaren hasiera"
+            },
+            "last_clean_end": {
+                "name": "Azken garbiketaren amaiera"
             }
         },
         "button": {
