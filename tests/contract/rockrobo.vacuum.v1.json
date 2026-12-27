@@ -70,6 +70,57 @@
     "friendly_name": "Mi Robot Reset side brush"
    }
   },
+  "image.mi_robot_map": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_map",
+   "translation_key": "map",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": null,
+   "attributes": {
+    "calibration_points": [
+     {
+      "map": {
+       "x": 12,
+       "y": 12
+      },
+      "vacuum": {
+       "x": -2750,
+       "y": 4200
+      }
+     },
+     {
+      "map": {
+       "x": 932,
+       "y": 12
+      },
+      "vacuum": {
+       "x": 3000,
+       "y": 4200
+      }
+     },
+     {
+      "map": {
+       "x": 12,
+       "y": 1940
+      },
+      "vacuum": {
+       "x": -2750,
+       "y": -7850
+      }
+     }
+    ],
+    "calibration": {
+     "origin_x": -2750.0,
+     "origin_y": -7800.0,
+     "resolution": 50.0,
+     "width": 115,
+     "height": 241,
+     "scale": 8.0,
+     "border": 12
+    },
+    "friendly_name": "Mi Robot Map"
+   }
+  },
   "sensor.mi_robot_battery": {
    "unique_id": "01JXIAOMIVACUUMENTRY000001_battery",
    "translation_key": null,
@@ -295,6 +346,10 @@
   ],
   [
    "get_clean_summary",
+   []
+  ],
+  [
+   "get_map_v1",
    []
   ]
  ],
