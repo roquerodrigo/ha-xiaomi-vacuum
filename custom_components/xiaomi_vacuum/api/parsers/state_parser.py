@@ -26,6 +26,10 @@ def parse_state(values: Mapping[str, PropertyValue], spec: ModelSpec) -> VacuumS
         value = values.get(name)
         return int(value) if isinstance(value, int | float) else None
 
+    def measure(name: str) -> float | None:
+        value = values.get(name)
+        return value if isinstance(value, int | float) else None
+
     def flag(name: str) -> bool | None:
         # Models publish a flag as a bool or as 0 and 1.
         value = values.get(name)
@@ -43,7 +47,7 @@ def parse_state(values: Mapping[str, PropertyValue], spec: ModelSpec) -> VacuumS
         raw_fault_codes=fault_codes,
         station_status=_parse_station_status(text("station_status")),
         sweep_mop_type=number("sweep_mop_type"),
-        cleaning_area=number("cleaning_area"),
+        cleaning_area=measure("cleaning_area"),
         cleaning_time=number("cleaning_time"),
         clean_times=number("clean_times"),
         fan_speed=number("fan_speed"),
@@ -51,6 +55,10 @@ def parse_state(values: Mapping[str, PropertyValue], spec: ModelSpec) -> VacuumS
         mop_status=flag("mop_status"),
         room_information=text("room_information"),
         last_clean_time=number("last_clean_time"),
+        last_clean_area=measure("last_clean_area"),
+        last_clean_duration=number("last_clean_duration"),
+        last_clean_start=number("last_clean_start"),
+        last_clean_end=number("last_clean_end"),
         map_obj_name=_parse_map_name(text("map_obj_name")),
         sweep_route=number("sweep_route"),
         obstacle_avoidance_strategy=number("obstacle_avoidance_strategy"),
@@ -68,7 +76,7 @@ def parse_state(values: Mapping[str, PropertyValue], spec: ModelSpec) -> VacuumS
         drying_time_left=number("drying_time_left"),
         total_clean_time=number("total_clean_time"),
         total_clean_count=number("total_clean_count"),
-        total_clean_area=number("total_clean_area"),
+        total_clean_area=measure("total_clean_area"),
         child_lock=flag("child_lock"),
         carpet_boost=flag("carpet_boost"),
         resume_after_charge=flag("resume_after_charge"),
@@ -118,7 +126,8 @@ def _parse_station_status(raw: str | None) -> StationStatus | None:
 
 def _parse_map_name(raw: str | None) -> str | None:
     """Return the name of the map in the cloud, alone or in a JSON envelope."""
-    if not raw:
+    # "retry": a Roborock-built vacuum has not uploaded its map yet.
+    if not raw or raw == "retry":
         return None
     payload = _parse_json(raw)
     # Dreame-built models call the key "object_name".

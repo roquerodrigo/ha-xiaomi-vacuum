@@ -4,12 +4,18 @@ from typing import TYPE_CHECKING
 
 from ..spec import EntityKey
 from .battery import XiaomiVacuumBatterySensor
+from .cleaning_area import XiaomiVacuumCleaningAreaSensor
+from .cleaning_time import XiaomiVacuumCleaningTimeSensor
 from .current_map import XiaomiVacuumCurrentMapSensor
 from .drying_time_left import XiaomiVacuumDryingTimeLeftSensor
 from .error import XiaomiVacuumErrorSensor
 from .error_code import XiaomiVacuumErrorCodeSensor
 from .filter_life import XiaomiVacuumFilterLifeSensor
 from .filter_time_left import XiaomiVacuumFilterTimeLeftSensor
+from .last_clean_area import XiaomiVacuumLastCleanAreaSensor
+from .last_clean_duration import XiaomiVacuumLastCleanDurationSensor
+from .last_clean_end import XiaomiVacuumLastCleanEndSensor
+from .last_clean_start import XiaomiVacuumLastCleanStartSensor
 from .last_fault import XiaomiVacuumLastFaultSensor
 from .main_brush_life import XiaomiVacuumMainBrushLifeSensor
 from .main_brush_time_left import XiaomiVacuumMainBrushTimeLeftSensor
@@ -33,12 +39,18 @@ if TYPE_CHECKING:
 
 __all__ = [
     "XiaomiVacuumBatterySensor",
+    "XiaomiVacuumCleaningAreaSensor",
+    "XiaomiVacuumCleaningTimeSensor",
     "XiaomiVacuumCurrentMapSensor",
     "XiaomiVacuumDryingTimeLeftSensor",
     "XiaomiVacuumErrorCodeSensor",
     "XiaomiVacuumErrorSensor",
     "XiaomiVacuumFilterLifeSensor",
     "XiaomiVacuumFilterTimeLeftSensor",
+    "XiaomiVacuumLastCleanAreaSensor",
+    "XiaomiVacuumLastCleanDurationSensor",
+    "XiaomiVacuumLastCleanEndSensor",
+    "XiaomiVacuumLastCleanStartSensor",
     "XiaomiVacuumLastFaultSensor",
     "XiaomiVacuumMainBrushLifeSensor",
     "XiaomiVacuumMainBrushTimeLeftSensor",
@@ -74,6 +86,12 @@ _SENSOR_CLASSES: dict[EntityKey, type[XiaomiVacuumEntity]] = {
     EntityKey.TOTAL_CLEAN_AREA_SENSOR: XiaomiVacuumTotalCleanAreaSensor,
     EntityKey.TOTAL_CLEAN_COUNT_SENSOR: XiaomiVacuumTotalCleanCountSensor,
     EntityKey.TOTAL_CLEAN_TIME_SENSOR: XiaomiVacuumTotalCleanTimeSensor,
+    EntityKey.CLEANING_AREA_SENSOR: XiaomiVacuumCleaningAreaSensor,
+    EntityKey.CLEANING_TIME_SENSOR: XiaomiVacuumCleaningTimeSensor,
+    EntityKey.LAST_CLEAN_AREA_SENSOR: XiaomiVacuumLastCleanAreaSensor,
+    EntityKey.LAST_CLEAN_DURATION_SENSOR: XiaomiVacuumLastCleanDurationSensor,
+    EntityKey.LAST_CLEAN_END_SENSOR: XiaomiVacuumLastCleanEndSensor,
+    EntityKey.LAST_CLEAN_START_SENSOR: XiaomiVacuumLastCleanStartSensor,
     EntityKey.CURRENT_MAP_SENSOR: XiaomiVacuumCurrentMapSensor,
 }
 

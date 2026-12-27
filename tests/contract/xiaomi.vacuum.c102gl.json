@@ -235,11 +235,38 @@
    "supported_features": 0,
    "state": "100",
    "attributes": {
+    "state_class": "measurement",
     "charging": true,
     "charging_state": "charging",
     "unit_of_measurement": "%",
     "device_class": "battery",
     "friendly_name": "X20 Plus Battery"
+   }
+  },
+  "sensor.x20_plus_cleaning_area": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_cleaning_area",
+   "translation_key": "cleaning_area",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "19.0",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "m²",
+    "device_class": "area",
+    "friendly_name": "X20 Plus Cleaning area"
+   }
+  },
+  "sensor.x20_plus_cleaning_time": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_cleaning_time",
+   "translation_key": "cleaning_time",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "25.0",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "min",
+    "device_class": "duration",
+    "friendly_name": "X20 Plus Cleaning time"
    }
   },
   "sensor.x20_plus_drying_time_left": {

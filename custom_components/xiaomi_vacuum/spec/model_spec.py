@@ -93,6 +93,11 @@ class ModelSpec:
     # Button codes the remote-control action takes, by name; empty when the
     # model has no such action.
     remote_buttons: dict[str, int] = field(default_factory=dict)
+    # Raw units of the current-job cleaning area in one square metre. None when
+    # the unit is not known, which leaves the model without the area sensor.
+    cleaning_area_per_square_meter: int | None = 1
+    # Seconds in one raw unit of the current-job cleaning time.
+    cleaning_time_unit_seconds: int = 1
     # Fault codes this model publishes permanently for hardware it does not
     # have. The firmware image is shared across a product family, so a unit
     # sold with a reduced dock still runs the station checks and reports their
@@ -220,6 +225,8 @@ class ModelSpec:
             and Property.ROOM_INFORMATION in self.property_mapping
         ):
             keys.add(EntityKey.CURRENT_MAP_SENSOR)
+        if self.cleaning_area_per_square_meter is None:
+            keys.discard(EntityKey.CLEANING_AREA_SENSOR)
         return frozenset(keys)
 
     @property

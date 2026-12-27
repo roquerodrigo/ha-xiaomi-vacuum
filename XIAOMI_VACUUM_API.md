@@ -498,8 +498,9 @@ properties and actions to them (`spec/rockrobo_v1.py`).
 |---------|-------|---------|
 | `get_status` | `[{"state", "battery", "clean_time" (s), "clean_area" (mm²), "error_code", "fan_power", ...}]` | status, fault, battery, current job, fan speed |
 | `get_consumable` | `[{"main_brush_work_time", "side_brush_work_time", "filter_work_time", "sensor_dirty_time"}]`, seconds of use | life left against 300 h, 200 h, 150 h and 30 h |
-| `get_clean_summary` | `[time (s), area (mm²), count, [record ids]]`, an object with the same fields on later firmware | lifetime statistics |
-| `get_map_v1` | `["robomap/<did>/<n>"]`, `["retry"]` while uploading | not read yet (see below) |
+| `get_clean_summary` | `[time (s), area (mm²), count, [record ids]]`, an object with the same fields on later firmware | lifetime statistics; the first record id is the last clean |
+| `get_clean_record [id]` | `[[begin, end, duration (s), area (mm²), error, complete]]`, begin and end as Unix times; an object with `begin`, `end`, `duration` and `area` on later firmware | last clean |
+| `get_map_v1` | `["robomap/<did>/<n>"]`, `["retry"]` while uploading | map (see below) |
 
 Actions: `app_start` (start and resume), `app_pause`, `app_stop`,
 `app_pause` then `app_charge` (return to dock), `find_me [""]` (locate),
@@ -512,9 +513,10 @@ cleaning, 6 returning home, 7 manual mode, 8 charging, 9 charging problem, 10
 paused, 11 spot cleaning, 12 error, 13 shutting down, 14 updating, 15 docking,
 16 going to target, 17 zoned cleaning, 100 charging complete.
 
-The map is not read yet. The cloud map is resolved by `/home/getmapfileurl`
-(`{"obj_name": "robomap/..."}`) and is a gzip stream of the Roborock `rr`
-block format; reading it waits for a Roborock map decoder in the SDK.
+`get_map_v1` uploads the map and returns its object name (`robomap/...`), or
+`retry` while there is none. `/home/getmapfileurl` (`{"obj_name": ...}`)
+resolves it to a gzip stream of the Roborock `rr` block format, read by the
+SDK's `RoborockMapDecoder`.
 
 ## 5.3 Spec of `xiaomi.vacuum.ov21gl` (5 Pro, v2) relative to the X20 Max
 

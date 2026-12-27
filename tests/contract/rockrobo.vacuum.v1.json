@@ -70,6 +70,57 @@
     "friendly_name": "Mi Robot Reset side brush"
    }
   },
+  "image.mi_robot_map": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_map",
+   "translation_key": "map",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": null,
+   "attributes": {
+    "calibration_points": [
+     {
+      "map": {
+       "x": 12,
+       "y": 12
+      },
+      "vacuum": {
+       "x": -2750,
+       "y": 4200
+      }
+     },
+     {
+      "map": {
+       "x": 932,
+       "y": 12
+      },
+      "vacuum": {
+       "x": 3000,
+       "y": 4200
+      }
+     },
+     {
+      "map": {
+       "x": 12,
+       "y": 1940
+      },
+      "vacuum": {
+       "x": -2750,
+       "y": -7850
+      }
+     }
+    ],
+    "calibration": {
+     "origin_x": -2750.0,
+     "origin_y": -7800.0,
+     "resolution": 50.0,
+     "width": 115,
+     "height": 241,
+     "scale": 8.0,
+     "border": 12
+    },
+    "friendly_name": "Mi Robot Map"
+   }
+  },
   "sensor.mi_robot_battery": {
    "unique_id": "01JXIAOMIVACUUMENTRY000001_battery",
    "translation_key": null,
@@ -80,6 +131,32 @@
     "unit_of_measurement": "%",
     "device_class": "battery",
     "friendly_name": "Mi Robot Battery"
+   }
+  },
+  "sensor.mi_robot_cleaning_area": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_cleaning_area",
+   "translation_key": "cleaning_area",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "31.65",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "m²",
+    "device_class": "area",
+    "friendly_name": "Mi Robot Cleaning area"
+   }
+  },
+  "sensor.mi_robot_cleaning_time": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_cleaning_time",
+   "translation_key": "cleaning_time",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "40.1333333333333",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "min",
+    "device_class": "duration",
+    "friendly_name": "Mi Robot Cleaning time"
    }
   },
   "sensor.mi_robot_error": {
@@ -130,6 +207,52 @@
     "unit_of_measurement": "h",
     "device_class": "duration",
     "friendly_name": "Mi Robot Filter time left"
+   }
+  },
+  "sensor.mi_robot_last_clean_area": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_last_clean_area",
+   "translation_key": "last_clean_area",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "3.2",
+   "attributes": {
+    "unit_of_measurement": "m²",
+    "device_class": "area",
+    "friendly_name": "Mi Robot Last clean area"
+   }
+  },
+  "sensor.mi_robot_last_clean_duration": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_last_clean_duration",
+   "translation_key": "last_clean_duration",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "2.3",
+   "attributes": {
+    "unit_of_measurement": "min",
+    "device_class": "duration",
+    "friendly_name": "Mi Robot Last clean duration"
+   }
+  },
+  "sensor.mi_robot_last_clean_end": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_last_clean_end",
+   "translation_key": "last_clean_end",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "2026-12-25T12:02:20+00:00",
+   "attributes": {
+    "device_class": "timestamp",
+    "friendly_name": "Mi Robot Last clean end"
+   }
+  },
+  "sensor.mi_robot_last_clean_start": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_last_clean_start",
+   "translation_key": "last_clean_start",
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "2026-12-25T12:00:00+00:00",
+   "attributes": {
+    "device_class": "timestamp",
+    "friendly_name": "Mi Robot Last clean start"
    }
   },
   "sensor.mi_robot_main_brush_life": {
@@ -222,7 +345,7 @@
    "translation_key": "total_clean_area",
    "entity_category": "diagnostic",
    "supported_features": 0,
-   "state": "10267",
+   "state": "10267.87",
    "attributes": {
     "state_class": "total_increasing",
     "unit_of_measurement": "m²",
@@ -272,7 +395,7 @@
      "status_code": 8,
      "status": "charging",
      "fault_code": 0,
-     "cleaning_area": 31,
+     "cleaning_area": 31.65,
      "cleaning_time": 2408,
      "last_clean_time": null,
      "mop_water_level": null,
@@ -290,11 +413,21 @@
    []
   ],
   [
+   "get_clean_summary",
+   []
+  ],
+  [
+   "get_clean_record",
+   [
+    1796298182
+   ]
+  ],
+  [
    "get_consumable",
    []
   ],
   [
-   "get_clean_summary",
+   "get_map_v1",
    []
   ]
  ],

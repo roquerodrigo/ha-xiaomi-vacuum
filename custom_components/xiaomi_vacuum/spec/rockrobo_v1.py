@@ -29,8 +29,8 @@ How it differs from the MIoT models:
 - resume is ``app_start``, which continues a paused job
 - no rooms, no zone cleaning, no mop, no dock settings: ``room_cleaning`` stays
   None and nothing else is mapped
-- no map yet: the cloud map is a Roborock ``rr`` blob (``get_map_v1``, then
-  ``/home/getmapfileurl``), which waits for the SDK's Roborock map decoder
+- the map is a Roborock ``rr`` blob: ``get_map_v1`` uploads it and returns its
+  object name, ``/home/getmapfileurl`` resolves the download
 - no fault event in the cloud message feed is known, so no fault history
 - the area values are mm² and the cleaning totals seconds; the bindings divide
   them into m² and minutes
@@ -39,13 +39,14 @@ How it differs from the MIoT models:
 from typing import TYPE_CHECKING
 
 from .device_protocol import MiioProtocol
+from .map_format import RoborockMapFormat
 from .model_actions import ModelActions
 from .model_spec import ModelSpec
 from .property import Property
 from .status_slug import StatusSlug
 
 if TYPE_CHECKING:
-    from .addresses import PropertyBinding
+    from .addresses import MiioParamSource, PropertyBinding
 
 _MAIN_BRUSH_LIFETIME = 300 * 3600
 _SIDE_BRUSH_LIFETIME = 200 * 3600
@@ -53,6 +54,15 @@ _FILTER_LIFETIME = 150 * 3600
 _SENSOR_DIRTY_LIFETIME = 30 * 3600
 _SQUARE_MILLIMETERS_PER_SQUARE_METER = 1_000_000
 _SECONDS_PER_MINUTE = 60
+
+_AREA_DECIMALS = 2
+
+# get_clean_summary lists the clean record ids, newest first.
+_LAST_RECORD: MiioParamSource = {
+    "method": "get_clean_summary",
+    "key": "records",
+    "index": 3,
+}
 
 _PROPERTY_MAPPING: dict[Property, PropertyBinding] = {
     Property.STATUS: {"method": "get_status", "key": "state"},
@@ -68,8 +78,39 @@ _PROPERTY_MAPPING: dict[Property, PropertyBinding] = {
         "method": "get_status",
         "key": "clean_area",
         "divisor": _SQUARE_MILLIMETERS_PER_SQUARE_METER,
+        "decimals": _AREA_DECIMALS,
     },
     Property.CLEANING_TIME: {"method": "get_status", "key": "clean_time"},
+    Property.LAST_CLEAN_START: {
+        "method": "get_clean_record",
+        "params_from": _LAST_RECORD,
+        "key": "begin",
+        "index": 0,
+        "optional": True,
+    },
+    Property.LAST_CLEAN_END: {
+        "method": "get_clean_record",
+        "params_from": _LAST_RECORD,
+        "key": "end",
+        "index": 1,
+        "optional": True,
+    },
+    Property.LAST_CLEAN_DURATION: {
+        "method": "get_clean_record",
+        "params_from": _LAST_RECORD,
+        "key": "duration",
+        "index": 2,
+        "optional": True,
+    },
+    Property.LAST_CLEAN_AREA: {
+        "method": "get_clean_record",
+        "params_from": _LAST_RECORD,
+        "key": "area",
+        "index": 3,
+        "divisor": _SQUARE_MILLIMETERS_PER_SQUARE_METER,
+        "decimals": _AREA_DECIMALS,
+        "optional": True,
+    },
     Property.MAIN_BRUSH_LIFE: {
         "method": "get_consumable",
         "key": "main_brush_work_time",
@@ -125,12 +166,15 @@ _PROPERTY_MAPPING: dict[Property, PropertyBinding] = {
         "key": "clean_area",
         "index": 1,
         "divisor": _SQUARE_MILLIMETERS_PER_SQUARE_METER,
+        "decimals": _AREA_DECIMALS,
     },
     Property.TOTAL_CLEAN_COUNT: {
         "method": "get_clean_summary",
         "key": "clean_count",
         "index": 2,
     },
+    # Uploads the current map and names it, or answers "retry".
+    Property.MAP_OBJ_NAME: {"method": "get_map_v1", "index": 0, "optional": True},
 }
 
 _ACTIONS = ModelActions(
@@ -182,4 +226,5 @@ ROCKROBO_V1 = ModelSpec(
     status=_STATUS,
     fan_speeds={"silent": 38, "basic": 60, "strong": 75, "full_speed": 100},
     protocol=MiioProtocol(),
+    map_format=RoborockMapFormat(),
 )

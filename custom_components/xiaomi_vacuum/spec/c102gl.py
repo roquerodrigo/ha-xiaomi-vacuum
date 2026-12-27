@@ -131,6 +131,7 @@ _STATUS: dict[int, StatusSlug] = {
 C102GL = ModelSpec(
     model="xiaomi.vacuum.c102gl",
     name="Xiaomi Robot Vacuum X20+",
+    cleaning_time_unit_seconds=60,  # the Dreame service counts minutes
     property_mapping=_PROPERTY_MAPPING,
     actions=_ACTIONS,
     status=_STATUS,

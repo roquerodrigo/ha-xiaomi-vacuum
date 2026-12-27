@@ -28,7 +28,7 @@ class VacuumState:
     reported_fault: ReportedFault | None = None
     station_status: StationStatus | None = None
     sweep_mop_type: int | None = None
-    cleaning_area: int | None = None
+    cleaning_area: float | None = None
     cleaning_time: int | None = None
     clean_times: int | None = None
     fan_speed: int | None = None
@@ -36,6 +36,10 @@ class VacuumState:
     mop_status: bool | None = None
     room_information: str | None = None
     last_clean_time: int | None = None
+    last_clean_area: float | None = None
+    last_clean_duration: int | None = None
+    last_clean_start: int | None = None
+    last_clean_end: int | None = None
     map_obj_name: str | None = None
     sweep_route: int | None = None
     obstacle_avoidance_strategy: int | None = None
@@ -53,7 +57,7 @@ class VacuumState:
     drying_time_left: int | None = None
     total_clean_time: int | None = None
     total_clean_count: int | None = None
-    total_clean_area: int | None = None
+    total_clean_area: float | None = None
     child_lock: bool | None = None
     carpet_boost: bool | None = None
     resume_after_charge: bool | None = None

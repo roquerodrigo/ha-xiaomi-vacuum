@@ -3,6 +3,7 @@
 from .action_binding import ActionBinding, is_miio_action
 from .miio_command import MiioCommand, MiioCommands
 from .miio_field_binding import MiioFieldBinding
+from .miio_param_source import MiioParamSource
 from .miot_action_address import MiotActionAddress
 from .miot_action_input_address import MiotActionInputAddress
 from .miot_event_address import MiotEventAddress
@@ -16,6 +17,7 @@ __all__ = [
     "MiioCommand",
     "MiioCommands",
     "MiioFieldBinding",
+    "MiioParamSource",
     "MiotActionAddress",
     "MiotActionInputAddress",
     "MiotEventAddress",

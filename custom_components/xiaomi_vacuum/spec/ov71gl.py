@@ -104,6 +104,8 @@ OV71GL = replace(
     D109GL,
     model="xiaomi.vacuum.ov71gl",
     name="Xiaomi Robot Vacuum S40 Pro",
+    # The area is in hundredths of a square metre (4188 is 41.88 m²).
+    cleaning_area_per_square_meter=100,
     actions=_ACTIONS,
     status=_STATUS,
     property_mapping={

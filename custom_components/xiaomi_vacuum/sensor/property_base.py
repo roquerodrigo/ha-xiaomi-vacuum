@@ -1,4 +1,4 @@
-"""Shared base for sensors that show one integer MIoT property as is."""
+"""Shared base for sensors that show one numeric property as is."""
 
 from typing import TYPE_CHECKING, ClassVar
 
@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 
 class _XiaomiVacuumPropertySensor(XiaomiVacuumEntity, SensorEntity):
-    """An integer property read straight from the polled state."""
+    """A numeric property read straight from the polled state."""
 
     _property_name: ClassVar[Property]
 
@@ -21,6 +21,6 @@ class _XiaomiVacuumPropertySensor(XiaomiVacuumEntity, SensorEntity):
         return f"{self.coordinator.config_entry.entry_id}_{self._attr_translation_key}"
 
     @property
-    def native_value(self) -> int | None:
+    def native_value(self) -> float | None:
         """Return the property value, or None when unknown."""
         return self._read(self._property_name)

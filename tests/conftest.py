@@ -249,7 +249,9 @@ _REPLIES_ROCKROBO_V1: dict[str, Any] = {
             "sensor_dirty_time": 2408,
         }
     ],
+    "get_clean_record": [[1798200000, 1798200140, 138, 3_200_000, 0, 1]],
     "get_clean_summary": [711672, 10267872500, 390, [1796298182, 1795693375]],
+    "get_map_v1": ["robomap/123456789/9"],
 }
 
 #: The state the replies above parse into.
@@ -258,8 +260,12 @@ _SAMPLE_STATE_ROCKROBO_V1: dict[str, Any] = {
     "fault": 0,
     "battery_level": 100,
     "fan_speed": 100,
-    "cleaning_area": 31,
+    "cleaning_area": 31.65,
     "cleaning_time": 2408,
+    "last_clean_start": 1798200000,
+    "last_clean_end": 1798200140,
+    "last_clean_duration": 138,
+    "last_clean_area": 3.2,
     "main_brush_life": 75,
     "main_brush_time_left": 224,
     "side_brush_life": 100,
@@ -268,8 +274,9 @@ _SAMPLE_STATE_ROCKROBO_V1: dict[str, Any] = {
     "filter_time_left": 74,
     "sensor_dirty_time_left": 29,
     "total_clean_time": 11861,
-    "total_clean_area": 10267,
+    "total_clean_area": 10267.87,
     "total_clean_count": 390,
+    "map_obj_name": "robomap/123456789/9",
 }
 
 #: One entry per supported model: the parsed state its mocked device publishes

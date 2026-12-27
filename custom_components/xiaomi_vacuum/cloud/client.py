@@ -178,12 +178,17 @@ class XiaomiCloud:
             lambda: list(self._connector.iter_devices(country or self._country))
         )
 
-    async def async_get_map_bytes(self, map_obj_name: str) -> bytes | None:
+    async def async_get_map_bytes(
+        self, map_obj_name: str, endpoints: tuple[str, ...]
+    ) -> bytes | None:
         """Resolve map_obj_name → URL → binary blob."""
         if self._device is None:
             return None
         url = await self._run(
-            self._connector.get_map_url, self._device.country, map_obj_name
+            self._connector.get_map_url,
+            self._device.country,
+            map_obj_name,
+            endpoints,
         )
         if not url:
             return None
