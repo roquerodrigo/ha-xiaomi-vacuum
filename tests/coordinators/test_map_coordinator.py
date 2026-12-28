@@ -64,9 +64,9 @@ DRAWN = VacuumMap(
     },
     rooms=({"id": "3", "name": "Kitchen"}, {"id": "4", "name": ""}),
     location=MapLocation(
-        vacuum_position={"x": -1000, "y": 200, "a": 90},
+        vacuum_position={"x": -1000, "y": 200},
         vacuum_room="9",
-        charger_position={"x": 0, "y": 0, "a": None},
+        charger_position={"x": 0, "y": 0},
         cleaned_path={"9": 1.5},
         path=[[0, 0, 1500, 0]],
     ),

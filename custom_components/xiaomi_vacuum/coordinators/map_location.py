@@ -21,7 +21,7 @@ _STROKE_TOLERANCE_MM = 15
 
 def locate(map_data: MapData, room_cell_offset: int) -> MapLocation:
     """Locate the vacuum and its dock, and measure what it cleaned in each room."""
-    vacuum = map_data.vacuum
+    vacuum = _known(map_data.vacuum)
     return MapLocation(
         vacuum_position=_position(vacuum),
         vacuum_room=(
@@ -112,15 +112,23 @@ def _cleaned_path(map_data: MapData, room_cell_offset: int) -> dict[str, float]:
     }
 
 
+def _known(vacuum: MapPoint | None) -> MapPoint | None:
+    """
+    Drop the all-zero position a map carries when the vacuum is not located.
+
+    An S40 Pro sent one after an aborted job. The room at the origin would pass
+    for the room of the vacuum.
+    """
+    if vacuum is None or not (vacuum.x or vacuum.y or vacuum.angle):
+        return None
+    return vacuum
+
+
 def _position(point: MapPoint | None) -> MapPosition | None:
-    """Round a map point to whole millimetres and degrees."""
+    """Round a map point to whole millimetres."""
     if point is None:
         return None
-    return {
-        "x": round(point.x),
-        "y": round(point.y),
-        "a": None if point.angle is None else round(point.angle),
-    }
+    return {"x": round(point.x), "y": round(point.y)}
 
 
 def _room_at(
