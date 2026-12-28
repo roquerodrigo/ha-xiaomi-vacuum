@@ -252,9 +252,9 @@ async def test_image_exposes_the_vacuum_location(hass, setup_integration_with_cl
     assert {attributes[name] for name in names} == {None}
 
     location = MapLocation(
-        vacuum_position={"x": 10, "y": 20, "a": 90},
+        vacuum_position={"x": 10, "y": 20},
         vacuum_room="9",
-        charger_position={"x": 0, "y": 0, "a": None},
+        charger_position={"x": 0, "y": 0},
         cleaned_path={"9": 1.5},
         path=[[0, 0, 1500, 0]],
     )

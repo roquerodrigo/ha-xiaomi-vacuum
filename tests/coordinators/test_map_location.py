@@ -47,10 +47,26 @@ def test_room_is_the_grid_cell_under_the_vacuum(x, y, room):
     assert location.vacuum_room == room
 
 
-def test_positions_are_rounded_and_keep_the_heading():
+def test_positions_are_rounded():
     location = locate(_map(MapPoint(1.6, 2.4, -89.7), MapPoint(3.2, 4.0)), 0)
-    assert location.vacuum_position == {"x": 2, "y": 2, "a": -90}
-    assert location.charger_position == {"x": 3, "y": 4, "a": None}
+    assert location.vacuum_position == {"x": 2, "y": 2}
+    assert location.charger_position == {"x": 3, "y": 4}
+
+
+def test_an_all_zero_position_is_no_position():
+    """The room at the origin is not the room of a vacuum that is not located."""
+    location = locate(_map(MapPoint(0, 0, 0.0), MapPoint(0, 0)), 0)
+    assert (location.vacuum_position, location.vacuum_room) == (None, None)
+    assert location.charger_position == {"x": 0, "y": 0}
+
+
+@pytest.mark.parametrize(
+    "vacuum", [MapPoint(0, 0, 90.0), MapPoint(1, 0, 0.0), MapPoint(0, 1, 0.0)]
+)
+def test_a_vacuum_near_the_origin_keeps_its_position(vacuum):
+    location = locate(_map(vacuum), 0)
+    assert location.vacuum_position == {"x": vacuum.x, "y": vacuum.y}
+    assert location.vacuum_room == "63"
 
 
 def test_map_without_positions():

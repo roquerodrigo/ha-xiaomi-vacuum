@@ -454,13 +454,13 @@ The Map entity also has a `calibration` attribute with the raw map geometry,
 for other cards.
 
 It also tells where the vacuum is: `vacuum_position` and `charger_position`
-(millimetres on the map, `a` is the heading in degrees) and `vacuum_room`, the
-id of the room the vacuum is in. They change when the vacuum uploads a new map,
-every few tens of seconds while it cleans. `cleaned_path` holds the metres
-cleaned in each room; it keeps the last job until the next one starts, and
-leaves out the rooms the vacuum only drove through. `path` holds that cleaned
-path itself, as `[x, y, x, y, ...]` strokes in millimetres; the recorder does
-not store it.
+(millimetres on the map) and `vacuum_room`, the id of the room the vacuum is
+in. They change when the vacuum uploads a new map, every few tens of seconds
+while it cleans, and are empty when the map does not locate the vacuum.
+`cleaned_path` holds the metres cleaned in each room; it keeps the last job
+until the next one starts, and leaves out the rooms the vacuum only drove
+through. `path` holds that cleaned path itself, as `[x, y, x, y, ...]` strokes
+in millimetres; the recorder does not store it.
 
 ## How it works
 
