@@ -262,6 +262,22 @@ carries a `user_define` key with the cleaning's id, name and settings. The
 integration reads 2/42 on demand rather than polling it, and exposes this as
 the `xiaomi_vacuum.start_custom_cleaning` action.
 
+While a custom cleaning runs, the map payload carries the same object under
+`current_cleaning_config`, which is where the drawn zones come from:
+
+```json
+{"user_define":{"id":1001,"v":1,"name":"Cleaning 1","user_data":[
+  ["mode","mop","fan","water","clean_count","more","ai","clean_path","mode_data"],
+  [2,1,1,2,1,0,0,2,[[600,1500,600,400,2300,400,2300,1500]]]]},
+ "clean_mode":7,"is_ai_cleaning":false}
+```
+
+`user_data` is a table: its first row names the columns, and each of the others
+is one step. In a step whose `mode` is `2`, `mode_data` lists the zones, each a
+flat four-corner polygon in map millimetres. There is no `zones` key, and
+`user_define` is gone once the vacuum is back on the dock. Confirmed on a
+physical X20 Max on 29 December 2026.
+
 **Events** (SIID 2): 1 Build Map Complete · 2 Sweep Complete · 3 Dust Arrest Complete ·
 4 Mop Wash Complete · 5 Dry Complete
 

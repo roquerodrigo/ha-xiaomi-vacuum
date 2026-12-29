@@ -201,7 +201,7 @@ or idle, and resumes the current job otherwise.
 | Charging                                                             | Binary sensor | Whether the battery is charging. Diagnostic                               | All but the Mi Robot         |
 | Mop pad                                                              | Binary sensor | Whether the mop pad is attached. Diagnostic                               | All but the Mi Robot         |
 | Cleaning in progress                                                 | Binary sensor | On for the whole job, including mop washes and recharges along the way. Diagnostic | All                 |
-| Map                                                                  | Image         | The map from the Xiaomi cloud                                             | All but the Mi Robot         |
+| Map                                                                  | Image         | The map from the Xiaomi cloud. While a custom cleaning runs on the X20 Max, it shows the zones being cleaned | All but the Mi Robot         |
 
 The Error code sensor also lists every code the vacuum reports in its
 attributes: `raw_fault_codes` (all of them), `active_fault_codes`,

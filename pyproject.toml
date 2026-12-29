@@ -13,7 +13,7 @@ dev = [
     "pre-commit==4.7.0",
     "pytest-cov==7.1.0",
     "pytest-homeassistant[bluetooth]==2026.12.4",
-    "xiaomi-vacuum-sdk==0.1.4",
+    "xiaomi-vacuum-sdk==0.1.5",
 ]
 lint = [
     "ruff==0.17.8",
