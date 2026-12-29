@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.1.0](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v3.0.0...v3.1.0) (2026-12-29)
+
+### New features
+
+- On the X20 Max, the Map entity now shows the zones being cleaned while a custom cleaning saved in Mi Home runs. ([#243](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/243))
+
+### Improvements
+
+- The integration now requires Home Assistant 2026.12.4 or newer. ([#243](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/243))
+- Updated xiaomi-vacuum-sdk to 0.1.5. ([#243](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/243))
+
 ## [3.0.0](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v2.20.0...v3.0.0) (2026-12-26)
 
 This release requires Home Assistant 2026.12.3, starts without waiting for the vacuum or cloud, and makes Xiaomi account sessions and error reporting more reliable.
