@@ -91,8 +91,8 @@ To add it yourself, see [ADDING_A_MODEL.md](ADDING_A_MODEL.md).
   dock, make it beep and change the suction.
 - Clean single rooms by Home Assistant area and, on some models, rectangles
   you draw on the map card.
-- On the X20 Max, start a custom cleaning you saved in the Mi Home app by its
-  name.
+- On the X20 Max, start the custom cleanings you saved in the Mi Home app, each
+  with its own button or by name from an automation.
 - Drive the vacuum by hand on some models, like the remote control in Mi
   Home.
 - See the map on your dashboard. It works with the Xiaomi Vacuum Map Card.
@@ -238,11 +238,17 @@ device page.
 | Collect dust                                               | Button | Empties the dust bin into the dock                                          | X20+, X20 Max, 5 Pro         |
 | Clean mop, Dry mop, Stop drying mop                        | Button | Washes or dries the mop in the dock                                         | X20+, X20 Max, 5 Pro         |
 | Stop cleaning mop                                          | Button | Stops washing the mop                                                       | X20 Max, 5 Pro               |
+| One for each custom cleaning saved in Mi Home, with its name | Button | Starts the custom cleaning, with the rooms or zones and the settings stored in it | X20 Max                    |
 | Reset main brush, Reset side brush, Reset filter, Reset mop pad | Button | Resets the counter after you replace the part. Configuration         | S40 Pro, S40C, X20+, X20 Max, 5 Pro, Mi Robot (no mop pad) |
 | Reset sensor cleaning                                      | Button | Restarts the countdown after you wipe the sensors. Configuration            | Mi Robot                     |
 
 Cleanup mode refuses a mopping mode while no mop pad is attached, with a
 message that says so. The vacuum would otherwise ignore the change.
+
+The custom cleaning buttons follow the Mi Home app: within about five minutes, a
+cleaning you add gets a button, one you rename changes the name of its button and
+one you delete loses it. Renaming a cleaning does not change the entity ID, so
+your automations keep working.
 
 ### X20 Max and 5 Pro dock settings
 
@@ -461,7 +467,8 @@ faults and the dock's steps are not missed. The first-generation Mi Robot
 Vacuum, which predates the MIoT protocol of the other models, is read and
 driven with its own miIO commands over the same encrypted connection. When you
 send a command, the change shows right away and Home
-Assistant checks the vacuum again about 5 seconds later.
+Assistant checks the vacuum again about 5 seconds later. The list of custom
+cleanings is read every 5 minutes, and right before one starts.
 
 The map is downloaded from the Xiaomi cloud every 60 seconds, and every 20
 seconds while the vacuum is cleaning, so the map follows the vacuum during a

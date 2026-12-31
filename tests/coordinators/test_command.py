@@ -27,6 +27,12 @@ COMMANDS = {
         VACUUM,
         {"name": "Afternoon cleaning"},
     ),
+    "custom cleaning button": (
+        "button",
+        "press",
+        "button.vacuum_afternoon_cleaning",
+        {},
+    ),
     "button": ("button", "press", "button.vacuum_collect_dust", {}),
     "switch": ("switch", "turn_on", "switch.vacuum_child_lock", {}),
     "select": (
@@ -51,7 +57,8 @@ def vacuum() -> FakeVacuum:
 
 
 @pytest.fixture
-async def entry(hass, vacuum):
+async def entry(hass, vacuum, freezer):
+    """Set up under the frozen clock: freezing it later fires every timer."""
     entry = installed_entry(vacuum, without=("cloud_ssecurity",))
     entry.add_to_hass(hass)
     with connected(vacuum):
@@ -106,6 +113,7 @@ async def test_a_failure_is_told_in_the_language_of_the_user(
     vacuum.failures |= {"action": failure, "set_properties": failure}
     with pytest.raises(HomeAssistantError) as raised:
         await _send(hass, name)
+
     assert raised.value.translation_domain == DOMAIN
     assert raised.value.translation_key == "command_failed"
     assert "no response" in raised.value.translation_placeholders["error"]

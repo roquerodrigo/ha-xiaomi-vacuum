@@ -36,7 +36,6 @@ if TYPE_CHECKING:
     from ..api import XiaomiVacuumApiClient
     from ..cloud import XiaomiCloud
     from ..models import (
-        CustomCleaning,
         VacuumState,
         XiaomiVacuumConfigEntry,
         XiaomiVacuumDeviceInfo,
@@ -89,8 +88,6 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
         self.spec = spec
         self.device_info = device_info
         self.cloud = cloud
-        #: What the Mi Home app has saved, offered by the ``start_custom_cleaning``.
-        self.custom_cleanings: tuple[CustomCleaning, ...] = ()
         self._client = client
         self._is_identified = is_identified
         self._last_fault: int | None = None
@@ -105,6 +102,7 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
         if self._cancel_read is not None:
             self._cancel_read()
             self._cancel_read = None
+
         if not self._shutdown_requested:
             self._cancel_read = async_call_later(
                 self.hass, READ_AFTER_COMMAND_DELAY, self._async_read_after_command
@@ -141,6 +139,7 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
         try:
             if not self._is_identified:
                 await self._async_identify()
+
             state = await self._client.async_get_state()
         except XiaomiVacuumApiClientCommunicationError as exception:
             # On the first failure: a powered-off robot is worth telling about.
@@ -148,9 +147,11 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
             raise _failed(UpdateFailedUnreachable, exception) from exception
         except XiaomiVacuumApiClientError as exception:
             raise _failed(UpdateFailed, exception) from exception
+
         async_delete_cannot_connect_issue(self.hass, self.config_entry)
         self._follow_cleaning_job(state)
         previous: VacuumState | None = self.data
+
         return replace(
             state, reported_fault=previous.reported_fault if previous else None
         )
@@ -168,7 +169,9 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
             raise
         except XiaomiVacuumApiClientError as exception:
             LOGGER.debug("The vacuum did not tell its identity: %s", exception)
+
             return
+
         self._is_identified = True
         async_store_device_info(self.hass, self.config_entry, device_info)
         if get_spec(device_info.model) is not self.spec:
@@ -176,6 +179,7 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
             self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
             msg = f"The vacuum is now a {device_info.model}"
             raise XiaomiVacuumApiClientError(msg)
+
         self.device_info = device_info
         registry = dr.async_get(self.hass)
         for device in dr.async_entries_for_config_entry(
@@ -198,30 +202,36 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
         state: VacuumState | None = self.data
         if not self.last_update_success or state is None:
             return
+
         if state.fault:
             self._last_fault = state.fault
+
         if self._unexplained_fault is None:
             fault = ReportedFault(state.fault, state.raw_fault_codes)
             if fault.code:
                 fault = replace(fault, text=self.known_fault_text(fault.code))
+
             shown = state.reported_fault
             is_new = shown is None or shown.code != fault.code
             if self.cloud is not None and fault.code and is_new and not fault.text:
                 self._unexplained_fault = fault
             else:
                 self._report_fault(fault)
+
         self._look_up_fault_text()
 
     def _look_up_fault_text(self) -> None:
         """Ask for the text that is missing, unless one is being asked for."""
         if self._fault_text_task is not None and not self._fault_text_task.done():
             return
+
         code = self.data.fault
         if self._unexplained_fault is not None:
             code = self._unexplained_fault.code
         elif EntityKey.LAST_FAULT_SENSOR in self.spec.entities:
             # It keeps the last fault, whose text may come after the recovery.
             code = self._last_fault
+
         if self.cloud is not None and code and not self.known_fault_text(code):
             self._fault_text_task = self.config_entry.async_create_background_task(
                 self.hass,
@@ -243,6 +253,7 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
             if fault is not None and fault.code:
                 text = self.known_fault_text(fault.code)
                 self._report_fault(replace(fault, text=text))
+
             # Not async_set_updated_data, which would postpone the next poll. The
             # last fault may have got its text even when none is active any more.
             self.async_update_listeners()
@@ -280,6 +291,7 @@ class XiaomiVacuumStateCoordinator(DataUpdateCoordinator["VacuumState"]):
         signal = self.spec.cleaning_job_signal(state.status, state.task_status)
         if signal is CleaningJobSignal.INCONCLUSIVE:
             return
+
         self.update_interval = (
             CLEANING_UPDATE_INTERVAL
             if signal is CleaningJobSignal.IN_PROGRESS

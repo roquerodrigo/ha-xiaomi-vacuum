@@ -132,6 +132,7 @@ class XiaomiVacuumApiClient:
                 if name not in _PRIVATE_PROPERTIES
             },
         )
+
         return parse_state(values, self._spec)
 
     async def _run_spec_action(self, action: ActionBinding) -> None:
@@ -140,6 +141,7 @@ class XiaomiVacuumApiClient:
             steps = self._protocol.action_steps(self._client, action)
         except DeviceProtocolError as exception:
             raise XiaomiVacuumApiClientError(str(exception)) from exception
+
         for step in steps:
             await self._run_action(step())
 
@@ -177,6 +179,7 @@ class XiaomiVacuumApiClient:
         if fan_speed not in speeds:
             msg = f"Unknown fan speed: {fan_speed}"
             raise XiaomiVacuumApiClientError(msg)
+
         await self.async_set_property(Property.FAN_SPEED, value=speeds[fan_speed])
 
     async def async_set_property(self, name: Property, *, value: bool | int) -> None:
@@ -195,6 +198,7 @@ class XiaomiVacuumApiClient:
         if room_cleaning is None:
             msg = "Failed to clean rooms: this model has no room cleaning"
             raise XiaomiVacuumApiClientError(msg)
+
         try:
             await room_cleaning.async_start(self, segment_ids, room_information)
         except RoomCleaningError as exception:
@@ -228,8 +232,10 @@ class XiaomiVacuumApiClient:
         if action is None:
             msg = "Failed to clean zones: this model has no zone-sweep action"
             raise XiaomiVacuumApiClientError(msg)
+
         if repeats is not None:
             await self.async_set_property(Property.CLEAN_TIMES, value=repeats)
+
         blocks = json.dumps(
             [_zone_block(zone) for zone in zones], separators=(",", ":")
         )
@@ -243,17 +249,20 @@ class XiaomiVacuumApiClient:
         if action is None:
             msg = "Failed to send remote button: this model has no remote control"
             raise XiaomiVacuumApiClientError(msg)
+
         payload: list[JsonValue] = [{"piid": action["in_piid"], "value": button}]
         await self._run_action(self._client.call_action(_address(action), payload))
 
-    async def async_get_custom_cleanings(self) -> list[CustomCleaning]:
-        """Read the custom cleanings saved in the Mi Home app."""
+    async def async_get_custom_cleanings(self) -> tuple[CustomCleaning, ...] | None:
+        """Read the cleanings saved in the app, ``None`` for an unreadable reply."""
         binding = self._spec.property_mapping.get(Property.USER_DEFINE_SWEEP_CONFIG)
         if binding is None or is_miio_field(binding):
             msg = "Failed to read custom cleanings: this model has no custom cleanings"
             raise XiaomiVacuumApiClientError(msg)
+
         address = PropertyAddress(siid=binding["siid"], piid=binding["piid"])
         values = await self._run(self._client.get_properties({"config": address}))
+
         return parse_custom_cleanings(values.get("config"))
 
     async def async_start_custom_cleaning(self, cleaning: CustomCleaning) -> None:
@@ -262,6 +271,7 @@ class XiaomiVacuumApiClient:
         if action is None:
             msg = "Failed to start custom cleaning: this model has no custom cleanings"
             raise XiaomiVacuumApiClientError(msg)
+
         payload: list[JsonValue] = [
             {"piid": action["in_piid"], "value": cleaning.identifier}
         ]
@@ -299,6 +309,7 @@ class XiaomiVacuumApiClient:
         """
         if self._cloud is None:
             return False
+
         siid, aiid = action["siid"], action["aiid"]
         try:
             result = await self._cloud.async_call_action(siid, aiid, params)
@@ -309,12 +320,16 @@ class XiaomiVacuumApiClient:
                 aiid,
                 exception,
             )
+
             return False
+
         if result is None:
             # Not a success: there is no session, or the account has not told yet
             # which device this is.
             LOGGER.debug("No cloud transport for action %s/%s; using local", siid, aiid)
+
             return False
+
         code = result.get("code")
         LOGGER.debug("Cloud action %s/%s answered with code %s", siid, aiid, code)
         if isinstance(code, int) and code != 0:
@@ -323,6 +338,7 @@ class XiaomiVacuumApiClient:
                 f"code={code} message={result.get('message')!r}"
             )
             raise XiaomiVacuumApiClientError(msg)
+
         return True
 
 

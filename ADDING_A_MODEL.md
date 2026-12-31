@@ -142,9 +142,9 @@ Besides the address, a binding says how the value is encoded:
   reports it (the X20+ cleaning mode in the low two bits of `4.23`).
 - `boolean`: the device publishes a real bool and expects one back, instead
   of a `0`/`1` integer.
-- `polled: False`: the property is read on demand, never in the periodic
-  poll (the custom cleanings list, which would push the batched reply past
-  the single datagram limit).
+- `polled: False`: the property is read by itself, never in the periodic
+  poll of the state (the custom cleanings list, which would push the batched
+  reply past the single datagram limit).
 
 If the model exposes a property no `Property` member exists for, add one to
 `Property` first, with a field of the same name in `VacuumState`

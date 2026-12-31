@@ -293,8 +293,13 @@ silently un-requires its check in branch protection.
   through, and raises `MiotDeviceError` for an error the vacuum answered with.
 - **Xiaomi cloud region is user-selectable** via the config flow and the
   reconfigure flow — never assume it is hard-coded.
-- **Two coordinators, not one** — local device state and the cloud map image
-  poll independently on different cadences/failure domains. Don't merge them.
+- **Three coordinators, not one** — local device state, the cloud map image and
+  the custom cleanings saved in the app (read apart, since their list would push
+  the state poll past a single datagram) poll independently on different
+  cadences/failure domains. Don't merge them.
+- **The custom cleaning buttons follow the app** (`button/custom_cleaning_roster.py`):
+  one per saved cleaning, known by its id. A reply without a list is `None`, never an
+  empty one, because an empty list removes the buttons.
 - This repo is **public with branch protection** — new work goes on a feature
   branch and lands via PR with green CI; no direct pushes to `main`, and the
   protection is never lowered to land a quick fix. Only *Rebase and merge* is

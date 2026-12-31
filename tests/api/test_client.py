@@ -72,6 +72,7 @@ async def test_an_operation_in_flight_does_not_outlive_the_client(mock_miot_devi
     is_closed.set()
     with pytest.raises(XiaomiVacuumApiClientCommunicationError):
         await operation
+
     assert mock_miot_device.close.await_count == 2
 
 
@@ -170,6 +171,7 @@ async def test_an_error_the_vacuum_answered_with_is_not_a_lost_connection(
     )
     with pytest.raises(XiaomiVacuumApiClientError, match="real failure") as raised:
         await _client(mock_miot_device).async_start()
+
     assert not isinstance(raised.value, XiaomiVacuumApiClientCommunicationError)
 
 
@@ -251,6 +253,7 @@ async def test_b108_clean_segments_refuses_without_room_info(mock_miot_device_b1
     client = _client(mock_miot_device_b108, spec=B108GL)
     with pytest.raises(XiaomiVacuumApiClientError, match="no room information"):
         await client.async_clean_segments(["5"], room_information=None)
+
     mock_miot_device_b108.call_action.assert_not_called()
 
 
@@ -454,6 +457,7 @@ async def test_async_send_remote_button_sends_the_code_on_button_type(
 async def test_async_send_remote_button_without_action_raises(mock_miot_device):
     with pytest.raises(XiaomiVacuumApiClientError, match="no remote control"):
         await _client(mock_miot_device, spec=B108GL).async_send_remote_button(1)
+
     mock_miot_device.call_action.assert_not_called()
 
 
@@ -470,6 +474,7 @@ async def test_async_clean_zones_without_action_raises(mock_miot_device):
     zones = [CleaningZone(left=0, bottom=0, right=100, top=100)]
     with pytest.raises(XiaomiVacuumApiClientError, match="no zone-sweep action"):
         await _client(mock_miot_device, spec=B108GL).async_clean_zones(zones)
+
     mock_miot_device.call_action.assert_not_called()
 
 
@@ -479,7 +484,7 @@ async def test_async_get_custom_cleanings_reads_config_on_demand(mock_miot_devic
         "config": '{"user_labels":[{"id":131206493,"name":"Litter box"}]}'
     }
     cleanings = await _client(mock_miot_device).async_get_custom_cleanings()
-    assert cleanings == [CustomCleaning(identifier=131206493, name="Litter box")]
+    assert cleanings == (CustomCleaning(identifier=131206493, name="Litter box"),)
     mock_miot_device.get_properties.assert_called_once_with(
         {"config": PropertyAddress(siid=2, piid=42)}
     )
@@ -497,10 +502,12 @@ async def test_custom_cleanings_without_support_raise(mock_miot_device):
     client = _client(mock_miot_device, spec=B108GL)
     with pytest.raises(XiaomiVacuumApiClientError, match="no custom cleanings"):
         await client.async_get_custom_cleanings()
+
     with pytest.raises(XiaomiVacuumApiClientError, match="no custom cleanings"):
         await client.async_start_custom_cleaning(
             CustomCleaning(identifier=1, name="Any")
         )
+
     mock_miot_device.call_action.assert_not_called()
 
 
@@ -515,6 +522,7 @@ async def test_c102_clean_segments_without_the_segment_action_raises(
     client = _client(mock_miot_device_c102, spec=spec)
     with pytest.raises(XiaomiVacuumApiClientError):
         await client.async_clean_segments(["1"])
+
     mock_miot_device_c102.call_action.assert_not_called()
 
 
@@ -571,4 +579,5 @@ async def test_masked_property_write_needs_the_current_value(mock_miot_device_c1
     mock_miot_device_c102.get_properties.return_value = {"sweep_mop_type": None}
     with pytest.raises(XiaomiVacuumApiClientError):
         await client.async_set_property(Property.SWEEP_MOP_TYPE, value=2)
+
     mock_miot_device_c102.set_property.assert_not_called()

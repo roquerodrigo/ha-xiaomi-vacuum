@@ -17,7 +17,7 @@ from ..cloud import XiaomiCloudAuthError, XiaomiCloudError
 from ..const import DOMAIN
 from ..entities import XiaomiVacuumEntity
 from ..rooms import parse_room_segments
-from ..services import async_offer_custom_cleanings, parse_cleaning_zone
+from ..services import parse_cleaning_zone
 
 if TYPE_CHECKING:
     from ..models import FaultEvent, JsonValue, VacuumState
@@ -51,8 +51,10 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
         features = SUPPORTED_FEATURES
         if not self.spec.supports_room_clean:
             features &= ~VacuumEntityFeature.CLEAN_AREA
+
         if not self.spec.fan_speeds:
             features &= ~VacuumEntityFeature.FAN_SPEED
+
         return features
 
     @property
@@ -71,20 +73,24 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
         state = self.coordinator.data
         if state.fault and state.fault not in self.spec.notice_fault_codes:
             return VacuumActivity.ERROR
+
         if state.status is None:
             return None
+
         return self.spec.status_to_activity.get(state.status)
 
     @property
     def fan_speed(self) -> str | None:
         """Return current fan speed label."""
         speed = self.coordinator.data.fan_speed
+
         return self.spec.fan_speed_names.get(speed) if speed is not None else None
 
     @property
     def extra_state_attributes(self) -> dict[str, VacuumAttributes]:
         """Expose raw MIoT properties as diagnostic attributes."""
         state = self.coordinator.data
+
         return {
             DOMAIN: {
                 "status_code": state.status,
@@ -118,12 +124,14 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
                 translation_key="fault_history_unsupported",
                 translation_placeholders={"model": self.spec.name},
             )
+
         cloud = self.coordinator.cloud
         if cloud is None:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="fault_history_cloud_unavailable",
             )
+
         try:
             events = await cloud.async_fault_history(fault_event)
         except XiaomiCloudAuthError as exc:
@@ -137,6 +145,7 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
                 translation_domain=DOMAIN,
                 translation_key="fault_history_read_failed",
             ) from exc
+
         return {"fault_history": events}
 
     async def async_start(self) -> None:
@@ -158,6 +167,7 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
     def _idle_at_dock(self) -> bool:
         """Whether the robot is parked/idle, so start begins a fresh clean."""
         state = self.coordinator.data
+
         return self.spec.is_idle(state.status, state.task_status)
 
     async def async_pause(self) -> None:
@@ -200,6 +210,7 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
                     "valid_commands": ", ".join(send_commands),
                 },
             )
+
         if params:
             # Every whitelisted action is parameterless; silently dropping user
             # input would let a mistyped call look like it worked.
@@ -208,6 +219,7 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
                 translation_key="send_command_params_unsupported",
                 translation_placeholders={"command": command},
             )
+
         await self._async_command(self._api.async_run_action(action))
 
     async def async_set_fan_speed(self, fan_speed: str, **kwargs: object) -> None:  # noqa: ARG002
@@ -225,6 +237,7 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
         state: VacuumState | None = self.coordinator.data
         if self.spec.map_format.carries_rooms:
             return await self._async_map_segments()
+
         return parse_room_segments(state.room_information if state else None)
 
     async def _async_map_segments(self) -> list[Segment]:
@@ -240,6 +253,7 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
             self.hass, self.hass.config.language, "common", {DOMAIN}
         )
         label = translations.get(f"component.{DOMAIN}.common.unnamed_room", "{id}")
+
         return [
             Segment(id=room["id"], name=room["name"] or label.format(id=room["id"]))
             for room in (vacuum_map.rooms if vacuum_map is not None else ())
@@ -268,6 +282,7 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
                 translation_key="zone_cleaning_unsupported",
                 translation_placeholders={"model": self.spec.name},
             )
+
         valid_repeats = sorted(self.spec.clean_times.values())
         if repeats is not None and repeats not in valid_repeats:
             raise ServiceValidationError(
@@ -278,12 +293,14 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
                     "valid_repeats": ", ".join(str(r) for r in valid_repeats),
                 },
             )
+
         cleaning_zones = [parse_cleaning_zone(corners) for corners in zones]
         if any(zone.is_empty for zone in cleaning_zones):
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="zone_empty",
             )
+
         await self._async_command(
             self._api.async_clean_zones(cleaning_zones, repeats),
             status=self._code(VacuumActivity.CLEANING),
@@ -302,12 +319,15 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
                 translation_key="remote_control_unsupported",
                 translation_placeholders={"model": self.spec.name},
             )
+
         buttons = self.spec.remote_buttons
         if command in buttons:
             await self._async_command(
                 self._api.async_send_remote_button(buttons[command])
             )
+
             return
+
         mode_actions = {
             REMOTE_COMMAND_ENTER: actions.enter_remote,
             REMOTE_COMMAND_EXIT: actions.exit_remote,
@@ -321,40 +341,27 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
                     "valid_commands": ", ".join([*mode_actions, *buttons]),
                 },
             )
+
         await self._async_command(self._api.async_run_action(mode_actions[command]))
 
     async def async_start_custom_cleaning(self, name: str) -> None:
         """Start the custom cleaning saved in the Mi Home app under ``name``."""
-        if self.spec.actions.start_user_define_sweep is None:
+        custom_cleanings = (
+            self.coordinator.config_entry.runtime_data.custom_cleaning_coordinator
+        )
+        if custom_cleanings is None:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="custom_cleaning_unsupported",
                 translation_placeholders={"model": self.spec.name},
             )
+
         await self._async_command(
-            self._async_start_saved_cleaning(name),
+            custom_cleanings.async_start_cleaning(
+                name, lambda cleaning: _fold(cleaning.name) == _fold(name)
+            ),
             status=self._code(VacuumActivity.CLEANING),
         )
-
-    async def _async_start_saved_cleaning(self, name: str) -> None:
-        """Read what is saved now and start the cleaning of that name."""
-        cleanings = await self._api.async_get_custom_cleanings()
-        async_offer_custom_cleanings(
-            self.hass, self.coordinator.config_entry, cleanings
-        )
-        cleaning = next(
-            (item for item in cleanings if _fold(item.name) == _fold(name)), None
-        )
-        if cleaning is None:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="custom_cleaning_not_found",
-                translation_placeholders={
-                    "name": name,
-                    "available": ", ".join(c.name for c in cleanings) or "-",
-                },
-            )
-        await self._api.async_start_custom_cleaning(cleaning)
 
     def _code(self, activity: VacuumActivity) -> int:
         """Return the status that the model reports for an activity."""
