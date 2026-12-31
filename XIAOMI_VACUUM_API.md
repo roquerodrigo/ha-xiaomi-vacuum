@@ -170,7 +170,7 @@ marked **✓** (verified correct against the spec).
 | 35   | Auto Water Change               | bool   | r,w,n  |                                                                                                                                                                                                                                                                                                                       |        |
 | 36   | Use Detergent                   | bool   | r,w,n  |                                                                                                                                                                                                                                                                                                                       |        |
 | 40   | Current Cleaning Config         | string | r,n    | running job; carries a `user_define` key during a custom cleaning                                                                                                                                                                                                                                                     |        |
-| 42   | **User Define Sweep Cfg**       | string | r,n    | custom cleanings saved in Mi Home `{"user_labels": [{"id": ..., "name": ...}]}`; read on demand                                                                                                                                                                                                                       | ✓      |
+| 42   | **User Define Sweep Cfg**       | string | r,n    | custom cleanings saved in Mi Home `{"user_labels": [{"id": ..., "name": ...}]}`; read by itself                                                                                                                                                                                                                      | ✓      |
 | 43   | User Define Sweep Id            | uint16 | r,n    | (input to aiid 42)                                                                                                                                                                                                                                                                                                    |        |
 | 61   | **Frequency Mop Wash No Tank**  | uint8  | r,w,n  | 0 5 m², 1 10 m², 2 8 m², 3 15 m², 4 20 m², 5 25 m². The area interval the Mi Home app sets on the X20 Max dock too                                                                                                                                                                                                   | ✓      |
 | 66   | **Fault Ids**                   | string | r,n    | live fault list `{"ts": ..., "fault": [codes]}`; `[0]` = no active fault                                                                                                                                                                                                                                              | ✓      |
@@ -259,7 +259,8 @@ this as the `xiaomi_vacuum.clean_zone` action.
 but the device accepts the full identifier (e.g. `131206493`) over the local
 transport and starts the cleaning: `current-cleaning-config` (2/40) then
 carries a `user_define` key with the cleaning's id, name and settings. The
-integration reads 2/42 on demand rather than polling it, and exposes this as
+integration reads 2/42 by itself every 5 minutes and before each start, apart
+from the poll of the state, and exposes this as one button per cleaning and as
 the `xiaomi_vacuum.start_custom_cleaning` action.
 
 While a custom cleaning runs, the map payload carries the same object under

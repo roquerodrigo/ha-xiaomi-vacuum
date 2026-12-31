@@ -16,18 +16,22 @@ SAMPLE_CONFIG = json.dumps(
 
 
 def test_it_returns_the_saved_cleanings():
-    assert parse_custom_cleanings(SAMPLE_CONFIG) == [
+    assert parse_custom_cleanings(SAMPLE_CONFIG) == (
         CustomCleaning(identifier=836314484, name="Afternoon"),
         CustomCleaning(identifier=131206493, name="Litter box"),
-    ]
+    )
+
+
+def test_an_empty_list_is_an_answer():
+    assert parse_custom_cleanings('{"user_labels": []}') == ()
 
 
 @pytest.mark.parametrize(
     "raw",
     [None, "", 0, "not json", "[]", '{"user_labels": {}}', '{"other": []}'],
 )
-def test_an_unusable_payload_has_none(raw):
-    assert parse_custom_cleanings(raw) == []
+def test_an_unusable_payload_tells_nothing(raw):
+    assert parse_custom_cleanings(raw) is None
 
 
 def test_malformed_labels_are_skipped():
@@ -41,4 +45,5 @@ def test_malformed_labels_are_skipped():
             ]
         }
     )
-    assert parse_custom_cleanings(raw) == [CustomCleaning(identifier=3, name="Valid")]
+
+    assert parse_custom_cleanings(raw) == (CustomCleaning(identifier=3, name="Valid"),)

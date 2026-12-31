@@ -51,6 +51,16 @@
     "friendly_name": "Vacuum Mop pad"
    }
   },
+  "button.vacuum_afternoon_cleaning": {
+   "unique_id": "01JXIAOMIVACUUMENTRY000001_custom_cleaning_3",
+   "translation_key": null,
+   "entity_category": null,
+   "supported_features": 0,
+   "state": "unknown",
+   "attributes": {
+    "friendly_name": "Vacuum Afternoon cleaning"
+   }
+  },
   "button.vacuum_clean_mop": {
    "unique_id": "01JXIAOMIVACUUMENTRY000001_start_mop_wash",
    "translation_key": "start_mop_wash",
@@ -1345,6 +1355,22 @@
       {
        "piid": 15,
        "value": "28,10"
+      }
+     ]
+    }
+   ]
+  ],
+  "press button.vacuum_afternoon_cleaning": [
+   [
+    "action",
+    {
+     "did": "call-2-42",
+     "siid": 2,
+     "aiid": 42,
+     "in": [
+      {
+       "piid": 43,
+       "value": 3
       }
      ]
     }

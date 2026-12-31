@@ -14,9 +14,7 @@ from homeassistant.helpers.service import (
 from ..const import DOMAIN
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-
-    from ..models import CustomCleaning, XiaomiVacuumConfigEntry
+    from ..models import XiaomiVacuumConfigEntry
 
 _ACTION = "start_custom_cleaning"
 
@@ -38,9 +36,7 @@ def async_register_start_custom_cleaning(hass: HomeAssistant) -> None:
 
 @callback
 def async_offer_custom_cleanings(
-    hass: HomeAssistant,
-    entry: XiaomiVacuumConfigEntry,
-    cleanings: Sequence[CustomCleaning],
+    hass: HomeAssistant, entry: XiaomiVacuumConfigEntry
 ) -> None:
     """
     Offer the custom cleanings of every vacuum as the action's name options.
@@ -49,7 +45,6 @@ def async_offer_custom_cleanings(
     description is replaced at runtime, the way the script integration
     describes each script's fields.
     """
-    entry.runtime_data.coordinator.custom_cleanings = tuple(cleanings)
     entries = {
         loaded.entry_id: loaded
         for loaded in hass.config_entries.async_loaded_entries(DOMAIN)
@@ -59,9 +54,11 @@ def async_offer_custom_cleanings(
         dict.fromkeys(
             cleaning.name
             for each_entry in entries.values()
-            for cleaning in each_entry.runtime_data.coordinator.custom_cleanings
+            if (coordinator := each_entry.runtime_data.custom_cleaning_coordinator)
+            for cleaning in coordinator.data or ()
         )
     )
+
     async_set_service_schema(
         hass,
         DOMAIN,

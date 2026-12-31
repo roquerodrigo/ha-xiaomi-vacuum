@@ -82,7 +82,8 @@ exit cleanly. `uv run pytest` (with the 90 % coverage gate) follows.
 - **Everything that describes an entity is declared in its class**, the icon
   included: `_attr_icon` when it is fixed, an `icon` property when it follows
   the state. Only names and state labels live elsewhere, in `translations/`,
-  because each language has its own. `icons.json` holds only the icons of
+  because each language has its own; a name typed in the Mi Home app (the custom
+  cleaning buttons) is shown as it is. `icons.json` holds only the icons of
   the actions, which Home Assistant reads from there.
 - Entities that read one property the same way share a private base
   (`_XiaomiVacuumPropertySensor`, `_XiaomiVacuumSelect`, ...), which reads the
@@ -198,8 +199,9 @@ A `# type: ignore[...]` names the rule and has a comment that says why.
 - All state flows through `entry.runtime_data: XiaomiVacuumData`
   (`models/runtime_data.py`), which holds only what the entities, the actions and
   the diagnostics read. Never store integration state in `hass.data`.
-- `XiaomiVacuumStateCoordinator` polls the vacuum and `XiaomiVacuumMapCoordinator`
-  the map of the cloud, each at its own pace. Both return a frozen model and pass
+- `XiaomiVacuumStateCoordinator` polls the vacuum, `XiaomiVacuumMapCoordinator` the
+  map of the cloud and `XiaomiVacuumCustomCleaningCoordinator` the custom cleanings
+  saved in the app, each at its own pace. They return frozen models and pass
   `always_update=False`.
 - **Entities may exist before the first poll works**, so `coordinator.data` can be
   `None`. The base entity is unavailable then. What runs anyway (restored entities,
