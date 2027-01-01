@@ -515,8 +515,9 @@ def build_dreame_map(
     import json
     import zlib
 
-    width, height = 4, 3
+    width, height, map_id = 4, 3, 7
     header = bytearray(27)
+    header[0:2] = map_id.to_bytes(2, "little")
     header[17:19] = (50).to_bytes(2, "little")  # millimetres per cell
     header[19:21] = width.to_bytes(2, "little")
     header[21:23] = height.to_bytes(2, "little")
@@ -530,9 +531,10 @@ def build_dreame_map(
         return encoded.encode()
     maps = [
         {"id": 0, "name": "", "angle": "0", "map": "not-the-current-map"},
-        {"id": 7, "name": "", "angle": "0", "map": encoded},
+        {"id": 1, "name": "", "angle": "0", "map": encoded},
     ]
-    return json.dumps({"mapstr": maps, "curr_id": 7}).encode()
+    # The current map is named by the id in its frame, not by the one of its entry.
+    return json.dumps({"mapstr": maps, "curr_id": map_id}).encode()
 
 
 def with_fault(state, code, text=None):

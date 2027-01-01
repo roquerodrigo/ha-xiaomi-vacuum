@@ -1099,7 +1099,7 @@ dev = [
     { name = "pre-commit", specifier = "==4.7.0" },
     { name = "pytest-cov", specifier = "==7.1.0" },
     { name = "pytest-homeassistant", extras = ["bluetooth"], specifier = "==2026.12.4" },
-    { name = "xiaomi-vacuum-sdk", specifier = "==0.1.5" },
+    { name = "xiaomi-vacuum-sdk", specifier = "==0.1.6" },
 ]
 lint = [
     { name = "mypy", specifier = "==2.5.0" },
@@ -2981,15 +2981,15 @@ wheels = [
 
 [[package]]
 name = "xiaomi-vacuum-sdk"
-version = "0.1.5"
+version = "0.1.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cryptography" },
     { name = "pillow" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a4/68/c807c310fc67ad4aa829044e2ab88bce87c204c45bfc6a907bbe5a4685c3/xiaomi_vacuum_sdk-0.1.5.tar.gz", hash = "sha256:586c1b283fbbe044d96efe2e5297012576261f47007458b998005a9de7aa0cf7", size = 98749, upload-time = "2026-12-29T21:50:17.961Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/fd/da/73d33153e8b41098cfcffe8a9d553541fe6a6cd45d2fd366664b8abba52f/xiaomi_vacuum_sdk-0.1.6.tar.gz", hash = "sha256:0d5d2a4b3016a5bda28a1b5cc17fb704b00339fb532b60e1d9512b774361f0a4", size = 100171, upload-time = "2027-01-01T22:29:23.102Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c8/ce/6409226c3d0e1184a13f577cb9f92aa74ce07bba715e3fdf2155a944fe48/xiaomi_vacuum_sdk-0.1.5-py3-none-any.whl", hash = "sha256:95c822c7ec76bb432cde337e59215206d787457e77c5b1851f3555e0c7a0f7ad", size = 40961, upload-time = "2026-12-29T21:50:17.173Z" },
+    { url = "https://files.pythonhosted.org/packages/46/c4/ce18636c4a446f3b93d3f477514121169b3a29f2a55c4ea6ebcfc83e5be5/xiaomi_vacuum_sdk-0.1.6-py3-none-any.whl", hash = "sha256:890e1a5e74535989f4ca921b30d93ab0b6156de9fc3b2afe18707890e13cb913", size = 41202, upload-time = "2027-01-01T22:29:21.643Z" },
 ]
 
 [[package]]
