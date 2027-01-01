@@ -1,5 +1,24 @@
 # Changelog
 
+## [3.2.0](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v3.1.0...v3.2.0) (2027-01-01)
+
+This release adds custom cleaning buttons on the X20 Max, reports the vacuum's location on the Map entity and fixes X20+ map problems.
+
+### New features
+
+- On the X20 Max, each custom cleaning saved in Mi Home now has its own button, which follows additions, renames and deletions in the app. ([#245](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/245))
+- The Map entity now reports where the vacuum and dock are, the vacuum's current room and the path cleaned, for use in automations and cards. ([#240](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/240))
+
+### Improvements
+
+- The name options of the xiaomi_vacuum.start_custom_cleaning action now follow changes made in Mi Home without a restart. ([#245](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/245))
+- The xiaomi-vacuum-sdk library is updated to version 0.1.6. ([#248](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/248))
+
+### Bug fixes
+
+- On the X20+ with several saved maps, the map and rooms now follow the current map, not the first; check room area assignments. ([#248](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/248))
+- On the X20+, a map name with accented or non-English letters no longer leaves the vacuum without a map and rooms. ([#248](https://github.com/roquerodrigo/ha-xiaomi-vacuum/pull/248))
+
 ## [3.1.0](https://github.com/roquerodrigo/ha-xiaomi-vacuum/compare/v3.0.0...v3.1.0) (2026-12-29)
 
 ### New features
