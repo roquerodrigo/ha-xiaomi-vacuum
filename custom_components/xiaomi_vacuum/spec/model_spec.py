@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from .model_actions import ModelActions
     from .room_cleaning import RoomCleaning
     from .status_slug import StatusSlug
+    from .zone_cleaning import ZoneCleaning
 
 _XIAOMI_MAP_FORMAT = XiaomiMapFormat()
 _MIOT_PROTOCOL = MiotProtocol()
@@ -111,6 +112,9 @@ class ModelSpec:
     # the fault history action unsupported.
     fault_event: MiotEventAddress | None = None
     room_cleaning: RoomCleaning | None = None
+    # How zones are cleaned on a model whose ``start_zone_sweep`` action is
+    # missing or ignored.
+    zone_cleaning: ZoneCleaning | None = None
     map_format: MapFormat = _XIAOMI_MAP_FORMAT
     # Key of the room information payload holding the id of the map the robot
     # is on, which changes with the floor on a multi-floor home. None when the
@@ -284,6 +288,20 @@ class ModelSpec:
     def supports_room_clean(self) -> bool:
         """Whether the model has a room-cleaning flow."""
         return self.room_cleaning is not None
+
+    @property
+    def supports_zone_clean(self) -> bool:
+        """Whether the model can clean rectangles."""
+        return (
+            self.zone_cleaning is not None or self.actions.start_zone_sweep is not None
+        )
+
+    @property
+    def zone_repeats(self) -> list[int]:
+        """How many times a zone can be cleaned in one job."""
+        if self.zone_cleaning is not None:
+            return sorted(self.zone_cleaning.repeats)
+        return sorted(self.clean_times.values())
 
     def cleaning_job_signal(
         self, status: int | None, task_status: int | None = None

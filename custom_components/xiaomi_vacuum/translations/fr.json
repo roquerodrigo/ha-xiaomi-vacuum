@@ -448,7 +448,7 @@
                 },
                 "repeats": {
                     "name": "Passages",
-                    "description": "Nombre de passages sur chaque zone. Met à jour le réglage du nombre de passages ; le réglage actuel est conservé s'il est omis."
+                    "description": "Nombre de passages sur chaque zone. Met à jour le réglage du nombre de passages ; le réglage actuel est conservé s'il est omis. Le X20+ n'a pas ce réglage : la valeur ne compte que pour ce nettoyage, un seul passage si elle est omise."
                 }
             }
         },

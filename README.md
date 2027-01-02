@@ -48,7 +48,7 @@ To add it yourself, see [ADDING_A_MODEL.md](ADDING_A_MODEL.md).
 | Cleanup mode and mopping water output                            | Yes    | Yes     | Yes     | Yes (3) | Yes     | Yes (10)    | No       |
 | Cleanup times                                                    | 1 to 2 | 1 to 3  | 1 to 3  | No      | 1 to 3  | 1 to 3 (10) | No       |
 | Cleanup path and obstacle avoidance                              | No     | Yes     | Yes     | No      | Yes     | Yes (10)    | No       |
-| Zone cleaning                                                    | No     | Yes     | Yes     | No      | Yes     | Yes (10)    | No       |
+| Zone cleaning                                                    | No     | Yes     | Yes     | Yes     | Yes     | Yes (10)    | No       |
 | Custom cleanings saved in Mi Home                                | No     | No      | No      | No      | Yes     | No          | No       |
 | Remote control (drive the vacuum by hand)                        | No     | Yes (5) | Yes (5) | No      | Yes     | Yes (10)    | No       |
 | Fault history from the Xiaomi cloud                              | No     | Yes     | No      | No      | Yes     | No          | No       |
@@ -292,12 +292,12 @@ automation:
 
 ### Clean zone (`xiaomi_vacuum.clean_zone`)
 
-Cleans one or more rectangles on the S40 Pro, S40C, X20 Max and 5 Pro.
+Cleans one or more rectangles on the S40 Pro, S40C, X20+, X20 Max and 5 Pro.
 
 | Field   | Required | What it takes                                                                                   |
 |---------|----------|-------------------------------------------------------------------------------------------------|
 | Zones   | Yes      | A list of rectangles, each as two opposite corners `[x1, y1, x2, y2]` in millimetres on the vacuum's map |
-| Repeats | No       | How many times each zone is cleaned, from 1 to 3. Also changes the Cleanup times setting. Without it, the current setting is used |
+| Repeats | No       | How many times each zone is cleaned, from 1 to 3. Also changes the Cleanup times setting. Without it, the current setting is used. The X20+ has no such setting: the repeats count for this job only, 1 without it |
 
 ```yaml
 action: xiaomi_vacuum.clean_zone
@@ -426,8 +426,8 @@ This integration has no card of its own. The Map entity works with the
 [Xiaomi Vacuum Map Card](https://github.com/PiotrMachowski/lovelace-xiaomi-vacuum-map-card):
 it carries the `calibration_points` the card needs to place the map. The
 card's own drawing modes call services of other integrations and do not work
-here. On the S40 Pro, S40C, X20 Max and 5 Pro, add this map mode to draw zones and
-clean them:
+here. On the S40 Pro, S40C, X20+, X20 Max and 5 Pro, add this map mode to draw
+zones and clean them:
 
 ```yaml
 type: custom:xiaomi-vacuum-map-card
@@ -453,8 +453,8 @@ map_modes:
         entity_id: "[[entity_id]]"
 ```
 
-On the S20+ and X20+, which have no zone cleaning, set `map_modes: []` and
-clean rooms with `vacuum.clean_area`.
+On the S20+, which has no zone cleaning, set `map_modes: []` and clean rooms with
+`vacuum.clean_area`.
 
 The Map entity also has a `calibration` attribute with the raw map geometry,
 for other cards.

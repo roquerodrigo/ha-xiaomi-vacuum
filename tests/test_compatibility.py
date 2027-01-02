@@ -218,7 +218,7 @@ async def _vacuum_commands(hass, recorder: _Recorder, target: str) -> None:
         await recorder.call(
             f"send {command}", "vacuum", "send_command", target, command=command
         )
-    if entity.spec.actions.start_zone_sweep is not None:
+    if entity.spec.supports_zone_clean:
         zones = [[260, 250, 890, 750], [890, 1750, 260, 1250]]
         await recorder.call("zones", DOMAIN, "clean_zone", target, zones=zones)
         await recorder.call(

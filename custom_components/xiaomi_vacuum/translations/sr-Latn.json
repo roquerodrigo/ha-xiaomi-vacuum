@@ -448,7 +448,7 @@
                 },
                 "repeats": {
                     "name": "Ponavljanja",
-                    "description": "Koliko puta se svaka zona čisti. Ažurira podešavanje broja ponavljanja čišćenja; trenutno podešavanje se zadržava ako se izostavi."
+                    "description": "Koliko puta se svaka zona čisti. Ažurira podešavanje broja ponavljanja čišćenja; trenutno podešavanje se zadržava ako se izostavi. X20+ nema to podešavanje: tamo važi samo za ovo čišćenje, jednom ako se izostavi."
                 }
             }
         },

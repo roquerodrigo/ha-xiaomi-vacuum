@@ -227,7 +227,15 @@ class XiaomiVacuumApiClient:
         The device acknowledges any ``start-zone-sweep`` payload with ``code: 0``
         but only moves for the block list the Mi Home plugin sends; repeats are
         not part of that payload, so they go to the clean-times property first.
+        A model with a flow of its own (``zone_cleaning``) uses that instead.
         """
+        if (zone_cleaning := self._spec.zone_cleaning) is not None:
+            try:
+                await zone_cleaning.async_start(self, zones, repeats)
+            except RoomCleaningError as exception:
+                raise XiaomiVacuumApiClientError(str(exception)) from exception
+            return
+
         action = self._spec.actions.start_zone_sweep
         if action is None:
             msg = "Failed to clean zones: this model has no zone-sweep action"

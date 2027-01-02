@@ -1,16 +1,13 @@
 """Room cleaning through the Dreame ``start-clean`` segment mode."""
 
-import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from ...const import LOGGER
-from ..property import Property
+from .dreame_start_clean import async_start_dreame_clean
 from .room_cleaning import RoomCleaning
 from .room_cleaning_error import RoomCleaningError
 
 if TYPE_CHECKING:
-    from ...models import JsonValue
     from ..addresses import MiotActionAddress, MiotSegmentCleanAddress
     from .room_cleaning_device import RoomCleaningDevice
 
@@ -46,26 +43,10 @@ class DreameSegmentClean(RoomCleaning):
         except ValueError as exception:
             msg = f"Failed to clean rooms: invalid room id in {segment_ids}"
             raise RoomCleaningError(msg) from exception
-        # The selection repeats the fan speed and water level per room; the
-        # current settings keep the clean consistent with the app's choice.
-        settings = await device.async_read_properties(
-            (Property.FAN_SPEED, Property.MOP_WATER_LEVEL)
+        await async_start_dreame_clean(
+            device,
+            self.action,
+            _SEGMENT_WORK_MODE,
+            "selects",
+            [[room, _REPEATS_PER_ROOM] for room in rooms],
         )
-        fan = settings.get(Property.FAN_SPEED)
-        water = settings.get(Property.MOP_WATER_LEVEL)
-        if fan is None or water is None:
-            msg = "Failed to clean rooms: could not read the fan speed and water level"
-            raise RoomCleaningError(msg)
-        selects: list[JsonValue] = [
-            [room, _REPEATS_PER_ROOM, fan, water, order]
-            for order, room in enumerate(rooms, start=1)
-        ]
-        payload: list[JsonValue] = [
-            {"piid": self.action["mode_piid"], "value": _SEGMENT_WORK_MODE},
-            {
-                "piid": self.action["data_piid"],
-                "value": json.dumps({"selects": selects}, separators=(",", ":")),
-            },
-        ]
-        LOGGER.debug("Calling Dreame start-clean with payload: %s", payload)
-        await device.async_call_action_with_params(self.action, payload)

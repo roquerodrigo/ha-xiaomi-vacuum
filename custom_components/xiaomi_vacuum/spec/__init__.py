@@ -65,6 +65,7 @@ from .room_cleaning import (
 from .status_catalog import CANONICAL_STATUSES, STATUS_MEANINGS
 from .status_meaning import StatusMeaning
 from .status_slug import StatusSlug
+from .zone_cleaning import DreameZoneClean, ZoneCleaning
 
 __all__ = [
     "B108GL",
@@ -88,6 +89,7 @@ __all__ = [
     "DirectRoomSweep",
     "DreameMapFormat",
     "DreameSegmentClean",
+    "DreameZoneClean",
     "EntityKey",
     "FaultIdsReading",
     "FaultReading",
@@ -113,6 +115,7 @@ __all__ = [
     "StatusMeaning",
     "StatusSlug",
     "XiaomiMapFormat",
+    "ZoneCleaning",
     "get_spec",
     "is_miio_action",
     "is_miio_field",

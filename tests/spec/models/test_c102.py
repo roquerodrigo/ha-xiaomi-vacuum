@@ -3,8 +3,9 @@
 The X20+ is Dreame-built: its actions sit on different services from every
 in-house model (stop is the Dreame stop-clean 4/2, pause is 2/2, locate 7/1),
 it publishes no sweep/mop type or clean-times properties, its task status (4.7)
-decides the cleaning job instead of the status table, rooms are cleaned through
-the Dreame start-clean and listed from the cloud map. Status sequences below are
+decides the cleaning job instead of the status table, rooms
+and zones are cleaned through the Dreame start-clean and the rooms listed from the
+cloud map. Status sequences below are
 replayed from a trace of a real sweep-and-mop run.
 """
 
@@ -17,7 +18,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from xiaomi_vacuum_sdk import ActionAddress
 
 # Top-level import triggers custom-component loading in the HA pytest harness.
-from custom_components.xiaomi_vacuum.const import DOMAIN  # noqa: F401
+from custom_components.xiaomi_vacuum.const import DOMAIN
 from custom_components.xiaomi_vacuum.spec import (
     C102GL,
     EntityKey,
@@ -392,6 +393,71 @@ async def test_c102_room_clean_rejects_a_non_numeric_room(
     mock_miot_device_c102.call_action.reset_mock()
     with pytest.raises(HomeAssistantError):
         await _vacuum(hass).async_clean_segments(["kitchen"])
+    mock_miot_device_c102.call_action.assert_not_called()
+
+
+async def _clean_zone(hass, **data):
+    await hass.services.async_call(
+        DOMAIN, "clean_zone", {"entity_id": VACUUM_ID, **data}, blocking=True
+    )
+
+
+@pytest.mark.parametrize(
+    ("data", "areas"),
+    [
+        ({"zones": [[890, 750, 260, 250]]}, "[[260,250,890,750,1,1,2,1]]"),
+        (
+            {"zones": [[890, 750, 260, 250], [1000, 2000, 1900, 1200]], "repeats": 2},
+            "[[260,250,890,750,2,1,2,1],[1000,1200,1900,2000,2,1,2,2]]",
+        ),
+        (
+            {"zones": [[260, 250, 890, 750]], "repeats": 3},
+            "[[260,250,890,750,3,1,2,1]]",
+        ),
+    ],
+)
+async def test_c102_zone_clean_sends_the_dreame_zone_mode(
+    hass, setup_integration_c102, mock_miot_device_c102, data, areas
+):
+    """The repeats travel with the zones, not as a setting."""
+    mock_miot_device_c102.call_action.reset_mock()
+    mock_miot_device_c102.set_property.reset_mock()
+    await _clean_zone(hass, **data)
+    mock_miot_device_c102.set_property.assert_not_called()
+    mock_miot_device_c102.call_action.assert_called_once_with(
+        ActionAddress(siid=4, aiid=1),
+        [{"piid": 1, "value": 19}, {"piid": 10, "value": f'{{"areas":{areas}}}'}],
+    )
+    assert hass.states.get(VACUUM_ID).state == VacuumActivity.CLEANING
+
+
+@pytest.mark.parametrize(
+    ("data", "translation_key"),
+    [
+        ({"zones": [[0, 0, 0, 100]]}, "zone_empty"),
+        ({"zones": [[0, 0, 900, 900]], "repeats": 4}, "zone_repeats_unsupported"),
+    ],
+)
+async def test_c102_zone_clean_rejects_invalid_input(
+    hass, setup_integration_c102, mock_miot_device_c102, data, translation_key
+):
+    mock_miot_device_c102.call_action.reset_mock()
+    with pytest.raises(ServiceValidationError) as error:
+        await _clean_zone(hass, **data)
+    assert error.value.translation_key == translation_key
+    mock_miot_device_c102.call_action.assert_not_called()
+
+
+async def test_c102_zone_clean_needs_the_fan_speed_and_water_level(
+    hass, setup_integration_c102, mock_miot_device_c102
+):
+    """An unanswered settings read must not send zones with nulls."""
+    mock_miot_device_c102.call_action.reset_mock()
+    mock_miot_device_c102.get_properties.side_effect = lambda mapping, **_: (
+        dict.fromkeys(mapping)
+    )
+    with pytest.raises(HomeAssistantError):
+        await _clean_zone(hass, zones=[[0, 0, 900, 900]])
     mock_miot_device_c102.call_action.assert_not_called()
 
 
