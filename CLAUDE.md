@@ -78,7 +78,8 @@ here.
   miIO commands with `MiioFieldBinding` and tuples of `MiioCommand`; the API
   client delegates every read, write and action to it), the room-cleaning
   flow (`spec/room_cleaning/`, run against the `RoomCleaningDevice` port the
-  API client implements), the map format (`spec/map_format/`) and the fault
+  API client implements; `spec/zone_cleaning/` has the zones of a model without
+  a zone-sweep action), the map format (`spec/map_format/`) and the fault
   reading (`spec/fault_reading/`, derived from which fault property is
   mapped). Nothing else is declared: the entities to create (`spec.entities`)
   follow from `entity_requirements.py` — a base roster plus every entity whose

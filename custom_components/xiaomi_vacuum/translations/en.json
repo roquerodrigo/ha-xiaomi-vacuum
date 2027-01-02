@@ -448,7 +448,7 @@
                 },
                 "repeats": {
                     "name": "Repeats",
-                    "description": "How many times each zone is cleaned. Updates the clean repetitions setting; the current setting is kept when omitted."
+                    "description": "How many times each zone is cleaned. Updates the clean repetitions setting; the current setting is kept when omitted. The X20+ has no such setting: there it counts for this job only, once when omitted."
                 }
             }
         },

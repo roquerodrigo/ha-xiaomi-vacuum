@@ -448,7 +448,7 @@
                 },
                 "repeats": {
                     "name": "Repetições",
-                    "description": "Quantas vezes cada zona é limpa. Atualiza a configuração de repetições de limpeza; sem este campo, a configuração atual é mantida."
+                    "description": "Quantas vezes cada zona é limpa. Atualiza a configuração de repetições de limpeza; sem este campo, a configuração atual é mantida. O X20+ não tem essa configuração: ali vale só para esta limpeza, uma vez sem este campo."
                 }
             }
         },

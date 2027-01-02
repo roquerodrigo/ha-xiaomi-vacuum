@@ -276,14 +276,14 @@ class XiaomiVacuum(XiaomiVacuumEntity, StateVacuumEntity):
         self, zones: list[list[int]], repeats: int | None = None
     ) -> None:
         """Clean rectangles given as ``[x1, y1, x2, y2]`` in map millimetres."""
-        if self.spec.actions.start_zone_sweep is None:
+        if not self.spec.supports_zone_clean:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="zone_cleaning_unsupported",
                 translation_placeholders={"model": self.spec.name},
             )
 
-        valid_repeats = sorted(self.spec.clean_times.values())
+        valid_repeats = self.spec.zone_repeats
         if repeats is not None and repeats not in valid_repeats:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,

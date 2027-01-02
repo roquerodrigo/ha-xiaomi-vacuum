@@ -448,7 +448,7 @@
                 },
                 "repeats": {
                     "name": "Pasadas",
-                    "description": "Cuántas veces se limpia cada zona. Actualiza el ajuste de pasadas de limpieza; si se omite, se mantiene el ajuste actual."
+                    "description": "Cuántas veces se limpia cada zona. Actualiza el ajuste de pasadas de limpieza; si se omite, se mantiene el ajuste actual. El X20+ no tiene ese ajuste: allí solo vale para este trabajo, una vez si se omite."
                 }
             }
         },

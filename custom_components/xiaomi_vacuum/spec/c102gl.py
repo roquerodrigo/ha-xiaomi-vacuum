@@ -23,6 +23,8 @@ its layout shares almost nothing with the in-house models:
   only, 12 sweep and mop
 - room cleaning goes through the Dreame ``start-clean`` (4/1) with the segment
   work mode; the spec's ``start-room-sweep`` (2/3) is acknowledged but ignored
+- zone cleaning is the zone work mode of the same action; the repeats travel
+  with each zone
 - the map is a Dreame blob (``DreameMapFormat``): the SDK's Dreame decoder
   draws it and its segment metadata gives the room list
 """
@@ -35,9 +37,10 @@ from .model_spec import ModelSpec
 from .property import Property
 from .room_cleaning import DreameSegmentClean
 from .status_slug import StatusSlug
+from .zone_cleaning import DreameZoneClean
 
 if TYPE_CHECKING:
-    from .addresses import MiotPropertyBinding
+    from .addresses import MiotPropertyBinding, MiotSegmentCleanAddress
 
 _PROPERTY_MAPPING: dict[Property, MiotPropertyBinding] = {
     Property.STATUS: {"siid": 2, "piid": 1},
@@ -84,6 +87,14 @@ _PROPERTY_MAPPING: dict[Property, MiotPropertyBinding] = {
     # The quiet hours themselves are 5.2 / 5.3 ("HH:MM").
     Property.DO_NOT_DISTURB: {"siid": 5, "piid": 1, "boolean": True},
     Property.VOLUME: {"siid": 7, "piid": 1},  # 0-100
+}
+
+# Dreame start-clean: piid 1 work mode, piid 10 clean-extend data.
+_START_CLEAN: MiotSegmentCleanAddress = {
+    "siid": 4,
+    "aiid": 1,
+    "mode_piid": 1,
+    "data_piid": 10,
 }
 
 _ACTIONS = ModelActions(
@@ -156,10 +167,8 @@ C102GL = ModelSpec(
         "level_3": 3,
     },
     charging_state_slugs={1: "charging", 2: "not_charging", 5: "go_charging"},
-    # Dreame start-clean: piid 1 work mode, piid 10 clean-extend data.
-    room_cleaning=DreameSegmentClean(
-        {"siid": 4, "aiid": 1, "mode_piid": 1, "data_piid": 10}
-    ),
+    room_cleaning=DreameSegmentClean(_START_CLEAN),
+    zone_cleaning=DreameZoneClean(_START_CLEAN),
     # Routine prompts, not faults:
     # - 68 is published while the robot sits in the dock with its mop pads on
     #   (fully charged, drying) and clears as soon as it leaves or the pads

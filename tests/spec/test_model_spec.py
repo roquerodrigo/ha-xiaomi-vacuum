@@ -314,6 +314,17 @@ def test_supports_room_clean(spec, supported):
     assert spec.supports_room_clean is supported
 
 
+@pytest.mark.parametrize(
+    ("spec", "repeats"),
+    [(D109GL, [1, 2, 3]), (OV71GL, [1, 2, 3]), (C102GL, [1, 2, 3]), (B108GL, None)],
+    ids=lambda v: getattr(v, "model", str(v)),
+)
+def test_zone_clean_support_and_repeats(spec, repeats):
+    assert spec.supports_zone_clean is (repeats is not None)
+    if repeats is not None:
+        assert spec.zone_repeats == repeats
+
+
 def test_a_model_without_a_room_cleaning_flow_does_not_support_room_clean():
     from dataclasses import replace
 

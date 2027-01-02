@@ -95,8 +95,9 @@ everywhere:
   publishes it at the same address and the retail hardware has the part.
 - Remove what the retail hardware lacks (the S40 Pro's dock actions).
 - Without a device, remove the flows that proved model-specific: room
-  cleaning (`room_cleaning=None`), zone cleaning (`start_zone_sweep=None`) and
-  custom cleanings (`start_user_define_sweep=None` together with the
+  cleaning (`room_cleaning=None`), zone cleaning (`start_zone_sweep=None`,
+  `zone_cleaning=None`) and custom cleanings (`start_user_define_sweep=None`
+  together with the
   `Property.USER_DEFINE_SWEEP_CONFIG` binding, since a contract test requires
   both or neither). Say in the pull request that they wait for a device.
 - What the draft maps beyond the verified sibling (for example the X20 Max
@@ -336,6 +337,12 @@ rule in §3.1). `DirectRoomSweep` is only the first flow to try on a device:
 the S20+ and the X20+ both ignore their spec-published direct action. A flow
 none of these covers becomes a new `RoomCleaning` subclass, run against the
 `RoomCleaningDevice` port the API client implements.
+
+Zone cleaning is the `start_zone_sweep` action on the in-house models. A model
+that cleans zones another way sets `zone_cleaning` instead:
+`DreameZoneClean(action)` is the zone work mode of the Dreame `start-clean`, with
+the rectangles as
+`{"areas": [[left, bottom, right, top, repeat, fan, water, order], ...]}`.
 
 ### 3.8 Map format
 

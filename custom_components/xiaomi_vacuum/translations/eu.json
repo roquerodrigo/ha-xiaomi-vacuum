@@ -448,7 +448,7 @@
                 },
                 "repeats": {
                     "name": "Errepikapenak",
-                    "description": "Zona bakoitza zenbat aldiz garbitzen den. Garbiketa-errepikapenen ezarpena eguneratzen du; adierazten ez bada, uneko ezarpena mantentzen da."
+                    "description": "Zona bakoitza zenbat aldiz garbitzen den. Garbiketa-errepikapenen ezarpena eguneratzen du; adierazten ez bada, uneko ezarpena mantentzen da. X20+ ereduak ez du ezarpen hori: lan honetarako bakarrik balio du, eta behin garbitzen da adierazten ez bada."
                 }
             }
         },
